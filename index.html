@@ -92,8 +92,8 @@
     width:46px; height:46px; flex:0 0 46px; border-radius:50%; display:grid; place-items:center;
     background:#fff; font-size:1.5rem; box-shadow:0 0 0 3px var(--cd);
   }
-  .card .num img{width:100%; height:100%; object-fit:cover; border-radius:50%; display:block}
-  .card .num{overflow:hidden}
+  .card .num.pic{width:74px; height:74px; flex:0 0 74px; border-radius:18px; background:#fff; padding:3px; box-shadow:0 0 0 2.5px var(--cd)}
+  .card .num.pic img{width:100%; height:100%; object-fit:contain; border-radius:14px; display:block}
   .card h2{margin:0; font-size:1.18rem; font-weight:600; line-height:1.2}
   .card p{
     margin:0; flex:1; font-family:"Patrick Hand",cursive; font-size:1.13rem; color:#5d5287; line-height:1.25;
@@ -230,8 +230,9 @@ const ORDER = Object.keys(COLORS);
 const B = `https://${USER}.github.io`;
 const DEFAULT_APPS = [
   {icon:"🗓️", img:`${B}/Planner/apple-touch-icon.png`, name:"Planner Devy",     desc:"Planner terpadu wakasek, guru IPA, kuliah S2 & olahraga.", url:`${B}/Planner/`,              color:"lilac"},
-  {icon:"🔬",                                          name:"Teacher Dev",      desc:"Absensi, nilai, agenda mengajar, modul ajar & kalender akademik.", url:`${B}/Planner/teacher.html`, color:"blue"},
-  {icon:"🏫",                                          name:"Sistem Kurikulum", desc:"Data siswa, nilai & leger, DUK guru, pembagian tugas, SK.", url:`${B}/Planner/wakasek.html`, color:"pink"},
+  {icon:"🔬", img:`${B}/Planner/teacher-192.png`,   name:"Teacher Dev",      desc:"Absensi, nilai, agenda mengajar, modul ajar & kalender akademik.", url:`${B}/Planner/teacher.html`, color:"blue"},
+  {icon:"🏫", img:`${B}/Planner/wakasek-192.png`,   name:"Sistem Kurikulum", desc:"Data siswa, nilai & leger, DUK guru, pembagian tugas, SK.", url:`${B}/Planner/wakasek.html`, color:"pink"},
+  {icon:"📊", img:`${B}/Planner/rapor-192.png`,     name:"Pengolahan Nilai Rapor", desc:"Buku nilai guru, impor Excel, KKTP & olah nilai rapor.", url:`${B}/Planner/rapor.html`, color:"peach"},
   {icon:"📖", img:`${B}/Hapalan/icon-192.png`,      name:"Jejak Hijrah Dev", desc:"Hafalan Juz 30, dzikir, ibadah harian & catatan.",         url:`${B}/Hapalan/`,              color:"mint"},
   {icon:"💰", img:`${B}/BukuKas/icon-192.png`,      name:"Buku Kas Devy",    desc:"Pencatatan keuangan harian, aset & zakat mal.",           url:`${B}/BukuKas/`,              color:"peach"},
   {icon:"📝",                                          name:"Cuti Pegawai",     desc:"Pengajuan, pencatatan & rekap cuti pegawai.",             url:`${B}/CutiPegawai/`,          color:"lilac"}
@@ -272,7 +273,7 @@ function render(){
     return `
     <a class="card" href="${esc(a.url)}" target="_blank" rel="noopener" style="--c:${c};--cd:${cd};animation-delay:${i*60}ms">
       <button class="del" title="Hapus" aria-label="Hapus ${esc(a.name)}" data-i="${i}">✕</button>
-      <div class="top"><div class="num">${a.img ? `<img src="${esc(a.img)}" alt="" onerror="this.replaceWith(document.createTextNode('${esc(a.icon||"🔗")}'))">` : esc(a.icon||"🔗")}</div><h2>${esc(a.name)}</h2></div>
+      <div class="top"><div class="num${a.img?" pic":""}">${a.img ? `<img src="${esc(a.img)}" alt="" onerror="this.replaceWith(document.createTextNode('${esc(a.icon||"🔗")}'))">` : esc(a.icon||"🔗")}</div><h2>${esc(a.name)}</h2></div>
       <p>${esc(a.desc)}</p>
       <span class="go">Buka →</span>
     </a>`;}).join("") + `
