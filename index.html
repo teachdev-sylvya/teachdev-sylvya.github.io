@@ -3,141 +3,199 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0b3b3a">
+<meta name="theme-color" content="#c8bcf0">
 <title>Ruang Aplikasi Devy</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💜</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
   :root{
-    --deep:#0b3b3a; --teal:#12665f; --sage:#d8e8df; --cream:#fbf7ef;
-    --gold:#c9a24b; --ink:#16302e; --muted:#5f7471; --line:rgba(22,48,46,.10);
+    --bg:#cbbff2; --bg2:#b9aaec; --paper:#fffbfe; --line:#bfaef0;
+    --ink:#3f3470; --muted:#7a6fa6; --deep:#7b68d9;
+    --pink:#fbd3e4; --pinkD:#f0569a; --mint:#d6f1df; --mintD:#3fbf74;
+    --peach:#ffe6c7; --peachD:#f5a524; --lilac:#e4dcff; --lilacD:#8b6cf0;
+    --blue:#d9e6ff; --blueD:#5b8def;
   }
   *{box-sizing:border-box}
+  html,body{margin:0}
   body{
-    margin:0; min-height:100vh; color:var(--ink);
-    font-family:"Plus Jakarta Sans",system-ui,sans-serif;
-    background:var(--cream);
-  }
-  /* Hero */
-  .hero{
-    position:relative; overflow:hidden; color:#fff;
+    min-height:100vh; color:var(--ink);
+    font-family:"Fredoka",system-ui,sans-serif;
     background:
-      radial-gradient(1200px 400px at 85% -10%, rgba(201,162,75,.35), transparent 60%),
-      linear-gradient(135deg, var(--deep) 0%, var(--teal) 100%);
-    padding:44px 24px 96px;
+      linear-gradient(rgba(255,255,255,.18) 1px, transparent 1px) 0 0/28px 28px,
+      linear-gradient(90deg, rgba(255,255,255,.18) 1px, transparent 1px) 0 0/28px 28px,
+      radial-gradient(900px 500px at 15% 0%, #ddd3fb 0%, transparent 60%),
+      radial-gradient(900px 600px at 100% 100%, #b6a5ea 0%, transparent 60%),
+      var(--bg);
+    background-attachment:fixed;
+    padding:28px 18px 60px;
   }
-  .hero::after{ /* motif geometris halus */
-    content:""; position:absolute; inset:0; opacity:.09; pointer-events:none;
-    background-image:
-      linear-gradient(45deg, #fff 1px, transparent 1px),
-      linear-gradient(-45deg, #fff 1px, transparent 1px);
-    background-size:34px 34px;
-    mask-image:linear-gradient(to left, #000 10%, transparent 75%);
-  }
-  .wrap{max-width:1000px; margin:auto; position:relative; z-index:1}
-  .date{font-size:.85rem; letter-spacing:.08em; text-transform:uppercase; color:#cfe6df}
-  .hero h1{
-    font-family:"Fraunces",serif; font-weight:600;
-    font-size:clamp(1.9rem,4.5vw,2.8rem); margin:10px 0 6px; line-height:1.15;
-  }
-  .hero h1 span{color:var(--gold)}
-  .hero p{margin:0; color:#d7ebe5; max-width:520px}
-  .clock{
-    position:absolute; right:0; top:0; text-align:right;
-    font-family:"Fraunces",serif; font-size:2.2rem; color:#fff; opacity:.9;
-  }
-  @media (max-width:640px){ .clock{position:static; text-align:left; font-size:1.6rem; margin-bottom:6px} }
+  .wrap{max-width:1040px; margin:auto}
 
-  /* Kartu */
-  main{max-width:1000px; margin:-64px auto 0; padding:0 24px 56px; position:relative; z-index:2}
-  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:18px}
+  /* ===== Kertas utama ===== */
+  .sheet{
+    position:relative; background:var(--paper); border-radius:30px;
+    padding:64px 26px 30px; margin-top:34px;
+    box-shadow:0 0 0 4px #ece6ff, 0 14px 0 -2px rgba(123,104,217,.18), 0 24px 40px -18px rgba(63,52,112,.45);
+  }
+  .sheet::before{ /* garis putus-putus di dalam kertas */
+    content:""; position:absolute; inset:12px; border:2.5px dashed var(--line);
+    border-radius:22px; pointer-events:none;
+  }
+  .pill{
+    position:absolute; top:-30px; left:50%; transform:translateX(-50%);
+    background:var(--lilac); color:var(--ink); white-space:nowrap;
+    font-weight:700; font-size:clamp(1.6rem,4.5vw,2.3rem); letter-spacing:.04em;
+    padding:8px 34px 10px; border-radius:999px;
+    box-shadow:0 0 0 4px #fff, 0 0 0 6px var(--line), 0 8px 18px -8px rgba(63,52,112,.5);
+  }
+  .pill::before,.pill::after{
+    content:"✦"; position:absolute; top:-14px; color:#f7c948; font-size:1.3rem;
+    text-shadow:0 0 0 #fff;
+  }
+  .pill::before{left:-24px; transform:rotate(-15deg)}
+  .pill::after{right:-24px; top:-6px; font-size:1rem}
+
+  /* ===== Header salam ===== */
+  .hello{
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px;
+    margin:0 6px 22px; position:relative; z-index:1;
+  }
+  .hello h1{margin:0; font-size:clamp(1.35rem,3.4vw,1.9rem); font-weight:600}
+  .hello h1 .name{color:var(--deep)}
+  .hello .sub{font-family:"Patrick Hand",cursive; font-size:1.2rem; color:var(--muted); margin-top:2px}
+  .clock{
+    display:flex; align-items:center; gap:10px; background:var(--lilac); border-radius:18px;
+    padding:8px 16px; font-weight:600;
+  }
+  .clock .t{font-size:1.6rem; color:var(--ink)}
+  .clock .d{font-family:"Patrick Hand",cursive; font-size:1.05rem; color:var(--muted); line-height:1.1}
+
+  /* ===== Kartu aplikasi ===== */
+  .grid{
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:18px;
+    position:relative; z-index:1;
+  }
   .card{
-    position:relative; display:flex; flex-direction:column; gap:10px;
-    background:#fff; border:1px solid var(--line); border-radius:20px;
-    padding:22px; text-decoration:none; color:inherit; min-height:180px;
-    box-shadow:0 10px 30px -12px rgba(11,59,58,.25);
-    transition:transform .2s ease, box-shadow .2s ease;
-    animation:rise .5s ease both;
+    position:relative; display:flex; flex-direction:column; gap:8px;
+    background:var(--c,var(--lilac)); border-radius:22px; padding:18px 18px 16px;
+    text-decoration:none; color:inherit; min-height:168px;
+    border:2.5px solid rgba(255,255,255,.9);
+    box-shadow:0 0 0 2px var(--cd,var(--line)) inset, 0 8px 0 -3px rgba(63,52,112,.12);
+    transition:transform .18s ease, box-shadow .18s ease;
+    animation:pop .45s ease both;
   }
-  .card:hover{transform:translateY(-4px); box-shadow:0 18px 40px -14px rgba(11,59,58,.35)}
-  .card .badge{
-    width:52px; height:52px; border-radius:16px; display:grid; place-items:center;
-    font-size:1.6rem; background:var(--c, var(--sage));
+  .card:hover{transform:translateY(-4px) rotate(-.4deg); box-shadow:0 0 0 2px var(--cd) inset, 0 14px 22px -10px rgba(63,52,112,.4)}
+  .card .top{display:flex; align-items:center; gap:12px}
+  .card .num{
+    width:46px; height:46px; flex:0 0 46px; border-radius:50%; display:grid; place-items:center;
+    background:#fff; font-size:1.5rem; box-shadow:0 0 0 3px var(--cd);
   }
-  .card h2{font-family:"Fraunces",serif; font-weight:600; font-size:1.2rem; margin:4px 0 0}
-  .card p{margin:0; font-size:.9rem; color:var(--muted); line-height:1.45; flex:1}
-  .card .go{font-size:.85rem; font-weight:600; color:var(--teal)}
-  .card:hover .go{color:var(--gold)}
+  .card h2{margin:0; font-size:1.18rem; font-weight:600; line-height:1.2}
+  .card p{
+    margin:0; flex:1; font-family:"Patrick Hand",cursive; font-size:1.13rem; color:#5d5287; line-height:1.25;
+  }
+  .card .go{
+    align-self:flex-start; background:#fff; color:var(--cd); font-weight:600; font-size:.88rem;
+    padding:4px 12px; border-radius:999px;
+  }
   .del{
-    position:absolute; top:12px; right:12px; width:28px; height:28px; border-radius:50%;
-    border:none; background:transparent; color:#a3b2af; cursor:pointer; font-size:.9rem;
+    position:absolute; top:10px; right:10px; width:28px; height:28px; border-radius:50%;
+    border:none; background:#fff; color:#a79ccf; cursor:pointer; font:inherit; font-size:.85rem;
     opacity:0; transition:.15s;
   }
-  .card:hover .del, .del:focus{opacity:1}
-  .del:hover{background:#fde8e8; color:#c0392b}
-  @media (hover:none){ .del{opacity:1} }
-  @keyframes rise{from{opacity:0; transform:translateY(12px)} to{opacity:1; transform:none}}
+  .card:hover .del,.del:focus{opacity:1}
+  .del:hover{color:#e0457b}
+  @media (hover:none){.del{opacity:.85}}
+  @keyframes pop{from{opacity:0; transform:translateY(10px) scale(.98)} to{opacity:1; transform:none}}
 
-  /* Tambah */
   .add-card{
-    border:2px dashed rgba(18,102,95,.35); background:transparent; box-shadow:none;
-    align-items:center; justify-content:center; cursor:pointer; color:var(--teal);
-    font:inherit; font-weight:600;
+    background:transparent; border:2.5px dashed var(--line); box-shadow:none;
+    align-items:center; justify-content:center; cursor:pointer; color:var(--deep);
+    font:inherit; font-weight:600; font-size:1.05rem;
   }
-  .add-card:hover{background:rgba(216,232,223,.4)}
-  .add-card .plus{font-size:2rem; line-height:1}
+  .add-card:hover{background:#f6f2ff; box-shadow:none}
+  .add-card .plus{
+    width:48px; height:48px; border-radius:50%; background:var(--lilac);
+    display:grid; place-items:center; font-size:1.6rem;
+  }
 
+  /* ===== Kotak motivasi ===== */
+  .motto{
+    display:flex; justify-content:center; margin-top:34px;
+  }
+  .motto span{
+    position:relative; background:var(--paper); border-radius:22px; padding:14px 34px;
+    font-weight:700; font-size:1.25rem; letter-spacing:.03em; color:var(--ink);
+    border:2.5px dashed var(--line); box-shadow:0 0 0 5px var(--paper), 0 10px 20px -12px rgba(63,52,112,.5);
+    transform:rotate(-1.5deg);
+  }
+  .motto span::after{content:" 💜"}
+
+  /* ===== Dialog tambah ===== */
   dialog{
-    border:none; border-radius:20px; padding:26px; width:min(420px,92vw);
-    box-shadow:0 30px 60px -20px rgba(0,0,0,.4);
+    border:none; border-radius:26px; padding:26px; width:min(440px,92vw); color:var(--ink);
+    background:var(--paper); box-shadow:0 0 0 4px #ece6ff, 0 30px 60px -20px rgba(0,0,0,.45);
+    font-family:"Fredoka",sans-serif;
   }
-  dialog::backdrop{background:rgba(11,59,58,.45); backdrop-filter:blur(3px)}
-  dialog h3{font-family:"Fraunces",serif; margin:0 0 14px; font-size:1.3rem}
-  label{display:block; font-size:.8rem; font-weight:600; color:var(--muted); margin:12px 0 5px}
+  dialog::backdrop{background:rgba(63,52,112,.35); backdrop-filter:blur(3px)}
+  dialog h3{margin:0 0 12px; font-size:1.4rem}
+  label{display:block; font-family:"Patrick Hand",cursive; font-size:1.1rem; color:var(--muted); margin:10px 0 4px}
   input{
-    width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:10px;
-    font:inherit; background:#fafbfa;
+    width:100%; padding:10px 12px; border:2px solid var(--lilac); border-radius:12px;
+    font:inherit; font-size:1rem; background:#fff; color:var(--ink);
   }
-  input:focus{outline:2px solid var(--teal); border-color:transparent}
-  .row{display:flex; gap:10px}
-  .row > div:first-child{flex:0 0 80px}
-  .row > div:last-child{flex:1}
+  input:focus{outline:none; border-color:var(--deep)}
+  .row{display:flex; gap:10px} .row>div:first-child{flex:0 0 82px} .row>div:last-child{flex:1}
+  .swatches{display:flex; gap:8px; margin-top:4px}
+  .sw{width:34px; height:34px; border-radius:50%; border:3px solid #fff; cursor:pointer; box-shadow:0 0 0 2px var(--line)}
+  .sw.on{box-shadow:0 0 0 3px var(--deep)}
   .actions{display:flex; justify-content:flex-end; gap:10px; margin-top:20px}
-  .btn{padding:10px 18px; border-radius:10px; border:none; font:inherit; font-weight:600; cursor:pointer}
-  .btn.primary{background:var(--teal); color:#fff}
-  .btn.ghost{background:transparent; color:var(--muted)}
+  .btn{padding:10px 20px; border-radius:999px; border:none; font:inherit; font-weight:600; cursor:pointer}
+  .btn.primary{background:var(--deep); color:#fff}
+  .btn.ghost{background:var(--lilac); color:var(--ink)}
 
-  footer{text-align:center; color:var(--muted); font-size:.8rem; padding:0 0 30px}
-
+  /* ===== Toast undo ===== */
   #toast{
-    position:fixed; left:50%; bottom:24px; transform:translate(-50%,20px); opacity:0;
-    background:var(--deep); color:#fff; padding:12px 16px; border-radius:14px;
+    position:fixed; left:50%; bottom:22px; transform:translate(-50%,20px); opacity:0;
+    background:var(--ink); color:#fff; padding:12px 18px; border-radius:999px;
     display:flex; gap:14px; align-items:center; transition:.25s; pointer-events:none;
-    box-shadow:0 12px 30px -10px rgba(0,0,0,.4); font-size:.9rem;
+    box-shadow:0 12px 30px -10px rgba(0,0,0,.4);
   }
   #toast.show{opacity:1; transform:translate(-50%,0); pointer-events:auto}
-  #toast button{background:none; border:none; color:var(--gold); font:inherit; font-weight:700; cursor:pointer}
+  #toast button{background:#f7c948; border:none; color:var(--ink); font:inherit; font-weight:600; cursor:pointer; padding:4px 12px; border-radius:999px}
+
+  footer{text-align:center; font-family:"Patrick Hand",cursive; color:#5d5287; margin-top:22px; font-size:1.05rem}
 </style>
 </head>
 <body>
-<section class="hero">
-  <div class="wrap">
-    <div class="clock" id="clock">--:--</div>
-    <div class="date" id="date"></div>
-    <h1><span id="greet">Assalamu'alaikum</span>, Ibu Devy</h1>
-    <p>Semua aplikasi dalam satu ruang. Pilih yang ingin dibuka hari ini.</p>
-  </div>
-</section>
+<div class="wrap">
 
-<main>
-  <div class="grid" id="grid"></div>
-</main>
-<footer>teachdev-sylvya · GitHub Pages</footer>
+  <div class="sheet">
+    <div class="pill">APLIKASI KU</div>
+
+    <div class="hello">
+      <div>
+        <h1><span id="greet">Assalamu'alaikum</span>, <span class="name">Ibu Devy</span></h1>
+        <div class="sub">Pilih aplikasi yang mau dibuka hari ini ✿</div>
+      </div>
+      <div class="clock">
+        <span>🗓️</span>
+        <div><div class="t" id="clock">--.--</div><div class="d" id="date"></div></div>
+      </div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="motto"><span>BISMILLAH, PASTI BISA</span></div>
+  <footer>teachdev-sylvya · ruang aplikasi</footer>
+</div>
 
 <dialog id="dlg">
   <form method="dialog" id="form">
-    <h3>Tambah aplikasi</h3>
+    <h3>Tambah aplikasi ✦</h3>
     <div class="row">
       <div><label for="fIcon">Ikon</label><input id="fIcon" placeholder="🔗" maxlength="4"></div>
       <div><label for="fName">Nama aplikasi</label><input id="fName" required></div>
@@ -146,6 +204,8 @@
     <input id="fDesc">
     <label for="fUrl">Alamat (link)</label>
     <input id="fUrl" type="url" placeholder="https://..." required>
+    <label>Warna kartu</label>
+    <div class="swatches" id="swatches"></div>
     <div class="actions">
       <button type="button" class="btn ghost" id="cancel">Batal</button>
       <button type="submit" class="btn primary">Simpan</button>
@@ -157,48 +217,63 @@
 
 <script>
 const USER = "teachdev-sylvya";
-const PALET = ["#d8e8df","#f3e6c8","#e3e0f3","#f6dcd6","#d6e6f3","#e8efd2"];
+const COLORS = {
+  pink:  ["var(--pink)","var(--pinkD)"],
+  mint:  ["var(--mint)","var(--mintD)"],
+  peach: ["var(--peach)","var(--peachD)"],
+  lilac: ["var(--lilac)","var(--lilacD)"],
+  blue:  ["var(--blue)","var(--blueD)"]
+};
+const ORDER = Object.keys(COLORS);
 const DEFAULT_APPS = [
-  {icon:"🗓️", name:"Planner Devy",     desc:"Planner terpadu wakasek, guru IPA, kuliah S2 & olahraga.", url:`https://${USER}.github.io/Planner/`},
-  {icon:"📖", name:"Jejak Hijrah Dev", desc:"Hafalan Juz 30, dzikir, ibadah harian & catatan.",          url:`https://${USER}.github.io/Hapalan/`},
-  {icon:"💰", name:"Buku Kas Devy",    desc:"Pencatatan keuangan harian, aset & zakat mal.",            url:`https://${USER}.github.io/BukuKas/`},
-  {icon:"📝", name:"Cuti Pegawai",     desc:"Pengajuan, pencatatan & rekap cuti pegawai.",              url:`https://${USER}.github.io/CutiPegawai/`}
+  {icon:"🗓️", name:"Planner Devy",     desc:"Planner terpadu wakasek, guru IPA, kuliah S2 & olahraga.", url:`https://${USER}.github.io/Planner/`,     color:"lilac"},
+  {icon:"📖", name:"Jejak Hijrah Dev", desc:"Hafalan Juz 30, dzikir, ibadah harian & catatan.",         url:`https://${USER}.github.io/Hapalan/`,     color:"mint"},
+  {icon:"💰", name:"Buku Kas Devy",    desc:"Pencatatan keuangan harian, aset & zakat mal.",           url:`https://${USER}.github.io/BukuKas/`,     color:"peach"},
+  {icon:"📝", name:"Cuti Pegawai",     desc:"Pengajuan, pencatatan & rekap cuti pegawai.",             url:`https://${USER}.github.io/CutiPegawai/`, color:"pink"}
 ];
 const KEY = "dashboard-devy-apps-v1";
 
 function load(){
   try{ const s = localStorage.getItem(KEY); if(s) return JSON.parse(s); }catch(e){}
-  return DEFAULT_APPS.slice();
+  return DEFAULT_APPS.map(a=>({...a}));
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(apps)); }catch(e){} }
 
-let apps = load(), lastState = null, toastTimer = null;
+let apps = load(), lastState = null, toastTimer = null, pick = "lilac";
+// aplikasi lama tanpa warna: beri warna bergiliran
+apps.forEach((a,i)=>{ if(!COLORS[a.color]) a.color = ORDER[i % ORDER.length]; });
 
 function esc(t){ const d=document.createElement("div"); d.textContent=t||""; return d.innerHTML; }
 
 function render(){
   const g = document.getElementById("grid");
-  g.innerHTML = apps.map((a,i)=>`
-    <a class="card" href="${esc(a.url)}" target="_blank" rel="noopener" style="animation-delay:${i*60}ms">
+  g.innerHTML = apps.map((a,i)=>{
+    const [c,cd] = COLORS[a.color] || COLORS.lilac;
+    return `
+    <a class="card" href="${esc(a.url)}" target="_blank" rel="noopener" style="--c:${c};--cd:${cd};animation-delay:${i*60}ms">
       <button class="del" title="Hapus" aria-label="Hapus ${esc(a.name)}" data-i="${i}">✕</button>
-      <div class="badge" style="--c:${PALET[i%PALET.length]}">${esc(a.icon||"🔗")}</div>
-      <h2>${esc(a.name)}</h2>
+      <div class="top"><div class="num">${esc(a.icon||"🔗")}</div><h2>${esc(a.name)}</h2></div>
       <p>${esc(a.desc)}</p>
-      <span class="go">Buka aplikasi →</span>
-    </a>`).join("") + `
+      <span class="go">Buka →</span>
+    </a>`;}).join("") + `
     <button class="card add-card" id="addBtn" style="animation-delay:${apps.length*60}ms">
       <span class="plus">＋</span><span>Tambah aplikasi</span>
     </button>`;
   g.querySelectorAll(".del").forEach(b=>b.addEventListener("click",e=>{
     e.preventDefault(); e.stopPropagation();
-    const i = +b.dataset.i, nm = apps[i].name;
+    const i=+b.dataset.i, nm=apps[i].name;
     change(()=>apps.splice(i,1), `“${nm}” dihapus`);
   }));
-  document.getElementById("addBtn").addEventListener("click",()=>document.getElementById("dlg").showModal());
+  document.getElementById("addBtn").addEventListener("click",()=>{ pick = ORDER[apps.length % ORDER.length]; drawSwatches(); document.getElementById("dlg").showModal(); });
 }
 
-function change(fn,msg){ lastState = JSON.stringify(apps); fn(); save(); render(); toast(msg); }
+function drawSwatches(){
+  const s=document.getElementById("swatches");
+  s.innerHTML = ORDER.map(k=>`<button type="button" class="sw ${k===pick?"on":""}" data-k="${k}" style="background:${COLORS[k][0]}" aria-label="${k}"></button>`).join("");
+  s.querySelectorAll(".sw").forEach(b=>b.addEventListener("click",()=>{ pick=b.dataset.k; drawSwatches(); }));
+}
 
+function change(fn,msg){ lastState=JSON.stringify(apps); fn(); save(); render(); toast(msg); }
 function toast(msg){
   const t=document.getElementById("toast");
   document.getElementById("toastMsg").textContent=msg;
@@ -209,31 +284,29 @@ document.getElementById("undo").addEventListener("click",()=>{
   if(lastState){ apps=JSON.parse(lastState); lastState=null; save(); render(); }
   document.getElementById("toast").classList.remove("show");
 });
-
 document.getElementById("cancel").addEventListener("click",()=>document.getElementById("dlg").close());
 document.getElementById("form").addEventListener("submit",e=>{
   const a={
     icon:document.getElementById("fIcon").value.trim()||"🔗",
     name:document.getElementById("fName").value.trim(),
     desc:document.getElementById("fDesc").value.trim(),
-    url:document.getElementById("fUrl").value.trim()
+    url:document.getElementById("fUrl").value.trim(),
+    color:pick
   };
   if(!a.name||!a.url){ e.preventDefault(); return; }
   change(()=>apps.push(a), `“${a.name}” ditambahkan`);
   e.target.reset();
 });
 
-/* Salam & jam */
 function tick(){
   const now=new Date(), h=now.getHours();
   document.getElementById("clock").textContent=now.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
-  document.getElementById("date").textContent=now.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  document.getElementById("date").textContent=now.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"});
   document.getElementById("greet").textContent =
-    h<4 ? "Selamat malam" : h<11 ? "Selamat pagi" : h<15 ? "Selamat siang" : h<18 ? "Selamat sore" : "Selamat malam";
+    h<4?"Selamat malam":h<11?"Selamat pagi":h<15?"Selamat siang":h<18?"Selamat sore":"Selamat malam";
 }
 tick(); setInterval(tick,30000);
-
-render();
+save(); render();
 </script>
 </body>
 </html>
