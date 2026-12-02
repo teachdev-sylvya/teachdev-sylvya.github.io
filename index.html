@@ -212,6 +212,40 @@
   .cal .d.blank{background:transparent}
   .cal .d.today{background:var(--deep); color:#fff; font-weight:700; box-shadow:0 0 0 3px #fff, 0 0 0 5px var(--deep)}
   .todaytxt{position:relative; z-index:1; margin-top:12px; text-align:center; font-family:"Patrick Hand",cursive; font-size:1.15rem; color:var(--muted)}
+
+  .addt{flex-wrap:wrap}
+  .addt input[data-addq]{flex:1 1 100%}
+  .addt .due-in{flex:1 1 auto; min-width:0; width:auto; font-family:"Fredoka",sans-serif; font-size:.85rem; padding:6px 6px}
+  .chip{align-self:flex-start; display:inline-flex; align-items:center; gap:3px; margin-top:3px; border:none; cursor:pointer; position:relative;
+        font:inherit; font-size:.74rem; font-weight:600; padding:1px 8px; border-radius:999px; background:#fff; color:var(--qd)}
+  .chip.none{background:transparent; color:#a89ed0; font-weight:500}
+  .chip.today{background:#ffe08a; color:#7a5300}
+  .chip.late{background:#e0457b; color:#fff}
+  .chip input{position:absolute; inset:0; opacity:0; pointer-events:none; width:100%}
+  .task .body{flex:1; display:flex; flex-direction:column; min-width:0}
+
+  .cal .d{position:relative; cursor:pointer; border:none; font:inherit; color:inherit; transition:.12s}
+  .cal .d:hover{background:#ece5ff}
+  .cal .d.sel{box-shadow:0 0 0 2.5px var(--deep)}
+  .cal .d.today.sel{box-shadow:0 0 0 3px #fff, 0 0 0 5px var(--deep)}
+  .cal .dots{position:absolute; bottom:4px; left:0; right:0; display:flex; justify-content:center; gap:2px}
+  .cal .dots i{width:6px; height:6px; border-radius:50%; background:var(--c)}
+  .cal .d.today .dots i{box-shadow:0 0 0 1.5px #fff}
+
+  .daypanel{position:relative; z-index:1; margin-top:14px; background:#f7f3ff; border-radius:18px; padding:12px}
+  .daypanel h4{margin:0 0 6px; font-size:1.02rem}
+  .daypanel h5{margin:10px 0 4px; font-size:.85rem; color:#e0457b}
+  .dtask{display:flex; align-items:flex-start; gap:8px; padding:6px 4px; border-bottom:2px dotted #e4dcff}
+  .dtask .bar{width:6px; align-self:stretch; border-radius:4px; background:var(--qd)}
+  .dtask input{appearance:none; width:18px; height:18px; flex:0 0 18px; margin:2px 0 0; border-radius:5px; border:2.5px solid var(--qd); background:#fff; cursor:pointer; display:grid; place-items:center}
+  .dtask input:checked{background:var(--qd)} .dtask input:checked::after{content:"✓"; color:#fff; font-size:.72rem; font-weight:700}
+  .dtask .tx{flex:1; font-family:"Patrick Hand",cursive; font-size:1.08rem; line-height:1.2}
+  .dtask.done .tx{text-decoration:line-through; color:#9a90bf}
+  .dtask small{display:block; font-family:"Fredoka",sans-serif; font-size:.72rem; color:var(--qd)}
+  .dadd{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px}
+  .dadd input{flex:1 1 150px; padding:7px 10px; border-radius:10px; border:2px solid #e4dcff; font-family:"Patrick Hand",cursive; font-size:1.02rem}
+  .dadd select{flex:0 0 auto; padding:6px 8px; border-radius:10px; border:2px solid #e4dcff; font:inherit; font-size:.85rem; background:#fff; color:var(--ink)}
+  .dadd button{border:none; background:var(--deep); color:#fff; width:36px; border-radius:10px; font-size:1.2rem; cursor:pointer}
   footer{text-align:center; font-family:"Patrick Hand",cursive; color:#5d5287; margin-top:22px; font-size:1.05rem}
 </style>
 </head>
@@ -252,6 +286,7 @@
       </div>
       <div class="cal" id="cal"></div>
       <div class="todaytxt" id="todayTxt"></div>
+      <div class="daypanel" id="dayPanel"></div>
     </div>
   </div>
 
@@ -396,102 +431,186 @@ function tick(){
 }
 tick(); setInterval(tick,30000);
 
-/* ================= TO-DO LIST 4 KUADRAN ================= */
+/* ================= TO-DO LIST 4 KUADRAN + DEADLINE ================= */
 const QUADS = [
   {id:1, t:"Penting & Mendesak",            s:"Kerjakan sekarang!", b:"var(--pink)",  d:"var(--pinkD)"},
   {id:2, t:"Penting, Tidak Mendesak",       s:"Jadwalkan!",         b:"var(--mint)",  d:"var(--mintD)"},
   {id:3, t:"Tidak Penting, Mendesak",       s:"Delegasikan!",       b:"var(--peach)", d:"var(--peachD)"},
   {id:4, t:"Tidak Penting & Tidak Mendesak",s:"Kurangi!",           b:"var(--lilac)", d:"var(--lilacD)"}
 ];
+const QD = id => QUADS.find(q=>q.id===id) || QUADS[0];
+const BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const BLN3  = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+const HARI1 = ["M","S","S","R","K","J","S"];
+const pad = n => String(n).padStart(2,"0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayStr = () => ymd(new Date());
+const fmtShort = s => { const [y,m,d] = s.split("-").map(Number); return `${d} ${BLN3[m-1]}${y!==new Date().getFullYear()?" "+y:""}`; };
+const fmtLong  = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"}); };
+
 const TKEY = "dashboard-devy-todo-v1";
 let todos = [];
 try{ todos = JSON.parse(localStorage.getItem(TKEY) || "[]"); }catch(e){ todos = []; }
 function saveTodos(){ try{ localStorage.setItem(TKEY, JSON.stringify(todos)); }catch(e){} }
+function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
 function changeTodo(fn, msg){
   const prev = JSON.stringify(todos);
-  fn(); saveTodos(); renderTodos();
-  if(msg){ lastUndo = ()=>{ todos = JSON.parse(prev); saveTodos(); renderTodos(); }; toast(msg); }
+  fn(); saveTodos(); renderAll();
+  if(msg){ lastUndo = ()=>{ todos = JSON.parse(prev); saveTodos(); renderAll(); }; toast(msg); }
+}
+function chipHtml(t){
+  let cls = "none", label = "＋ deadline";
+  if(t.due){
+    const td = todayStr();
+    label = "📅 " + fmtShort(t.due);
+    cls = t.done ? "" : (t.due < td ? "late" : t.due === td ? "today" : "");
+    if(!t.done && t.due < td) label += " · lewat";
+    if(!t.done && t.due === td) label += " · hari ini";
+  }
+  return `<button type="button" class="chip ${cls}" title="Atur tanggal deadline">${label}<input type="date" tabindex="-1" value="${t.due||""}"></button>`;
+}
+function wireChip(btn, id){
+  const inp = btn.querySelector("input");
+  btn.addEventListener("click", e=>{ e.preventDefault(); try{ inp.showPicker(); }catch(err){ inp.style.pointerEvents="auto"; inp.focus(); inp.click(); } });
+  inp.addEventListener("change", ()=>{
+    const it = todos.find(x=>x.id===id); if(!it) return;
+    const old = it.due || "";
+    changeTodo(()=>{ it.due = inp.value || ""; }, inp.value ? `Deadline: ${fmtShort(inp.value)}` : (old ? "Deadline dihapus" : ""));
+  });
+}
+function wireTaskRow(li){
+  const id = li.dataset.id, t = ()=>todos.find(x=>x.id===id);
+  const cb = li.querySelector("input[type=checkbox]");
+  cb.addEventListener("change", e=>changeTodo(()=>{ t().done = e.target.checked; }));
+  const tx = li.querySelector(".tx");
+  if(tx.isContentEditable){
+    tx.addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); tx.blur(); } });
+    tx.addEventListener("blur", ()=>{
+      const v = tx.textContent.trim(), it = t(); if(!it) return;
+      if(!v){ changeTodo(()=>{ todos = todos.filter(x=>x.id!==id); }, "Tugas dihapus"); return; }
+      if(v !== it.text){ it.text = v; saveTodos(); renderCal(); }
+    });
+  }
+  const x = li.querySelector(".x");
+  if(x) x.addEventListener("click", ()=>{
+    const nm = t().text;
+    changeTodo(()=>{ todos = todos.filter(z=>z.id!==id); }, `“${nm.length>28?nm.slice(0,28)+"…":nm}” dihapus`);
+  });
+  const chip = li.querySelector(".chip"); if(chip) wireChip(chip, id);
+}
+function sortTasks(list){
+  return list.slice().sort((a,b)=> (a.done-b.done) || ((a.due||"9999") < (b.due||"9999") ? -1 : (a.due||"9999") > (b.due||"9999") ? 1 : 0));
 }
 function renderTodos(){
   const box = document.getElementById("quads");
-  const focusQ = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.addq : null;
+  const act = document.activeElement, focusQ = act && act.dataset ? act.dataset.addq : null;
   box.innerHTML = QUADS.map(q=>{
-    const list = todos.filter(t=>t.q===q.id);
+    const list = sortTasks(todos.filter(t=>t.q===q.id));
     const open = list.filter(t=>!t.done).length;
     return `<div class="quad" style="--qb:${q.b};--qd:${q.d}">
       <div class="qh"><span class="qn">${q.id}</span><div><b>${q.t}</b><small>${q.s}</small></div><span class="cnt">${open}</span></div>
       <ul class="tasks">${list.length ? list.map(t=>`
         <li class="task ${t.done?"done":""}" data-id="${t.id}">
           <input type="checkbox" ${t.done?"checked":""} aria-label="Tandai selesai">
-          <span class="tx" contenteditable="true" spellcheck="false">${esc(t.text)}</span>
+          <div class="body"><span class="tx" contenteditable="true" spellcheck="false">${esc(t.text)}</span>${chipHtml(t)}</div>
           <button class="x" title="Hapus" aria-label="Hapus tugas">✕</button>
         </li>`).join("") : `<li class="empty">Belum ada tugas ✿</li>`}
       </ul>
-      <form class="addt" data-q="${q.id}"><input data-addq="${q.id}" placeholder="Tambah tugas…" maxlength="160"><button aria-label="Tambah">＋</button></form>
+      <form class="addt" data-q="${q.id}">
+        <input data-addq="${q.id}" placeholder="Tambah tugas…" maxlength="160">
+        <input class="due-in" type="date" title="Deadline (boleh dikosongkan)">
+        <button aria-label="Tambah">＋</button>
+      </form>
       ${list.some(t=>t.done) ? `<button class="clr" data-q="${q.id}">Hapus yang sudah selesai</button>` : ""}
     </div>`;}).join("");
-
-  box.querySelectorAll(".addt").forEach(f=>f.addEventListener("submit",e=>{
+  box.querySelectorAll(".addt").forEach(f=>f.addEventListener("submit", e=>{
     e.preventDefault();
-    const inp = f.querySelector("input"), v = inp.value.trim(); if(!v) return;
-    changeTodo(()=>todos.push({id:Date.now()+Math.random().toString(36).slice(2,6), q:+f.dataset.q, text:v, done:false}));
+    const inp = f.querySelector("input[data-addq]"), due = f.querySelector(".due-in").value, v = inp.value.trim();
+    if(!v) return;
+    changeTodo(()=>todos.push({id:newId(), q:+f.dataset.q, text:v, done:false, due}));
     const again = document.querySelector(`input[data-addq="${f.dataset.q}"]`); if(again) again.focus();
   }));
-  box.querySelectorAll(".task").forEach(li=>{
-    const id = li.dataset.id, t = ()=>todos.find(x=>x.id===id);
-    li.querySelector("input").addEventListener("change",e=>changeTodo(()=>{ t().done = e.target.checked; }));
-    const tx = li.querySelector(".tx");
-    tx.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); tx.blur(); } });
-    tx.addEventListener("blur",()=>{
-      const v = tx.textContent.trim(), it = t(); if(!it) return;
-      if(!v){ changeTodo(()=>{ todos = todos.filter(x=>x.id!==id); }, `Tugas dihapus`); return; }
-      if(v!==it.text){ it.text = v; saveTodos(); }
-    });
-    li.querySelector(".x").addEventListener("click",()=>{
-      const nm = t().text;
-      changeTodo(()=>{ todos = todos.filter(x=>x.id!==id); }, `“${nm.length>28?nm.slice(0,28)+"…":nm}” dihapus`);
-    });
-  });
-  box.querySelectorAll(".clr").forEach(b=>b.addEventListener("click",()=>{
+  box.querySelectorAll(".task").forEach(wireTaskRow);
+  box.querySelectorAll(".clr").forEach(b=>b.addEventListener("click", ()=>{
     const q = +b.dataset.q;
     changeTodo(()=>{ todos = todos.filter(x=>!(x.q===q && x.done)); }, "Tugas selesai dihapus");
   }));
   if(focusQ){ const el = document.querySelector(`input[data-addq="${focusQ}"]`); if(el) el.focus(); }
 }
-renderTodos();
 
-/* ================= KALENDER (selalu mengikuti hari ini) ================= */
-const BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
-const HARI1 = ["M","S","S","R","K","J","S"];
-let view = null, lastDay = null;
+/* ================= KALENDER + TUGAS PER TANGGAL ================= */
+let view = null, selDate = null, lastDay = null;
 function renderCal(){
-  const now = new Date();
+  const now = new Date(), td = ymd(now);
   if(!view) view = {y:now.getFullYear(), m:now.getMonth()};
+  if(!selDate) selDate = td;
   const {y,m} = view;
   document.getElementById("calTitle").textContent = `${BULAN[m]} ${y}`;
   const first = new Date(y,m,1).getDay(), days = new Date(y,m+1,0).getDate();
   let h = HARI1.map((d,i)=>`<div class="dn ${i===0?"sun":""}">${d}</div>`).join("");
   for(let i=0;i<first;i++) h += `<div class="d blank"></div>`;
   for(let d=1; d<=days; d++){
-    const dow = (first + d - 1) % 7;
-    const isToday = y===now.getFullYear() && m===now.getMonth() && d===now.getDate();
-    h += `<div class="d ${dow===0?"sun":""} ${isToday?"today":""}" ${isToday?'aria-current="date"':""}>${d}</div>`;
+    const key = `${y}-${pad(m+1)}-${pad(d)}`, dow = (first+d-1)%7;
+    const due = todos.filter(t=>t.due===key && !t.done);
+    const qs = [...new Set(due.map(t=>t.q))].sort();
+    const dots = qs.length ? `<span class="dots">${qs.map(q=>`<i style="--c:${QD(q).d}"></i>`).join("")}</span>` : "";
+    h += `<button type="button" class="d ${dow===0?"sun":""} ${key===td?"today":""} ${key===selDate?"sel":""}" data-date="${key}"
+            title="${due.length?due.length+" tugas":"Tidak ada tugas"}" ${key===td?'aria-current="date"':""}>${d}${dots}</button>`;
   }
-  document.getElementById("cal").innerHTML = h;
+  const cal = document.getElementById("cal");
+  cal.innerHTML = h;
+  cal.querySelectorAll(".d[data-date]").forEach(b=>b.addEventListener("click", ()=>{ selDate = b.dataset.date; renderCal(); }));
   document.getElementById("todayTxt").textContent = "Hari ini: " + now.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  renderDayPanel();
 }
+function dayRow(t, showDue){
+  const q = QD(t.q);
+  return `<div class="dtask ${t.done?"done":""}" data-id="${t.id}" style="--qd:${q.d}">
+    <span class="bar"></span>
+    <input type="checkbox" ${t.done?"checked":""} aria-label="Tandai selesai">
+    <div class="tx" style="flex:1">${esc(t.text)}<small>${q.id}. ${q.t}${showDue && t.due ? " · deadline "+fmtShort(t.due) : ""}</small></div>
+  </div>`;
+}
+function renderDayPanel(){
+  const p = document.getElementById("dayPanel"), td = todayStr();
+  const list = sortTasks(todos.filter(t=>t.due===selDate));
+  const late = selDate===td ? sortTasks(todos.filter(t=>t.due && t.due<td && !t.done)) : [];
+  p.innerHTML = `
+    <h4>📌 Tugas ${selDate===td ? "hari ini" : "tanggal ini"} · <span style="font-weight:500">${fmtLong(selDate)}</span></h4>
+    ${list.length ? list.map(t=>dayRow(t,false)).join("") : `<div class="empty">Tidak ada tugas dengan deadline di tanggal ini.</div>`}
+    ${late.length ? `<h5>⚠️ Lewat deadline (${late.length})</h5>${late.map(t=>dayRow(t,true)).join("")}` : ""}
+    <form class="dadd" id="dadd">
+      <input id="daddTx" placeholder="Tambah tugas untuk tanggal ini…" maxlength="160">
+      <select id="daddQ" aria-label="Kuadran">${QUADS.map(q=>`<option value="${q.id}">${q.id}. ${q.t}</option>`).join("")}</select>
+      <button aria-label="Tambah">＋</button>
+    </form>`;
+  p.querySelectorAll(".dtask").forEach(row=>{
+    const id = row.dataset.id;
+    row.querySelector("input").addEventListener("change", e=>changeTodo(()=>{ const it=todos.find(x=>x.id===id); if(it) it.done = e.target.checked; }));
+  });
+  document.getElementById("dadd").addEventListener("submit", e=>{
+    e.preventDefault();
+    const v = document.getElementById("daddTx").value.trim(); if(!v) return;
+    const q = +document.getElementById("daddQ").value;
+    changeTodo(()=>todos.push({id:newId(), q, text:v, done:false, due:selDate}));
+    const again = document.getElementById("daddTx"); if(again) again.focus();
+  });
+}
+function renderAll(){ renderTodos(); renderCal(); }
 document.getElementById("calPrev").onclick = ()=>{ view.m--; if(view.m<0){view.m=11; view.y--;} renderCal(); };
 document.getElementById("calNext").onclick = ()=>{ view.m++; if(view.m>11){view.m=0; view.y++;} renderCal(); };
-document.getElementById("calToday").onclick = ()=>{ view = null; renderCal(); };
+document.getElementById("calToday").onclick = ()=>{ view = null; selDate = null; renderCal(); };
 function dayWatch(){
-  const k = new Date().toDateString();
+  const k = todayStr();
   if(k !== lastDay){
-    const wasCurrent = !view || (lastDay && view.y===new Date(lastDay).getFullYear() && view.m===new Date(lastDay).getMonth());
-    if(wasCurrent) view = null;   // pindah otomatis ke bulan baru
-    lastDay = k; renderCal();
+    const prev = lastDay;
+    const onCurrent = !view || !prev || (view.y===+prev.slice(0,4) && view.m===+prev.slice(5,7)-1);
+    if(onCurrent) view = null;                 // ikut pindah ke bulan baru
+    if(!selDate || selDate===prev) selDate = null;   // pilihan "hari ini" ikut pindah
+    lastDay = k; renderAll();
   }
 }
-dayWatch(); setInterval(dayWatch, 30000);
+renderTodos(); dayWatch(); setInterval(dayWatch, 30000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ dayWatch(); tick(); } });
 
 save(); render();
