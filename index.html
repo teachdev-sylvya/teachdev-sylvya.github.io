@@ -214,7 +214,6 @@
   .todaytxt{position:relative; z-index:1; margin-top:12px; text-align:center; font-family:"Patrick Hand",cursive; font-size:1.15rem; color:var(--muted)}
 
   .addt{flex-wrap:wrap}
-  .addt input[data-addq]{flex:1 1 100%}
   .addt .due-in{flex:1 1 auto; min-width:0; width:auto; font-family:"Fredoka",sans-serif; font-size:.85rem; padding:6px 6px}
   .chip{align-self:flex-start; display:inline-flex; align-items:center; gap:3px; margin-top:3px; border:none; cursor:pointer; position:relative;
         font:inherit; font-size:.74rem; font-weight:600; padding:1px 8px; border-radius:999px; background:#fff; color:var(--qd)}
@@ -246,6 +245,17 @@
   .dadd input{flex:1 1 150px; padding:7px 10px; border-radius:10px; border:2px solid #e4dcff; font-family:"Patrick Hand",cursive; font-size:1.02rem}
   .dadd select{flex:0 0 auto; padding:6px 8px; border-radius:10px; border:2px solid #e4dcff; font:inherit; font-size:.85rem; background:#fff; color:var(--ink)}
   .dadd button{border:none; background:var(--deep); color:#fff; width:36px; border-radius:10px; font-size:1.2rem; cursor:pointer}
+  .addt .dates{display:flex; gap:6px; flex:1 1 100%; align-items:center}
+  .addt .dates label{margin:0; font-size:.95rem; color:var(--qd); flex:0 0 auto}
+  .addt .dates input{flex:1 1 0; min-width:0; width:auto; font-family:"Fredoka",sans-serif; font-size:.82rem; padding:6px 4px}
+  .addt .row1{display:flex; gap:6px; flex:1 1 100%}
+  .addt .row1 input{flex:1}
+  .chip.run{background:#8fd9ad; color:#14532d}
+  .dadd .sd{display:flex; align-items:center; gap:6px; flex:1 1 100%; font-family:"Patrick Hand",cursive; color:var(--muted)}
+  .dadd .sd input{flex:1; font-family:"Fredoka",sans-serif; font-size:.85rem; padding:6px}
+  #dueDlg .two{display:flex; gap:10px} #dueDlg .two>div{flex:1}
+  #dueDlg .hint{font-family:"Patrick Hand",cursive; color:var(--muted); font-size:1rem; margin-top:6px}
+  #dueDlg .btn.warn{background:#fde2ec; color:#c2185b; margin-right:auto}
   footer{text-align:center; font-family:"Patrick Hand",cursive; color:#5d5287; margin-top:22px; font-size:1.05rem}
 </style>
 </head>
@@ -309,6 +319,23 @@
     <div class="swatches" id="swatches"></div>
     <div class="actions">
       <button type="button" class="btn ghost" id="cancel">Batal</button>
+      <button type="submit" class="btn primary">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dueDlg">
+  <form method="dialog" id="dueForm">
+    <h3>Waktu pelaksanaan 📅</h3>
+    <div id="dueName" class="hint" style="margin:0 0 6px"></div>
+    <div class="two">
+      <div><label for="dMulai">Mulai <small>(boleh kosong)</small></label><input id="dMulai" type="date"></div>
+      <div><label for="dSelesai">Selesai / deadline</label><input id="dSelesai" type="date"></div>
+    </div>
+    <div class="hint">Isi keduanya untuk kegiatan beberapa hari, misalnya ASAS 30 Nov – 4 Des.</div>
+    <div class="actions">
+      <button type="button" class="btn warn" id="dueClear">Hapus tanggal</button>
+      <button type="button" class="btn ghost" id="dueCancel">Batal</button>
       <button type="submit" class="btn primary">Simpan</button>
     </div>
   </form>
@@ -446,6 +473,14 @@ const pad = n => String(n).padStart(2,"0");
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const todayStr = () => ymd(new Date());
 const fmtShort = s => { const [y,m,d] = s.split("-").map(Number); return `${d} ${BLN3[m-1]}${y!==new Date().getFullYear()?" "+y:""}`; };
+const startOf = t => t.start || t.due;
+const covers  = (t, d) => !!t.due && startOf(t) <= d && d <= t.due;
+const fmtRange = t => (t.start && t.start !== t.due) ? `${fmtShort(t.start)} – ${fmtShort(t.due)}` : fmtShort(t.due);
+function setRange(t, a, b){            // a = mulai, b = selesai
+  if(!b && a){ b = a; a = ""; }
+  if(a && b && a > b){ const x = a; a = b; b = x; }
+  t.start = (a && a !== b) ? a : ""; t.due = b || "";
+}
 const fmtLong  = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"}); };
 
 const TKEY = "dashboard-devy-todo-v1";
@@ -459,25 +494,39 @@ function changeTodo(fn, msg){
   if(msg){ lastUndo = ()=>{ todos = JSON.parse(prev); saveTodos(); renderAll(); }; toast(msg); }
 }
 function chipHtml(t){
-  let cls = "none", label = "＋ deadline";
+  let cls = "none", label = "＋ waktu";
   if(t.due){
-    const td = todayStr();
-    label = "📅 " + fmtShort(t.due);
-    cls = t.done ? "" : (t.due < td ? "late" : t.due === td ? "today" : "");
-    if(!t.done && t.due < td) label += " · lewat";
-    if(!t.done && t.due === td) label += " · hari ini";
+    const td = todayStr(), range = t.start && t.start !== t.due;
+    label = "📅 " + fmtRange(t);
+    if(!t.done){
+      if(t.due < td){ cls = "late"; label += " · lewat"; }
+      else if(range && covers(t, td)){ cls = "run"; label += " · berlangsung"; }
+      else if(t.due === td){ cls = "today"; label += " · hari ini"; }
+      else cls = "";
+    } else cls = "";
   }
-  return `<button type="button" class="chip ${cls}" title="Atur tanggal deadline">${label}<input type="date" tabindex="-1" value="${t.due||""}"></button>`;
+  return `<button type="button" class="chip ${cls}" title="Atur waktu pelaksanaan">${label}</button>`;
 }
-function wireChip(btn, id){
-  const inp = btn.querySelector("input");
-  btn.addEventListener("click", e=>{ e.preventDefault(); try{ inp.showPicker(); }catch(err){ inp.style.pointerEvents="auto"; inp.focus(); inp.click(); } });
-  inp.addEventListener("change", ()=>{
-    const it = todos.find(x=>x.id===id); if(!it) return;
-    const old = it.due || "";
-    changeTodo(()=>{ it.due = inp.value || ""; }, inp.value ? `Deadline: ${fmtShort(inp.value)}` : (old ? "Deadline dihapus" : ""));
-  });
+let dueTarget = null;
+function openDue(id){
+  const t = todos.find(x=>x.id===id); if(!t) return;
+  dueTarget = id;
+  document.getElementById("dueName").textContent = t.text;
+  document.getElementById("dMulai").value = t.start || "";
+  document.getElementById("dSelesai").value = t.due || "";
+  document.getElementById("dueDlg").showModal();
 }
+function wireChip(btn, id){ btn.addEventListener("click", e=>{ e.preventDefault(); openDue(id); }); }
+document.getElementById("dueCancel").onclick = ()=>document.getElementById("dueDlg").close();
+document.getElementById("dueClear").onclick = ()=>{
+  const t = todos.find(x=>x.id===dueTarget); document.getElementById("dueDlg").close(); if(!t) return;
+  changeTodo(()=>{ t.start = ""; t.due = ""; }, "Tanggal tugas dihapus");
+};
+document.getElementById("dueForm").addEventListener("submit", ()=>{
+  const t = todos.find(x=>x.id===dueTarget); if(!t) return;
+  const a = document.getElementById("dMulai").value, b = document.getElementById("dSelesai").value;
+  changeTodo(()=>setRange(t, a, b), b||a ? `Waktu: ${fmtRange(t)}` : "Tanggal tugas dihapus");
+});
 function wireTaskRow(li){
   const id = li.dataset.id, t = ()=>todos.find(x=>x.id===id);
   const cb = li.querySelector("input[type=checkbox]");
@@ -499,7 +548,8 @@ function wireTaskRow(li){
   const chip = li.querySelector(".chip"); if(chip) wireChip(chip, id);
 }
 function sortTasks(list){
-  return list.slice().sort((a,b)=> (a.done-b.done) || ((a.due||"9999") < (b.due||"9999") ? -1 : (a.due||"9999") > (b.due||"9999") ? 1 : 0));
+  const k = t => t.due ? startOf(t) + t.due : "9999";
+  return list.slice().sort((a,b)=> (a.done-b.done) || (k(a) < k(b) ? -1 : k(a) > k(b) ? 1 : 0));
 }
 function renderTodos(){
   const box = document.getElementById("quads");
@@ -517,17 +567,18 @@ function renderTodos(){
         </li>`).join("") : `<li class="empty">Belum ada tugas ✿</li>`}
       </ul>
       <form class="addt" data-q="${q.id}">
-        <input data-addq="${q.id}" placeholder="Tambah tugas…" maxlength="160">
-        <input class="due-in" type="date" title="Deadline (boleh dikosongkan)">
-        <button aria-label="Tambah">＋</button>
+        <div class="row1"><input data-addq="${q.id}" placeholder="Tambah tugas…" maxlength="160"><button aria-label="Tambah">＋</button></div>
+        <div class="dates"><input class="st-in" type="date" title="Mulai (boleh kosong)"><label>s.d.</label><input class="due-in" type="date" title="Selesai / deadline (boleh kosong)"></div>
       </form>
       ${list.some(t=>t.done) ? `<button class="clr" data-q="${q.id}">Hapus yang sudah selesai</button>` : ""}
     </div>`;}).join("");
   box.querySelectorAll(".addt").forEach(f=>f.addEventListener("submit", e=>{
     e.preventDefault();
-    const inp = f.querySelector("input[data-addq]"), due = f.querySelector(".due-in").value, v = inp.value.trim();
+    const inp = f.querySelector("input[data-addq]"), v = inp.value.trim();
     if(!v) return;
-    changeTodo(()=>todos.push({id:newId(), q:+f.dataset.q, text:v, done:false, due}));
+    const t = {id:newId(), q:+f.dataset.q, text:v, done:false, start:"", due:""};
+    setRange(t, f.querySelector(".st-in").value, f.querySelector(".due-in").value);
+    changeTodo(()=>todos.push(t));
     const again = document.querySelector(`input[data-addq="${f.dataset.q}"]`); if(again) again.focus();
   }));
   box.querySelectorAll(".task").forEach(wireTaskRow);
@@ -551,7 +602,7 @@ function renderCal(){
   for(let i=0;i<first;i++) h += `<div class="d blank"></div>`;
   for(let d=1; d<=days; d++){
     const key = `${y}-${pad(m+1)}-${pad(d)}`, dow = (first+d-1)%7;
-    const due = todos.filter(t=>t.due===key && !t.done);
+    const due = todos.filter(t=>covers(t,key) && !t.done);
     const qs = [...new Set(due.map(t=>t.q))].sort();
     const dots = qs.length ? `<span class="dots">${qs.map(q=>`<i style="--c:${QD(q).d}"></i>`).join("")}</span>` : "";
     h += `<button type="button" class="d ${dow===0?"sun":""} ${key===td?"today":""} ${key===selDate?"sel":""}" data-date="${key}"
@@ -568,19 +619,20 @@ function dayRow(t, showDue){
   return `<div class="dtask ${t.done?"done":""}" data-id="${t.id}" style="--qd:${q.d}">
     <span class="bar"></span>
     <input type="checkbox" ${t.done?"checked":""} aria-label="Tandai selesai">
-    <div class="tx" style="flex:1">${esc(t.text)}<small>${q.id}. ${q.t}${showDue && t.due ? " · deadline "+fmtShort(t.due) : ""}</small></div>
+    <div class="tx" style="flex:1">${esc(t.text)}<small>${q.id}. ${q.t}${t.due && (showDue || (t.start && t.start!==t.due)) ? " · "+fmtRange(t) : ""}${!t.done && t.start && t.start!==t.due && t.due===selDate ? " · hari terakhir" : ""}</small></div>
   </div>`;
 }
 function renderDayPanel(){
   const p = document.getElementById("dayPanel"), td = todayStr();
-  const list = sortTasks(todos.filter(t=>t.due===selDate));
+  const list = sortTasks(todos.filter(t=>covers(t, selDate)));
   const late = selDate===td ? sortTasks(todos.filter(t=>t.due && t.due<td && !t.done)) : [];
   p.innerHTML = `
-    <h4>📌 Tugas ${selDate===td ? "hari ini" : "tanggal ini"} · <span style="font-weight:500">${fmtLong(selDate)}</span></h4>
-    ${list.length ? list.map(t=>dayRow(t,false)).join("") : `<div class="empty">Tidak ada tugas dengan deadline di tanggal ini.</div>`}
+    <h4>📌 Kegiatan & tugas ${selDate===td ? "hari ini" : "tanggal ini"} · <span style="font-weight:500">${fmtLong(selDate)}</span></h4>
+    ${list.length ? list.map(t=>dayRow(t,false)).join("") : `<div class="empty">Tidak ada kegiatan atau deadline di tanggal ini.</div>`}
     ${late.length ? `<h5>⚠️ Lewat deadline (${late.length})</h5>${late.map(t=>dayRow(t,true)).join("")}` : ""}
     <form class="dadd" id="dadd">
-      <input id="daddTx" placeholder="Tambah tugas untuk tanggal ini…" maxlength="160">
+      <input id="daddTx" placeholder="Tambah tugas mulai tanggal ini…" maxlength="160">
+      <div class="sd">sampai <input id="daddEnd" type="date" title="Kosongkan kalau cuma sehari"> <small>(kosongkan kalau 1 hari)</small></div>
       <select id="daddQ" aria-label="Kuadran">${QUADS.map(q=>`<option value="${q.id}">${q.id}. ${q.t}</option>`).join("")}</select>
       <button aria-label="Tambah">＋</button>
     </form>`;
@@ -592,7 +644,9 @@ function renderDayPanel(){
     e.preventDefault();
     const v = document.getElementById("daddTx").value.trim(); if(!v) return;
     const q = +document.getElementById("daddQ").value;
-    changeTodo(()=>todos.push({id:newId(), q, text:v, done:false, due:selDate}));
+    const t = {id:newId(), q, text:v, done:false, start:"", due:""};
+    setRange(t, selDate, document.getElementById("daddEnd").value || selDate);
+    changeTodo(()=>todos.push(t));
     const again = document.getElementById("daddTx"); if(again) again.focus();
   });
 }
