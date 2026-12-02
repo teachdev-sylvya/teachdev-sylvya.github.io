@@ -256,6 +256,34 @@
   #dueDlg .two{display:flex; gap:10px} #dueDlg .two>div{flex:1}
   #dueDlg .hint{font-family:"Patrick Hand",cursive; color:var(--muted); font-size:1rem; margin-top:6px}
   #dueDlg .btn.warn{background:#fde2ec; color:#c2185b; margin-right:auto}
+
+  /* ===== Perapian tata letak To-Do & Kalender ===== */
+  .row2{align-items:stretch}
+  .row2 .sheet{padding:50px 18px 18px; display:flex; flex-direction:column}
+  .quads{grid-template-columns:repeat(2, minmax(0,1fr)); grid-auto-rows:1fr; flex:1}
+  @media (max-width:560px){.quads{grid-template-columns:minmax(0,1fr); grid-auto-rows:auto}}
+  .quad{min-width:0; display:flex; flex-direction:column; overflow:hidden}
+  .qh{min-height:46px; padding-bottom:6px; border-bottom:2px dashed rgba(255,255,255,.95); margin-bottom:4px}
+  .qh b{font-size:.98rem}
+  .tasks{flex:1; max-height:212px; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:var(--qd) transparent}
+  .tasks::-webkit-scrollbar{width:6px} .tasks::-webkit-scrollbar-thumb{background:var(--qd); border-radius:6px}
+  .task{padding:7px 2px}
+  .task .tx{font-size:1.08rem}
+  .empty{text-align:center; padding:14px 4px}
+  .addt{margin-top:auto; padding-top:8px; border-top:2px dashed rgba(255,255,255,.95); gap:6px}
+  .addt .row1 input{min-width:0; padding:7px 10px}
+  .addt .row1 button{flex:0 0 36px; height:36px}
+  .addt .dates{min-width:0}
+  .addt .dates input{width:100%; height:32px; padding:4px 6px; font-size:.78rem; border-radius:9px}
+  .addt .dates label{font-size:.9rem}
+  .clr{align-self:flex-start}
+  .chip{font-size:.72rem}
+
+  .row2 .sheet:last-child .daypanel{flex:1}
+  .daypanel h4{font-size:.98rem; line-height:1.3}
+  .dadd select{flex:1 1 auto; min-width:0}
+  .dadd .sd{flex-wrap:wrap}
+  .dadd .sd input{min-width:0; height:32px}
   footer{text-align:center; font-family:"Patrick Hand",cursive; color:#5d5287; margin-top:22px; font-size:1.05rem}
 </style>
 </head>
