@@ -284,6 +284,14 @@
   .dadd select{flex:1 1 auto; min-width:0}
   .dadd .sd{flex-wrap:wrap}
   .dadd .sd input{min-width:0; height:32px}
+  .syncpill{border:none; cursor:pointer; font:inherit; font-size:.85rem; font-weight:600; padding:6px 14px; border-radius:999px; background:#fff; color:var(--muted); box-shadow:0 0 0 2px var(--line)}
+  .syncpill.ok{background:#d6f1df; color:#1f7a45; box-shadow:0 0 0 2px #8fd9ad}
+  .syncpill.busy{background:#fff4d6; color:#8a5a00; box-shadow:0 0 0 2px #f7d77a}
+  .syncpill.bad{background:#fde2ec; color:#c2185b; box-shadow:0 0 0 2px #f4a3c0}
+  #syncDlg p{margin:6px 0; font-family:"Patrick Hand",cursive; font-size:1.08rem; color:#5d5287; line-height:1.3}
+  #syncDlg ol{margin:6px 0 4px; padding-left:22px; font-family:"Patrick Hand",cursive; font-size:1.05rem; color:#5d5287}
+  #syncDlg a{color:var(--deep); font-weight:600}
+  #syncDlg .okbox{background:#d6f1df; color:#1f7a45; border-radius:14px; padding:10px 12px; font-weight:500}
   footer{text-align:center; font-family:"Patrick Hand",cursive; color:#5d5287; margin-top:22px; font-size:1.05rem}
 </style>
 </head>
@@ -298,9 +306,12 @@
         <h1><span id="greet">Assalamu'alaikum</span>, <span class="name">Ibu Devy</span></h1>
         <div class="sub">Pilih aplikasi yang mau dibuka hari ini ✿</div>
       </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+      <button type="button" class="syncpill" id="syncPill" title="Sinkron antar perangkat">☁️ <span id="syncTxt">Tersimpan di perangkat ini</span></button>
       <div class="clock">
         <span>🗓️</span>
         <div><div class="t" id="clock">--.--</div><div class="d" id="date"></div></div>
+      </div>
       </div>
     </div>
 
@@ -369,6 +380,10 @@
   </form>
 </dialog>
 
+<dialog id="syncDlg">
+  <div id="syncBody"></div>
+</dialog>
+
 <div id="toast"><span id="toastMsg"></span><button id="undo">Urungkan</button></div>
 
 <script>
@@ -412,7 +427,7 @@ function markRemoved(url){
 function unmarkRemoved(urls){
   try{ const r = JSON.parse(localStorage.getItem(KEY_DEL) || "[]").filter(u=>!urls.includes(u)); localStorage.setItem(KEY_DEL, JSON.stringify(r)); }catch(e){}
 }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(apps)); }catch(e){} }
+function save(silent){ try{ localStorage.setItem(KEY, JSON.stringify(apps)); }catch(e){} if(!silent && window.syncTouch) syncTouch(); }
 
 let apps = load(), lastUndo = null, toastTimer = null, pick = "lilac";
 // aplikasi lama tanpa warna: beri warna bergiliran
@@ -514,7 +529,7 @@ const fmtLong  = s => { const [y,m,d] = s.split("-").map(Number); return new Dat
 const TKEY = "dashboard-devy-todo-v1";
 let todos = [];
 try{ todos = JSON.parse(localStorage.getItem(TKEY) || "[]"); }catch(e){ todos = []; }
-function saveTodos(){ try{ localStorage.setItem(TKEY, JSON.stringify(todos)); }catch(e){} }
+function saveTodos(){ try{ localStorage.setItem(TKEY, JSON.stringify(todos)); }catch(e){} if(window.syncTouch) syncTouch(); }
 function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
 function changeTodo(fn, msg){
   const prev = JSON.stringify(todos);
@@ -695,7 +710,202 @@ function dayWatch(){
 renderTodos(); dayWatch(); setInterval(dayWatch, 30000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ dayWatch(); tick(); } });
 
-save(); render();
+save(true); render();
+
+/* ================= SINKRON ANTAR PERANGKAT (GitHub Gist privat) ================= */
+(function(){
+  const GKEY = "dashboard-devy-gh", MKEY = "dashboard-devy-meta", GFILE = "dashboard-devy.json";
+  const OTHER = ["hafalan-juz30-devy-v1-gh", "bukukas-devy-gh"];   // token dari aplikasi Ibu yang lain (alamat sama)
+  let gh = {token:"", id:"", last:0, login:""};
+  try{ Object.assign(gh, JSON.parse(localStorage.getItem(GKEY) || "{}")); }catch(e){}
+  let meta = {updatedAt:0};
+  try{ Object.assign(meta, JSON.parse(localStorage.getItem(MKEY) || "{}")); }catch(e){}
+  const saveGh = ()=>{ try{ localStorage.setItem(GKEY, JSON.stringify(gh)); }catch(e){} };
+  const saveMeta = ()=>{ try{ localStorage.setItem(MKEY, JSON.stringify(meta)); }catch(e){} };
+  let timer = null, pushing = false, again = false, mode = "local";
+
+  function setPill(k){
+    mode = k;
+    const p = document.getElementById("syncPill"), t = document.getElementById("syncTxt");
+    const M = {local:["","Tersimpan di perangkat ini"], busy:["busy","Menyinkronkan…"], ok:["ok","Tersinkron"],
+               offline:["busy","Offline · tersimpan di perangkat"], err:["bad","Sinkron gagal · tersimpan di perangkat"]};
+    const [c, txt] = M[k] || M.local; p.className = "syncpill " + c; t.textContent = txt;
+  }
+  function snapshot(){
+    let removed = []; try{ removed = JSON.parse(localStorage.getItem(KEY_DEL) || "[]"); }catch(e){}
+    return {v:1, updatedAt:meta.updatedAt, apps, removed, todos};
+  }
+  function applyRemote(d){
+    if(!d || !Array.isArray(d.apps)) return;
+    apps = d.apps; todos = Array.isArray(d.todos) ? d.todos : [];
+    try{
+      localStorage.setItem(KEY, JSON.stringify(apps));
+      localStorage.setItem(TKEY, JSON.stringify(todos));
+      localStorage.setItem(KEY_DEL, JSON.stringify(d.removed || []));
+    }catch(e){}
+    meta.updatedAt = d.updatedAt || Date.now(); saveMeta();
+    lastUndo = null; render(); renderAll();
+  }
+  async function api(path, opt){
+    const r = await fetch("https://api.github.com" + path, Object.assign({cache:"no-store", headers:{
+      "Authorization":"Bearer " + gh.token, "Accept":"application/vnd.github+json", "Content-Type":"application/json"}}, opt || {}));
+    if(!r.ok){ const e = new Error("http " + r.status); e.status = r.status; throw e; }
+    return r.json();
+  }
+  async function readGist(){
+    const g = await api("/gists/" + gh.id); const f = g.files && g.files[GFILE]; if(!f) return null;
+    const txt = f.truncated ? await (await fetch(f.raw_url, {cache:"no-store"})).text() : f.content;
+    try{ return JSON.parse(txt); }catch(e){ return null; }
+  }
+  async function push(){
+    if(!gh.token || !gh.id) return;
+    if(!navigator.onLine){ setPill("offline"); return; }
+    if(pushing){ again = true; return; }
+    pushing = true; setPill("busy");
+    try{
+      await api("/gists/" + gh.id, {method:"PATCH", body:JSON.stringify({files:{[GFILE]:{content:JSON.stringify(snapshot())}}})});
+      gh.last = Date.now(); saveGh(); setPill("ok");
+    }catch(e){
+      setPill(navigator.onLine ? "err" : "offline");
+      if(e.status === 401) toast("Token GitHub tidak berlaku lagi. Klik tombol sinkron untuk menyambung ulang.");
+    }
+    pushing = false; if(again){ again = false; push(); }
+  }
+  async function pull(manual){
+    if(!gh.token || !gh.id){ setPill("local"); return; }
+    if(!navigator.onLine){ setPill("offline"); return; }
+    setPill("busy");
+    try{
+      const remote = await readGist();
+      if(remote && (remote.updatedAt || 0) > (meta.updatedAt || 0)){
+        applyRemote(remote); gh.last = Date.now(); saveGh(); setPill("ok");
+        toast("Data terbaru dari perangkat lain sudah dimuat");
+      } else if(!remote || (meta.updatedAt || 0) > (remote.updatedAt || 0)){
+        await push(); return;
+      } else { gh.last = Date.now(); saveGh(); setPill("ok"); if(manual) toast("Sudah yang terbaru ✓"); }
+    }catch(e){
+      if(e.status === 404){ gh.id = ""; saveGh(); setPill("err"); }
+      else setPill(e.status === 401 ? "err" : "offline");
+    }
+  }
+  async function connect(token, silent){
+    gh = {token:token.trim(), id:"", last:0, login:""};
+    setPill("busy");
+    try{
+      const u = await api("/user"); gh.login = u.login;
+      let found = null;
+      for(let page = 1; page <= 5 && !found; page++){
+        const list = await api("/gists?per_page=100&page=" + page);
+        found = list.find(g=>g.files && g.files[GFILE]);
+        if(list.length < 100) break;
+      }
+      if(found){
+        gh.id = found.id; saveGh();
+        // gabungkan data perangkat ini dengan data online (tidak ada yang hilang)
+        const remote = await readGist();
+        if(remote && Array.isArray(remote.apps)){
+          const local = snapshot();
+          const mApps = remote.apps.slice();
+          local.apps.forEach(a=>{ if(!mApps.some(x=>x.url===a.url)) mApps.push(a); });
+          const mTodos = (remote.todos || []).slice();
+          local.todos.forEach(t=>{ if(!mTodos.some(x=>x.id===t.id)) mTodos.push(t); });
+          const mRem = [...new Set([...(remote.removed || []), ...local.removed])].filter(u=>!mApps.some(a=>a.url===u));
+          const added = mTodos.length - (remote.todos || []).length + mApps.length - remote.apps.length;
+          applyRemote({apps:mApps, todos:mTodos, removed:mRem, updatedAt:Date.now()});
+          if(added > 0) await push(); else { gh.last = Date.now(); saveGh(); setPill("ok"); }
+        } else { meta.updatedAt = Date.now(); saveMeta(); await push(); }
+        if(!silent) toast("Tersambung ✓ Data disinkronkan");
+      } else {
+        if(!meta.updatedAt){ meta.updatedAt = Date.now(); saveMeta(); }
+        const g = await api("/gists", {method:"POST", body:JSON.stringify({
+          description:"Data Dashboard Aplikasi Devy (to-do & daftar aplikasi) — jangan dihapus", public:false,
+          files:{[GFILE]:{content:JSON.stringify(snapshot())}}})});
+        gh.id = g.id; gh.last = Date.now(); saveGh(); setPill("ok");
+        if(!silent) toast("Tersambung ✓ Penyimpanan online dibuat");
+      }
+      return true;
+    }catch(e){
+      gh = {token:"", id:"", last:0, login:""}; saveGh(); setPill("local");
+      if(!silent) toast(e.status === 401 ? "Token tidak valid. Cek lagi ya." : (e.status === 403 || e.status === 404) ? "Token belum punya izin “gist”." : "Gagal tersambung. Cek internet lalu coba lagi.");
+      return false;
+    }
+  }
+  function disconnect(){
+    gh = {token:"", id:"", last:0, login:""}; saveGh(); setPill("local");
+    toast("Sinkron diputus di perangkat ini. Data tetap ada.");
+  }
+  function borrowToken(){
+    for(const k of OTHER){
+      try{ const o = JSON.parse(localStorage.getItem(k) || "{}"); if(o && o.token) return o.token; }catch(e){}
+    }
+    return "";
+  }
+
+  // dipanggil setiap ada perubahan
+  window.syncTouch = function(){
+    meta.updatedAt = Date.now(); saveMeta();
+    if(gh.token && gh.id){ setPill("busy"); clearTimeout(timer); timer = setTimeout(push, 2000); }
+  };
+
+  // ---- dialog ----
+  const dlg = document.getElementById("syncDlg"), body = document.getElementById("syncBody");
+  function openDlg(){
+    const on = gh.token && gh.id;
+    body.innerHTML = on ? `
+      <h3>☁️ Sinkron antar perangkat</h3>
+      <div class="okbox">✓ Tersambung ke GitHub${gh.login ? " (" + esc(gh.login) + ")" : ""}. Daftar aplikasi & To-Do otomatis sama di PC, laptop, tablet, dan HP.
+        ${gh.last ? `<div style="font-size:.85rem;margin-top:4px">Terakhir sinkron: ${new Date(gh.last).toLocaleString("id-ID")}</div>` : ""}</div>
+      <p>Di perangkat lain, buka dashboard ini lalu tempel token yang sama sekali saja. Kalau di perangkat itu Jejak Hijrah atau Buku Kas sudah tersambung, dashboard ikut tersambung sendiri.</p>
+      <div class="actions">
+        <button type="button" class="btn ghost" data-a="off">Putuskan di perangkat ini</button>
+        <button type="button" class="btn ghost" data-a="close">Tutup</button>
+        <button type="button" class="btn primary" data-a="now">↻ Sinkron sekarang</button>
+      </div>` : `
+      <h3>☁️ Sambungkan supaya bisa dibuka di mana saja</h3>
+      <p>Data disimpan sebagai <b>gist privat</b> di akun GitHub Ibu, sama seperti Jejak Hijrah & Buku Kas. Cukup sekali di tiap perangkat.</p>
+      <ol>
+        <li>Buka <a href="https://github.com/settings/tokens/new?scopes=gist&description=Dashboard%20Aplikasi%20Devy" target="_blank" rel="noopener">halaman buat token GitHub</a> (izin <b>gist</b> sudah tercentang).</li>
+        <li>Pilih masa berlaku <b>No expiration</b>, lalu klik <b>Generate token</b>.</li>
+        <li>Salin tokennya (diawali <b>ghp_</b>) dan tempel di bawah. Token yang sudah dipakai di Jejak Hijrah/Buku Kas juga boleh.</li>
+      </ol>
+      <label for="ghTok">Token GitHub</label>
+      <input id="ghTok" type="password" placeholder="ghp_…" autocomplete="off">
+      <div class="actions">
+        <button type="button" class="btn ghost" data-a="close">Batal</button>
+        <button type="button" class="btn primary" data-a="on">Sambungkan</button>
+      </div>`;
+    body.querySelectorAll("[data-a]").forEach(b=>b.addEventListener("click", async ()=>{
+      const a = b.dataset.a;
+      if(a === "close") dlg.close();
+      if(a === "off"){ disconnect(); openDlg(); }
+      if(a === "now"){ await pull(true); openDlg(); }
+      if(a === "on"){
+        const v = document.getElementById("ghTok").value.trim(); if(!v) return;
+        b.disabled = true; b.textContent = "Menyambung…";
+        const ok = await connect(v); if(ok) openDlg(); else { b.disabled = false; b.textContent = "Sambungkan"; }
+      }
+    }));
+    if(!dlg.open) dlg.showModal();
+  }
+  document.getElementById("syncPill").addEventListener("click", openDlg);
+
+  // ---- mulai ----
+  (async function start(){
+    if(gh.token && gh.id){ await pull(); }
+    else {
+      const t = borrowToken();
+      if(t){ const ok = await connect(t, true); if(ok) toast("Sinkron online aktif ✓ (memakai sambungan GitHub dari aplikasi Ibu yang lain)"); }
+      else setPill("local");
+    }
+  })();
+  document.addEventListener("visibilitychange", ()=>{
+    if(document.visibilityState === "visible") pull();
+    else if(gh.token && gh.id && timer){ clearTimeout(timer); push(); }
+  });
+  window.addEventListener("online", ()=>pull());
+  setInterval(()=>{ if(document.visibilityState === "visible" && !pushing) pull(); }, 60000);
+})();
+
 </script>
 </body>
 </html>
