@@ -159,7 +159,7 @@
   .btn.ghost{background:var(--lilac); color:var(--ink)}
 
   /* ===== Toast undo ===== */
-  #toast{
+  #toast{ z-index:50;
     position:fixed; left:50%; bottom:22px; transform:translate(-50%,20px); opacity:0;
     background:var(--ink); color:#fff; padding:12px 18px; border-radius:999px;
     display:flex; gap:14px; align-items:center; transition:.25s; pointer-events:none;
@@ -168,6 +168,50 @@
   #toast.show{opacity:1; transform:translate(-50%,0); pointer-events:auto}
   #toast button{background:#f7c948; border:none; color:var(--ink); font:inherit; font-weight:600; cursor:pointer; padding:4px 12px; border-radius:999px}
 
+
+  /* ===== Baris bawah: To-Do + Kalender ===== */
+  .row2{display:grid; grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr); gap:26px; margin-top:58px; align-items:start}
+  @media (max-width:860px){.row2{grid-template-columns:1fr}}
+  .row2 .sheet{margin-top:0; padding:58px 20px 22px}
+  .row2 .pill{font-size:clamp(1.3rem,3.5vw,1.7rem); padding:6px 26px 8px; top:-26px}
+
+  .quads{display:grid; grid-template-columns:1fr 1fr; gap:14px; position:relative; z-index:1}
+  @media (max-width:560px){.quads{grid-template-columns:1fr}}
+  .quad{background:var(--qb); border-radius:20px; padding:12px 12px 10px; border:2px solid rgba(255,255,255,.9); box-shadow:0 0 0 2px var(--qd) inset}
+  .qh{display:flex; align-items:center; gap:10px; margin-bottom:6px}
+  .qn{width:34px; height:34px; border-radius:50%; background:var(--qd); color:#fff; font-weight:700; display:grid; place-items:center; flex:0 0 34px}
+  .qh b{display:block; font-size:1rem; line-height:1.15}
+  .qh small{font-family:"Patrick Hand",cursive; font-size:1rem; color:var(--qd)}
+  .qh .cnt{margin-left:auto; background:#fff; color:var(--qd); font-size:.8rem; font-weight:600; border-radius:999px; padding:2px 9px}
+  .tasks{list-style:none; margin:0; padding:0; min-height:30px}
+  .task{display:flex; align-items:flex-start; gap:8px; padding:6px 4px; border-bottom:2px dotted rgba(255,255,255,.85)}
+  .task input[type=checkbox]{appearance:none; width:20px; height:20px; flex:0 0 20px; margin:2px 0 0; border-radius:6px; border:2.5px solid var(--qd); background:#fff; cursor:pointer; display:grid; place-items:center; padding:0}
+  .task input[type=checkbox]:checked{background:var(--qd)}
+  .task input[type=checkbox]:checked::after{content:"✓"; color:#fff; font-size:.8rem; font-weight:700; line-height:1}
+  .task .tx{flex:1; font-family:"Patrick Hand",cursive; font-size:1.13rem; line-height:1.25; word-break:break-word; outline:none; border-radius:6px}
+  .task .tx:focus{background:#fff}
+  .task.done .tx{text-decoration:line-through; color:#9a90bf}
+  .task .x{border:none; background:transparent; color:#b3a8d6; cursor:pointer; font:inherit; font-size:.85rem; padding:2px 4px; opacity:.55}
+  .task:hover .x,.task .x:focus{opacity:1} .task .x:hover{color:#e0457b}
+  .addt{display:flex; gap:6px; margin-top:8px}
+  .addt input{flex:1; padding:7px 10px; border-radius:10px; border:2px solid #fff; font-family:"Patrick Hand",cursive; font-size:1.05rem; background:rgba(255,255,255,.75)}
+  .addt input:focus{outline:none; border-color:var(--qd); background:#fff}
+  .addt button{border:none; background:var(--qd); color:#fff; width:36px; border-radius:10px; font-size:1.2rem; cursor:pointer}
+  .empty{font-family:"Patrick Hand",cursive; color:#9a90bf; font-size:1rem; padding:6px 4px}
+  .clr{border:none; background:transparent; color:var(--qd); font:inherit; font-size:.8rem; cursor:pointer; margin-top:4px; padding:0; text-decoration:underline}
+
+  .calhead{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; position:relative; z-index:1}
+  .calhead b{font-size:1.25rem}
+  .calhead button{border:none; background:var(--lilac); color:var(--ink); width:34px; height:34px; border-radius:50%; font-size:1rem; cursor:pointer}
+  .today-btn{width:auto !important; padding:0 12px; border-radius:999px !important; font:inherit !important; font-size:.85rem !important; font-weight:600}
+  .cal{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; position:relative; z-index:1}
+  .cal .dn{text-align:center; font-weight:600; font-size:.95rem; background:var(--lilac); border-radius:10px; padding:5px 0}
+  .cal .dn.sun{color:#e0457b}
+  .cal .d{aspect-ratio:1; display:grid; place-items:center; border-radius:12px; background:#f7f3ff; font-weight:500; font-size:1.02rem}
+  .cal .d.sun{color:#e0457b}
+  .cal .d.blank{background:transparent}
+  .cal .d.today{background:var(--deep); color:#fff; font-weight:700; box-shadow:0 0 0 3px #fff, 0 0 0 5px var(--deep)}
+  .todaytxt{position:relative; z-index:1; margin-top:12px; text-align:center; font-family:"Patrick Hand",cursive; font-size:1.15rem; color:var(--muted)}
   footer{text-align:center; font-family:"Patrick Hand",cursive; color:#5d5287; margin-top:22px; font-size:1.05rem}
 </style>
 </head>
@@ -189,6 +233,26 @@
     </div>
 
     <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="row2">
+    <div class="sheet">
+      <div class="pill">TO-DO LIST</div>
+      <div class="quads" id="quads"></div>
+    </div>
+    <div class="sheet">
+      <div class="pill" id="calPill">KALENDER</div>
+      <div class="calhead">
+        <button id="calPrev" aria-label="Bulan sebelumnya">‹</button>
+        <b id="calTitle"></b>
+        <div style="display:flex;gap:6px">
+          <button class="today-btn" id="calToday">Hari ini</button>
+          <button id="calNext" aria-label="Bulan berikutnya">›</button>
+        </div>
+      </div>
+      <div class="cal" id="cal"></div>
+      <div class="todaytxt" id="todayTxt"></div>
+    </div>
   </div>
 
   <div class="motto"><span>BISMILLAH, PASTI BISA</span></div>
@@ -260,7 +324,7 @@ function unmarkRemoved(urls){
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(apps)); }catch(e){} }
 
-let apps = load(), lastState = null, toastTimer = null, pick = "lilac";
+let apps = load(), lastUndo = null, toastTimer = null, pick = "lilac";
 // aplikasi lama tanpa warna: beri warna bergiliran
 apps.forEach((a,i)=>{ if(!COLORS[a.color]) a.color = ORDER[i % ORDER.length]; });
 
@@ -294,7 +358,11 @@ function drawSwatches(){
   s.querySelectorAll(".sw").forEach(b=>b.addEventListener("click",()=>{ pick=b.dataset.k; drawSwatches(); }));
 }
 
-function change(fn,msg){ lastState=JSON.stringify(apps); fn(); save(); render(); toast(msg); }
+function change(fn,msg){
+  const prev=JSON.stringify(apps);
+  lastUndo=()=>{ apps=JSON.parse(prev); unmarkRemoved(apps.map(a=>a.url)); save(); render(); };
+  fn(); save(); render(); toast(msg);
+}
 function toast(msg){
   const t=document.getElementById("toast");
   document.getElementById("toastMsg").textContent=msg;
@@ -302,7 +370,7 @@ function toast(msg){
   toastTimer=setTimeout(()=>t.classList.remove("show"),7000);
 }
 document.getElementById("undo").addEventListener("click",()=>{
-  if(lastState){ apps=JSON.parse(lastState); unmarkRemoved(apps.map(a=>a.url)); lastState=null; save(); render(); }
+  if(lastUndo){ lastUndo(); lastUndo=null; }
   document.getElementById("toast").classList.remove("show");
 });
 document.getElementById("cancel").addEventListener("click",()=>document.getElementById("dlg").close());
@@ -327,6 +395,105 @@ function tick(){
     h<4?"Selamat malam":h<11?"Selamat pagi":h<15?"Selamat siang":h<18?"Selamat sore":"Selamat malam";
 }
 tick(); setInterval(tick,30000);
+
+/* ================= TO-DO LIST 4 KUADRAN ================= */
+const QUADS = [
+  {id:1, t:"Penting & Mendesak",            s:"Kerjakan sekarang!", b:"var(--pink)",  d:"var(--pinkD)"},
+  {id:2, t:"Penting, Tidak Mendesak",       s:"Jadwalkan!",         b:"var(--mint)",  d:"var(--mintD)"},
+  {id:3, t:"Tidak Penting, Mendesak",       s:"Delegasikan!",       b:"var(--peach)", d:"var(--peachD)"},
+  {id:4, t:"Tidak Penting & Tidak Mendesak",s:"Kurangi!",           b:"var(--lilac)", d:"var(--lilacD)"}
+];
+const TKEY = "dashboard-devy-todo-v1";
+let todos = [];
+try{ todos = JSON.parse(localStorage.getItem(TKEY) || "[]"); }catch(e){ todos = []; }
+function saveTodos(){ try{ localStorage.setItem(TKEY, JSON.stringify(todos)); }catch(e){} }
+function changeTodo(fn, msg){
+  const prev = JSON.stringify(todos);
+  fn(); saveTodos(); renderTodos();
+  if(msg){ lastUndo = ()=>{ todos = JSON.parse(prev); saveTodos(); renderTodos(); }; toast(msg); }
+}
+function renderTodos(){
+  const box = document.getElementById("quads");
+  const focusQ = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.addq : null;
+  box.innerHTML = QUADS.map(q=>{
+    const list = todos.filter(t=>t.q===q.id);
+    const open = list.filter(t=>!t.done).length;
+    return `<div class="quad" style="--qb:${q.b};--qd:${q.d}">
+      <div class="qh"><span class="qn">${q.id}</span><div><b>${q.t}</b><small>${q.s}</small></div><span class="cnt">${open}</span></div>
+      <ul class="tasks">${list.length ? list.map(t=>`
+        <li class="task ${t.done?"done":""}" data-id="${t.id}">
+          <input type="checkbox" ${t.done?"checked":""} aria-label="Tandai selesai">
+          <span class="tx" contenteditable="true" spellcheck="false">${esc(t.text)}</span>
+          <button class="x" title="Hapus" aria-label="Hapus tugas">✕</button>
+        </li>`).join("") : `<li class="empty">Belum ada tugas ✿</li>`}
+      </ul>
+      <form class="addt" data-q="${q.id}"><input data-addq="${q.id}" placeholder="Tambah tugas…" maxlength="160"><button aria-label="Tambah">＋</button></form>
+      ${list.some(t=>t.done) ? `<button class="clr" data-q="${q.id}">Hapus yang sudah selesai</button>` : ""}
+    </div>`;}).join("");
+
+  box.querySelectorAll(".addt").forEach(f=>f.addEventListener("submit",e=>{
+    e.preventDefault();
+    const inp = f.querySelector("input"), v = inp.value.trim(); if(!v) return;
+    changeTodo(()=>todos.push({id:Date.now()+Math.random().toString(36).slice(2,6), q:+f.dataset.q, text:v, done:false}));
+    const again = document.querySelector(`input[data-addq="${f.dataset.q}"]`); if(again) again.focus();
+  }));
+  box.querySelectorAll(".task").forEach(li=>{
+    const id = li.dataset.id, t = ()=>todos.find(x=>x.id===id);
+    li.querySelector("input").addEventListener("change",e=>changeTodo(()=>{ t().done = e.target.checked; }));
+    const tx = li.querySelector(".tx");
+    tx.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); tx.blur(); } });
+    tx.addEventListener("blur",()=>{
+      const v = tx.textContent.trim(), it = t(); if(!it) return;
+      if(!v){ changeTodo(()=>{ todos = todos.filter(x=>x.id!==id); }, `Tugas dihapus`); return; }
+      if(v!==it.text){ it.text = v; saveTodos(); }
+    });
+    li.querySelector(".x").addEventListener("click",()=>{
+      const nm = t().text;
+      changeTodo(()=>{ todos = todos.filter(x=>x.id!==id); }, `“${nm.length>28?nm.slice(0,28)+"…":nm}” dihapus`);
+    });
+  });
+  box.querySelectorAll(".clr").forEach(b=>b.addEventListener("click",()=>{
+    const q = +b.dataset.q;
+    changeTodo(()=>{ todos = todos.filter(x=>!(x.q===q && x.done)); }, "Tugas selesai dihapus");
+  }));
+  if(focusQ){ const el = document.querySelector(`input[data-addq="${focusQ}"]`); if(el) el.focus(); }
+}
+renderTodos();
+
+/* ================= KALENDER (selalu mengikuti hari ini) ================= */
+const BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const HARI1 = ["M","S","S","R","K","J","S"];
+let view = null, lastDay = null;
+function renderCal(){
+  const now = new Date();
+  if(!view) view = {y:now.getFullYear(), m:now.getMonth()};
+  const {y,m} = view;
+  document.getElementById("calTitle").textContent = `${BULAN[m]} ${y}`;
+  const first = new Date(y,m,1).getDay(), days = new Date(y,m+1,0).getDate();
+  let h = HARI1.map((d,i)=>`<div class="dn ${i===0?"sun":""}">${d}</div>`).join("");
+  for(let i=0;i<first;i++) h += `<div class="d blank"></div>`;
+  for(let d=1; d<=days; d++){
+    const dow = (first + d - 1) % 7;
+    const isToday = y===now.getFullYear() && m===now.getMonth() && d===now.getDate();
+    h += `<div class="d ${dow===0?"sun":""} ${isToday?"today":""}" ${isToday?'aria-current="date"':""}>${d}</div>`;
+  }
+  document.getElementById("cal").innerHTML = h;
+  document.getElementById("todayTxt").textContent = "Hari ini: " + now.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+}
+document.getElementById("calPrev").onclick = ()=>{ view.m--; if(view.m<0){view.m=11; view.y--;} renderCal(); };
+document.getElementById("calNext").onclick = ()=>{ view.m++; if(view.m>11){view.m=0; view.y++;} renderCal(); };
+document.getElementById("calToday").onclick = ()=>{ view = null; renderCal(); };
+function dayWatch(){
+  const k = new Date().toDateString();
+  if(k !== lastDay){
+    const wasCurrent = !view || (lastDay && view.y===new Date(lastDay).getFullYear() && view.m===new Date(lastDay).getMonth());
+    if(wasCurrent) view = null;   // pindah otomatis ke bulan baru
+    lastDay = k; renderCal();
+  }
+}
+dayWatch(); setInterval(dayWatch, 30000);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ dayWatch(); tick(); } });
+
 save(); render();
 </script>
 </body>
