@@ -29,9 +29,9 @@
       radial-gradient(900px 600px at 100% 100%, #b6a5ea 0%, transparent 60%),
       var(--bg);
     background-attachment:fixed;
-    padding:28px 18px 60px;
+    padding:28px clamp(12px, 2vw, 28px) 60px;
   }
-  .wrap{max-width:1040px; margin:auto}
+  .wrap{max-width:min(1680px, 100%); margin:auto}
 
   /* ===== Kertas utama ===== */
   .sheet{
