@@ -405,7 +405,8 @@ const DEFAULT_APPS = [
   {icon:"📖", img:`${B}/Hapalan/icon-192.png`,      name:"Jejak Hijrah Dev", desc:"Hafalan Juz 30, dzikir, ibadah harian & catatan.",         url:`${B}/Hapalan/`,              color:"mint"},
   {icon:"💰", img:`${B}/BukuKas/icon-192.png`,      name:"Buku Kas Devy",    desc:"Pencatatan keuangan harian, aset & zakat mal.",           url:`${B}/BukuKas/`,              color:"peach"},
   {icon:"📝",                                          name:"Cuti Pegawai",     desc:"Pengajuan, pencatatan & rekap cuti pegawai.",             url:`${B}/CutiPegawai/`,          color:"lilac"},
-  {icon:"📈",                                          name:"Analisis Nilai Rapor", desc:"Tren nilai rapor lintas tahun, US, kehadiran, uji statistik & Rapor Pendidikan.", url:"https://claude.ai/artifact/SwZNH7DkDDtnZbRCvcbVPj", color:"blue"}
+  {icon:"📈",                                          name:"Analisis Nilai Rapor", desc:"Tren nilai rapor lintas tahun, US, kehadiran, uji statistik & Rapor Pendidikan.", url:"https://claude.ai/artifact/SwZNH7DkDDtnZbRCvcbVPj", color:"blue"},
+  {icon:"🎓",                                          name:"Ruang Tesis",      desc:"Calon judul, kerangka bab, referensi APA 7, bimbingan & target menulis.", url:`${B}/tesis/`, color:"mint"}
 ];
 const KEY = "dashboard-devy-apps-v1";
 
@@ -716,7 +717,7 @@ save(true); render();
 /* ================= SINKRON ANTAR PERANGKAT (GitHub Gist privat) ================= */
 (function(){
   const GKEY = "dashboard-devy-gh", MKEY = "dashboard-devy-meta", GFILE = "dashboard-devy.json";
-  const OTHER = ["hafalan-juz30-devy-v1-gh", "bukukas-devy-gh"];   // token dari aplikasi Ibu yang lain (alamat sama)
+  const OTHER = ["hafalan-juz30-devy-v1-gh", "bukukas-devy-gh", "tesis-devy-gh"];   // token dari aplikasi Ibu yang lain (alamat sama)
   let gh = {token:"", id:"", last:0, login:""};
   try{ Object.assign(gh, JSON.parse(localStorage.getItem(GKEY) || "{}")); }catch(e){}
   let meta = {updatedAt:0};
