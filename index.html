@@ -405,8 +405,7 @@ const DEFAULT_APPS = [
   {icon:"📖", img:`${B}/Hapalan/icon-192.png`,      name:"Jejak Hijrah Dev", desc:"Hafalan Juz 30, dzikir, ibadah harian & catatan.",         url:`${B}/Hapalan/`,              color:"mint"},
   {icon:"💰", img:`${B}/BukuKas/icon-192.png`,      name:"Buku Kas Devy",    desc:"Pencatatan keuangan harian, aset & zakat mal.",           url:`${B}/BukuKas/`,              color:"peach"},
   {icon:"📝",                                          name:"Cuti Pegawai",     desc:"Pengajuan, pencatatan & rekap cuti pegawai.",             url:`${B}/CutiPegawai/`,          color:"lilac"},
-  {icon:"📈",                                          name:"Analisis Nilai Rapor", desc:"Tren nilai rapor lintas tahun, US, kehadiran, uji statistik & Rapor Pendidikan.", url:"https://claude.ai/artifact/SwZNH7DkDDtnZbRCvcbVPj", color:"blue"},
-  {icon:"🎓",                                          name:"Ruang Tesis",      desc:"Calon judul, kerangka bab, referensi APA 7, bimbingan & target menulis.", url:`${B}/tesis/`, color:"mint"}
+  {icon:"📈",                                          name:"Analisis Nilai Rapor", desc:"Tren nilai rapor lintas tahun, US, kehadiran, uji statistik & Rapor Pendidikan.", url:"https://claude.ai/artifact/SwZNH7DkDDtnZbRCvcbVPj", color:"blue"}
 ];
 const KEY = "dashboard-devy-apps-v1";
 
@@ -416,6 +415,7 @@ function load(){
   try{ const s = localStorage.getItem(KEY); if(s) list = JSON.parse(s); }catch(e){}
   try{ removed = JSON.parse(localStorage.getItem(KEY_DEL) || "[]"); }catch(e){}
   if(!list) return DEFAULT_APPS.map(a=>({...a}));
+  list = list.filter(a=>a.url!==`${B}/tesis/`);   // Ruang Tesis sudah pindah ke Planner (Kuliah S2)
   DEFAULT_APPS.forEach(d=>{
     const ex = list.find(a=>a.url===d.url);
     if(ex){ if(d.img && !ex.img) ex.img = d.img; }
