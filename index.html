@@ -29,9 +29,9 @@
       radial-gradient(900px 600px at 100% 100%, #b6a5ea 0%, transparent 60%),
       var(--bg);
     background-attachment:fixed;
-    padding:28px 18px 60px;
+    padding:28px clamp(12px, 2vw, 28px) 60px;
   }
-  .wrap{max-width:1040px; margin:auto}
+  .wrap{max-width:min(1680px, 100%); margin:auto}
 
   /* ===== Kertas utama ===== */
   .sheet{
@@ -740,6 +740,9 @@ save(true); render();
   function applyRemote(d){
     if(!d || !Array.isArray(d.apps)) return;
     apps = d.apps; todos = Array.isArray(d.todos) ? d.todos : [];
+    // aplikasi bawaan yang baru ditambahkan ke kode tetap muncul walau data online belum memuatnya
+    let addedDef = false;
+    DEFAULT_APPS.forEach(def=>{ if(!apps.some(a=>a.url===def.url) && !(d.removed || []).includes(def.url)){ apps.push({...def}); addedDef = true; } });
     try{
       localStorage.setItem(KEY, JSON.stringify(apps));
       localStorage.setItem(TKEY, JSON.stringify(todos));
@@ -747,6 +750,7 @@ save(true); render();
     }catch(e){}
     meta.updatedAt = d.updatedAt || Date.now(); saveMeta();
     lastUndo = null; render(); renderAll();
+    if(addedDef) save();
   }
   async function api(path, opt){
     const r = await fetch("https://api.github.com" + path, Object.assign({cache:"no-store", headers:{
