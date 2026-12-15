@@ -138,6 +138,11 @@ main{max-width:1400px;margin:auto;padding:14px 20px 60px}
 </section>
 
 <section class="pane" id="p-impor" hidden>
+  <div class="card c-m" style="max-width:1100px;margin-bottom:14px">
+    <h2>Ambil data siswa dari Buku Nilai Guru</h2>
+    <p class="note">Mengambil daftar siswa per kelas (nama, NIS, NISN, agama) serta wali kelas dan NIP-nya dari server Buku Nilai Guru. Nilai tidak ikut diambil, nilai tetap dari leger di bawah. Siswa yang sudah ada diperbarui; nilainya tidak berubah.</p>
+    <div id="bnBox"></div>
+  </div>
   <div class="card c-b" style="max-width:1100px">
     <h2>Unggah leger</h2>
     <p class="note">Format .xlsx, .xls, atau .csv. Baris judul yang memuat kolom <b>Nama</b> dicari otomatis, begitu juga kolom NIS, NISN, nilai tiap mapel, deskripsi/capaian (kalau ada), Sakit/Izin/Alpa, ekskul, dan catatan. Periksa pasangan kolomnya di bawah sebelum dimasukkan.</p>
@@ -471,10 +476,10 @@ ${IMP.map.eks.length?`<p class="note">Kolom ekskul terbaca (isi sel = predikat):
 <div class="grid2">${fields().map(([k,l])=>`<div><label for="m-${esc(k)}">${esc(l)}</label><select id="m-${esc(k)}" data-mk="${esc(k)}">${opts(IMP.map[k])}</select></div>`).join('')}</div></details>
 <div class="card c-l" style="margin-top:14px;background:var(--lil)">
 <div class="grid2"><div><label for="impKelas">Masukkan ke kelas</label><input id="impKelas" value="${esc(kn)}"></div>
-<div><label for="impMode">Cara memasukkan</label><select id="impMode"><option value="ganti">Ganti semua siswa kelas ini</option><option value="gabung">Perbarui yang sudah ada + tambah yang baru</option></select></div>
+<div><label for="impMode">Cara memasukkan</label><select id="impMode"><option value="gabung" ${ada?.siswa?.length?'selected':''}>Perbarui yang sudah ada + tambah yang baru</option><option value="ganti" ${ada?.siswa?.length?'':'selected'}>Ganti semua siswa kelas ini</option></select></div>
 <div><label for="impWali">Wali kelas</label><input id="impWali" value="${esc(ada?.wali||'')}" placeholder="Nama & gelar"></div>
 <div><label for="impNip">NIP wali kelas</label><input id="impNip" value="${esc(ada?.nipWali||'')}"></div></div>
-<p class="note">Siswa yang sudah ada dicocokkan lewat NIS, lalu nama. Capaian dibuat otomatis dari nilai dan TP; kalau leger punya kolom deskripsi, teks itu yang dipakai.</p>
+<p class="note">Siswa yang sudah ada dicocokkan lewat NISN, NIS, lalu nama. Capaian dibuat otomatis dari nilai dan TP; kalau leger punya kolom deskripsi, teks itu yang dipakai.</p>
 <button class="pri" id="impGo" ${rows.length?'':'disabled'}>Masukkan ${rows.length} siswa ke rapor</button></div>
 <h3>Cuplikan</h3><div class="scroll"><table style="border-collapse:collapse;font-size:13px"><tr>${IMP.cols.map(o=>`<th style="border:1px solid var(--line);padding:3px 6px;white-space:nowrap">${esc(o.label)}</th>`).join('')}</tr>${rows.slice(0,4).map(r=>`<tr>${IMP.cols.map(o=>`<td style="border:1px solid var(--line);padding:3px 6px;white-space:nowrap">${esc(r[o.c])}</td>`).join('')}</tr>`).join('')}</table></div>`;
 }
@@ -498,7 +503,7 @@ $('#imp').addEventListener('click',e=>{if(e.target.id!=='impGo')return;
     let nis=g(r,'nis'),nisn=g(r,'nisn');
     if(M.nisgab!=null){const p=g(r,'nisgab').split('/').map(x=>x.trim());nis=nis||p[0]||'';nisn=nisn||p[1]||''}
     const nama=g(r,'nama').toUpperCase();
-    let s=kl.siswa.find(x=>(nis&&x.nis===nis)||x.nama.toUpperCase()===nama);
+    let s=kl.siswa.find(x=>(nisn&&x.nisn===nisn)||(nis&&x.nis===nis)||x.nama.toUpperCase()===nama);
     if(!s){s={id:uid(),nama,nis,nisn,nilai:{},cap:{},kok:'',eks:[],s:0,i:0,a:0,cat:'',tgp:''};kl.siswa.push(s);add++}else upd++;
     s.nama=nama;if(nis)s.nis=nis;if(nisn)s.nisn=nisn;
     for(const m of S.mapel){if(M['n:'+m.id]!=null)s.nilai[m.id]=num(g(r,'n:'+m.id));if(M['c:'+m.id]!=null){const c=g(r,'c:'+m.id);if(c)s.cap[m.id]=c}}
@@ -533,6 +538,55 @@ async function keluarkan(html,name,msgEl,n,jenis){
   try{await simpanFile(name,html,'text/html');msgEl.textContent=`Berkas berisi ${n} ${jenis} siap. Buka berkasnya, dialog cetak akan muncul.`}
   catch(e){msgEl.textContent='Unduhan dibatalkan atau tidak tersedia di tampilan ini.'}
 }
+
+
+/* ---------- ambil data siswa dari Buku Nilai Guru ---------- */
+const BN_URL="https://script.google.com/macros/s/AKfycbxEP3_IxhGSvoLRRalwxd06FKxt6ilSly6Xc1ey0xB58wQmDnbUwfnXQ6dVGkS1Z1ZA/exec";
+const bnLS=k=>{try{return JSON.parse(localStorage.getItem('bn_'+k)||'null')}catch(e){return null}};
+let BN={nama:[],data:null,pilih:new Set(),msg:''};
+async function bnApi(body){const url=bnLS('url')||BN_URL;const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow'});if(!r.ok)throw new Error('Server menjawab '+r.status);return r.json()}
+const nk=k=>String(k||'').replace(/\s+/g,'').toUpperCase();
+function bnKelas(){const d=BN.data;if(!d)return [];const live=t=>(d[t]||[]).filter(r=>String(r.hapus)!=='1');
+  const by={};for(const x of live('siswa')){const k=nk(x.kelas);if(!k)continue;(by[k]=by[k]||[]).push(x)}
+  const wali={};for(const k of live('kelas')){const u=(d.users||[]).find(u=>u.id===k.waliId)||(d.users||[]).find(u=>u.nama===k.wali);wali[nk(k.id)]={wali:k.wali||u?.nama||'',nip:u?.nip||''}}
+  return Object.keys(by).sort((a,b)=>a.localeCompare(b,'id',{numeric:true})).map(k=>({k,siswa:by[k].sort((a,b)=>String(a.nama).localeCompare(String(b.nama),'id')),...(wali[k]||{wali:'',nip:''})}))}
+function renderBn(){const b=$('#bnBox');if(!b)return;
+  if(diClaude){b.innerHTML='<p class="chip">Fitur ini hanya jalan di versi GitHub (teachdev-sylvya.github.io/rapor-kelas).</p>';return}
+  const au=bnLS('auth')||{};
+  if(!BN.data){b.innerHTML=`<div class="grid2" style="align-items:end"><div><label for="bnUser">Nama di Buku Nilai</label><select id="bnUser">${BN.nama.length?`<option value="">— pilih nama —</option>`+[...BN.nama,'Wakasek Kurikulum'].map(n=>`<option ${n===au.user?'selected':''}>${esc(n)}</option>`).join(''):`<option value="${esc(au.user||'')}">${esc(au.user||'Memuat daftar…')}</option>`}</select></div>
+<div><label for="bnPin">PIN</label><input id="bnPin" type="password" inputmode="numeric" autocomplete="current-password" value="${esc(au.pin||'')}"></div>
+<div><button class="pri" id="bnGo" style="width:100%">Ambil data siswa</button></div></div><p class="note" id="bnMsg">${esc(BN.msg)}</p>`;
+    if(!BN.nama.length&&!BN.loading){BN.loading=1;bnApi({action:'daftarGuru'}).then(r=>{if(r.ok){BN.nama=r.nama;renderBn()}}).catch(()=>{BN.msg='Server Buku Nilai tidak terjangkau. Periksa internet.';renderBn()})}
+    return}
+  const K=bnKelas();
+  b.innerHTML=`<p><b>${K.reduce((n,x)=>n+x.siswa.length,0)}</b> siswa di <b>${K.length}</b> kelas. Pilih kelas yang mau diambil:</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button id="bnAll">Pilih semua</button><button id="bnNone">Kosongkan</button></div>
+<div class="grid2" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))">${K.map(x=>`<label class="pick"><input type="checkbox" data-bk="${esc(x.k)}" ${BN.pilih.has(x.k)?'checked':''}><span><b>${esc(x.k)}</b> · ${x.siswa.length} siswa<br><span class="note">${esc(x.wali||'wali belum ada')}</span></span></label>`).join('')}</div>
+<label class="pick" style="margin-top:10px"><input type="checkbox" id="bnWali" checked>Isi juga nama &amp; NIP wali kelas</label>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="pri" id="bnMasuk">Masukkan ke Rapor Kelas</button><button id="bnKeluar">Ganti akun</button></div><p class="note" id="bnMsg">${esc(BN.msg)}</p>`;
+}
+$('#bnBox').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='bnGo'){const user=$('#bnUser').value,pin=$('#bnPin').value.trim();if(!user||!pin){$('#bnMsg').textContent='Pilih nama dan isi PIN.';return}
+    $('#bnMsg').textContent='Mengambil data…';b.disabled=true;
+    try{const r=await bnApi({action:'getAll',user,pin});if(!r.ok)throw new Error(r.error||'gagal');BN.data=r.data;BN.msg='';BN.pilih=new Set(bnKelas().map(x=>x.k).filter(k=>S.kelas[k]));if(!BN.pilih.size)BN.pilih=new Set(bnKelas().map(x=>x.k));renderBn()}
+    catch(er){b.disabled=false;$('#bnMsg').textContent=/PIN|Nama/.test(er.message)?'Nama atau PIN salah.':'Gagal: '+er.message}}
+  else if(b.id==='bnAll'){BN.pilih=new Set(bnKelas().map(x=>x.k));renderBn()}
+  else if(b.id==='bnNone'){BN.pilih.clear();renderBn()}
+  else if(b.id==='bnKeluar'){BN.data=null;BN.msg='';renderBn()}
+  else if(b.id==='bnMasuk'){const K=bnKelas().filter(x=>BN.pilih.has(x.k));if(!K.length){$('#bnMsg').textContent='Pilih minimal satu kelas.';return}
+    const isiWali=$('#bnWali').checked;snap();let add=0,upd=0;
+    for(const x of K){const kl=S.kelas[x.k]=S.kelas[x.k]||{wali:'',nipWali:'',siswa:[]};
+      if(isiWali){if(x.wali)kl.wali=x.wali;if(x.nip)kl.nipWali=String(x.nip)}
+      for(const r of x.siswa){const nama=String(r.nama||'').trim().toUpperCase(),nis=String(r.nis||'').trim(),nisn=String(r.nisn||'').trim();if(!nama)continue;
+        let s=kl.siswa.find(y=>(nisn&&y.nisn===nisn)||(nis&&y.nis===nis)||y.nama.toUpperCase()===nama);
+        if(!s){s={id:uid(),nama,nis,nisn,nilai:{},cap:{},kok:'',eks:[],s:0,i:0,a:0,cat:'',tgp:''};kl.siswa.push(s);add++}else upd++;
+        s.nama=nama;if(nis)s.nis=nis;if(nisn)s.nisn=nisn;if(r.agama)s.agama=String(r.agama)}
+      kl.siswa.sort((a,b)=>a.nama.localeCompare(b.nama,'id'))}
+    if(S.contoh&&S.kelas['7E']?.siswa.every(x=>/^CONTOH/.test(x.nama)))delete S.kelas['7E'];
+    S.contoh=false;if(!S.kelas[S.cur])S.cur=K[0].k;selId=null;changed();renderAll();
+    BN.msg=`Selesai: ${add} siswa ditambah, ${upd} diperbarui di ${K.length} kelas. Nilai tidak berubah.`;renderBn();toast(`${add+upd} siswa dari Buku Nilai`)}
+});
+$('#bnBox').addEventListener('change',e=>{const t=e.target;if(t.dataset.bk){t.checked?BN.pilih.add(t.dataset.bk):BN.pilih.delete(t.dataset.bk)}});
 
 /* ---------- cetak ---------- */
 let pilih=new Set();
@@ -678,7 +732,7 @@ $('#atur').addEventListener('click',async e=>{const b=e.target.closest('button')
   changed();renderAll();
 });
 
-function renderAll(){renderKelas();renderStats();if(tab==='rapor'){renderList();renderForm();renderPrev()}else if(tab==='cetak')renderCetak();else if(tab==='atur')renderAtur();else if(tab==='remed')renderRemed();}
+function renderAll(){renderKelas();renderStats();if(tab==='rapor'){renderList();renderForm();renderPrev()}else if(tab==='cetak')renderCetak();else if(tab==='atur')renderAtur();else if(tab==='remed')renderRemed();else if(tab==='impor')renderBn();}
 if(!diClaude){$('#btnUnduh').textContent='Cetak rapor sekarang';$('#rmGo').textContent='Cetak kartu remedial sekarang';$$('.modeNote').forEach(x=>x.textContent='Klik tombol cetak, lalu pilih kertas F4/Folio (215 × 330 mm), skala 100%, margin “Tidak ada”. Bisa juga “Simpan sebagai PDF”.')}
 renderAll();
 
