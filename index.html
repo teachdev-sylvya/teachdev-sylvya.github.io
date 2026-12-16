@@ -418,9 +418,9 @@
   .hk{font-size:.88rem; font-weight:600; padding:6px 9px; border-radius:10px; margin:0 0 8px}
   .hk.lb{background:#F8E9EA; color:#7E3340} .hk.pg{background:#ECF1E6; color:#3B4D33}
   /* Ganti warna kartu */
-  .clr{position:absolute; top:10px; right:44px; width:28px; height:28px; border-radius:50%; border:none; background:#fff; cursor:pointer; font-size:.85rem; opacity:0; transition:.15s; padding:0}
-  .card:hover .clr,.clr:focus{opacity:1}
-  @media (hover:none){.clr{opacity:.85}}
+  .card .clr{position:absolute; top:10px; right:44px; width:28px; height:28px; border-radius:50%; border:none; background:#fff; cursor:pointer; font-size:.85rem; opacity:0; transition:.15s; padding:0}
+  .card:hover .clr,.card .clr:focus{opacity:1}
+  @media (hover:none){.card .clr{opacity:.85}}
   .card.gelap{color:#FAF6ED} .card.gelap p{color:#F3E9D7} .card.gelap .go{background:#FAF6ED; color:#51483F}
   .clrpop{position:fixed; z-index:70; width:240px; background:var(--paper); border-radius:16px; padding:12px; box-shadow:0 0 0 2px var(--line), 0 16px 30px -10px rgba(81,72,63,.4)}
   .cp-h{font-weight:800; font-size:.9rem; margin-bottom:8px}
@@ -450,6 +450,33 @@
   .lm-row{display:flex; gap:6px} .lm-row label{flex:1; margin:0; font-size:.75rem; color:var(--ink2); font-family:var(--f-ui)}
   .lm-save{flex:1; border:none; border-radius:999px; background:var(--deep); color:#fff; font:inherit; font-weight:700; padding:7px; cursor:pointer}
   .lm-cancel{border:none; border-radius:999px; background:#E9E1D1; color:var(--ink); font:inherit; padding:7px 12px; cursor:pointer}
+
+  /* Arsip kegiatan */
+  .arsip-bar{position:relative; z-index:1; display:flex; justify-content:center; margin-top:12px}
+  #arsipBtn{border:1.5px solid var(--line); background:var(--paper); border-radius:999px; padding:7px 16px; font:inherit; font-weight:700; font-size:.9rem; color:var(--ink); cursor:pointer}
+  #arsipBtn:hover{background:#F0E8D9}
+  #arsipBtn span{font-weight:600; color:var(--deep); margin-left:4px}
+  .arsip-dlg{width:min(640px,94vw); max-height:86vh; padding:18px 20px; display:none; flex-direction:column}
+  .arsip-dlg[open]{display:flex}
+  .ar-head{display:flex; align-items:center; justify-content:space-between}
+  .ar-head h3{margin:0}
+  .ar-x{border:none; background:#E9E1D1; width:34px; height:34px; border-radius:50%; cursor:pointer; font-size:.9rem; color:var(--ink)}
+  .ar-tools{display:flex; gap:8px; margin:12px 0 6px}
+  .ar-tools input,.ar-tools select{padding:8px 10px; border:2px solid #E7DCC8; border-radius:10px; font:inherit; font-size:.9rem; background:#fff; color:var(--ink)}
+  .ar-tools input{flex:1; min-width:0}
+  .ar-sum{font-size:.82rem; color:var(--ink2); margin-bottom:8px}
+  .ar-list{overflow:auto; flex:1; padding-right:4px}
+  .ar-grp{margin-bottom:14px}
+  .ar-grp h4{margin:0 0 6px; font-size:.95rem; display:flex; align-items:center; gap:8px; position:sticky; top:0; background:var(--paper); padding:4px 0; z-index:1}
+  .ar-grp h4 span{font-family:var(--f-angka); font-size:.78rem; background:#E3EADA; color:#3B4D33; border-radius:999px; padding:1px 8px}
+  .ar-item{display:flex; align-items:center; gap:10px; background:color-mix(in srgb, var(--qb) 70%, #fff); border-radius:12px; padding:8px 10px; margin-bottom:6px}
+  .ar-item .bar{width:4px; align-self:stretch; border-radius:4px; background:var(--qd)}
+  .ar-item .tx{flex:1; font-size:.95rem; color:var(--ink)}
+  .ar-item .tx small{display:block; font-size:.76rem; color:var(--ink2); margin-top:2px}
+  .ar-back{border:none; background:#fff; border-radius:999px; padding:5px 10px; font:inherit; font-size:.78rem; font-weight:700; color:var(--deep); cursor:pointer; white-space:nowrap}
+  .ar-del{border:none; background:none; color:var(--ink2); cursor:pointer; padding:4px 6px; border-radius:6px}
+  .ar-del:hover{background:rgba(81,72,63,.1)}
+  .ar-empty{text-align:center; color:var(--ink2); padding:30px 10px; line-height:1.6}
   footer{text-align:center; font-family:var(--f-ui); color:var(--ink2); margin-top:22px; font-size:1.05rem}
 </style>
 </head>
@@ -481,6 +508,7 @@
     <div class="sheet">
       <div class="pill">TO-DO LIST</div>
       <div class="quads" id="quads"></div>
+      <div class="arsip-bar"><button type="button" id="arsipBtn">📁 Arsip kegiatan</button></div>
     </div>
     <div class="sheet">
       <div class="pill" id="calPill">KALENDER</div>
@@ -566,6 +594,15 @@
   </form>
 </dialog>
 
+<dialog id="arsipDlg" class="arsip-dlg">
+  <div class="ar-head"><h3>📁 Arsip kegiatan</h3><button type="button" class="ar-x" id="arsipTutup" aria-label="Tutup">✕</button></div>
+  <div class="ar-tools">
+    <input id="arsipCari" type="search" placeholder="Cari kegiatan…">
+    <select id="arsipQ" aria-label="Kuadran"><option value="">Semua kuadran</option></select>
+  </div>
+  <div class="ar-sum" id="arsipSum"></div>
+  <div class="ar-list" id="arsipList"></div>
+</dialog>
 <dialog id="dueDlg">
   <form method="dialog" id="dueForm">
     <h3>Waktu pelaksanaan 📅</h3>
@@ -693,6 +730,7 @@ function change(fn,msg){
 }
 function toast(msg){
   const t=document.getElementById("toast");
+  const dOpen = document.querySelector("dialog.arsip-dlg[open]"); (dOpen || document.body).appendChild(t);   // tetap terlihat di atas jendela arsip
   document.getElementById("toastMsg").textContent=msg;
   t.classList.add("show"); clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>t.classList.remove("show"),7000);
@@ -754,6 +792,10 @@ let todos = [];
 try{ todos = JSON.parse(localStorage.getItem(TKEY) || "[]"); }catch(e){ todos = []; }
 function saveTodos(){ try{ localStorage.setItem(TKEY, JSON.stringify(todos)); }catch(e){} if(window.syncTouch) syncTouch(); }
 function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function setDone(t, v){
+  if(!t) return; t.done = v;
+  if(v){ if(!t.doneAt) t.doneAt = todayStr(); } else delete t.doneAt;
+}
 function changeTodo(fn, msg){
   const prev = JSON.stringify(todos);
   fn(); saveTodos(); renderAll();
@@ -796,7 +838,7 @@ document.getElementById("dueForm").addEventListener("submit", ()=>{
 function wireTaskRow(li){
   const id = li.dataset.id, t = ()=>todos.find(x=>x.id===id);
   const cb = li.querySelector("input[type=checkbox]");
-  cb.addEventListener("change", e=>changeTodo(()=>{ t().done = e.target.checked; }));
+  cb.addEventListener("change", e=>{ const v = e.target.checked; changeTodo(()=>setDone(t(), v), v ? "✓ Selesai — dipindah ke Arsip kegiatan" : null); });
   const tx = li.querySelector(".tx");
   if(tx.isContentEditable){
     tx.addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); tx.blur(); } });
@@ -821,8 +863,8 @@ function renderTodos(){
   const box = document.getElementById("quads");
   const act = document.activeElement, focusQ = act && act.dataset ? act.dataset.addq : null;
   box.innerHTML = QUADS.map(q=>{
-    const list = sortTasks(todos.filter(t=>t.q===q.id));
-    const open = list.filter(t=>!t.done).length;
+    const list = sortTasks(todos.filter(t=>t.q===q.id && !t.done));
+    const open = list.length;
     return `<div class="quad" style="--qb:${q.b};--qd:${q.d}">
       <div class="qh"><span class="qn">${q.id}</span><div><b>${q.t}</b><small>${q.s}</small></div><span class="cnt">${open}</span></div>
       <ul class="tasks">${list.length ? list.map(t=>`
@@ -836,7 +878,6 @@ function renderTodos(){
         <div class="row1"><input data-addq="${q.id}" placeholder="Tambah tugas…" maxlength="160"><button aria-label="Tambah">＋</button></div>
         <div class="dates"><input class="st-in" type="date" title="Mulai (boleh kosong)"><label>s.d.</label><input class="due-in" type="date" title="Selesai / deadline (boleh kosong)"></div>
       </form>
-      ${list.some(t=>t.done) ? `<button class="clr" data-q="${q.id}">Hapus yang sudah selesai</button>` : ""}
     </div>`;}).join("");
   box.querySelectorAll(".addt").forEach(f=>f.addEventListener("submit", e=>{
     e.preventDefault();
@@ -848,10 +889,9 @@ function renderTodos(){
     const again = document.querySelector(`input[data-addq="${f.dataset.q}"]`); if(again) again.focus();
   }));
   box.querySelectorAll(".task").forEach(wireTaskRow);
-  box.querySelectorAll(".clr").forEach(b=>b.addEventListener("click", ()=>{
-    const q = +b.dataset.q;
-    changeTodo(()=>{ todos = todos.filter(x=>!(x.q===q && x.done)); }, "Tugas selesai dihapus");
-  }));
+  const nArs = todos.filter(t=>t.done).length;
+  document.getElementById("arsipBtn").innerHTML = `📁 Arsip kegiatan <span>${nArs} selesai</span>`;
+  if(document.getElementById("arsipDlg").open) renderArsip();
   if(focusQ){ const el = document.querySelector(`input[data-addq="${focusQ}"]`); if(el) el.focus(); }
 }
 
@@ -1045,7 +1085,7 @@ function renderDayPanel(){
     </form>`;
   p.querySelectorAll(".dtask").forEach(row=>{
     const id = row.dataset.id;
-    row.querySelector("input").addEventListener("change", e=>changeTodo(()=>{ const it=todos.find(x=>x.id===id); if(it) it.done = e.target.checked; }));
+    row.querySelector("input").addEventListener("change", e=>changeTodo(()=>setDone(todos.find(x=>x.id===id), e.target.checked), e.target.checked ? "✓ Selesai — dipindah ke Arsip kegiatan" : null));
   });
   document.getElementById("dadd").addEventListener("submit", e=>{
     e.preventDefault();
@@ -1075,6 +1115,44 @@ renderTodos(); dayWatch(); setInterval(dayWatch, 30000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ dayWatch(); tick(); } });
 
 save(true); render();
+
+/* ===== Arsip kegiatan: semua tugas selesai dari keempat kuadran, dikelompokkan per tanggal selesai ===== */
+(function(){
+  const dlg = document.getElementById("arsipDlg"), cari = document.getElementById("arsipCari"), selQ = document.getElementById("arsipQ");
+  selQ.innerHTML += QUADS.map(q=>`<option value="${q.id}">${q.id}. ${q.t}</option>`).join("");
+  const tglPanjang = k => { const [y,m,d] = k.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("id-ID",{weekday:"long", day:"numeric", month:"long", year:"numeric"}); };
+  window.renderArsip = function(){
+    const kata = cari.value.trim().toLowerCase(), fq = selQ.value;
+    const semua = todos.filter(t=>t.done);
+    const list = semua.filter(t=>(!fq || String(t.q)===fq) && (!kata || t.text.toLowerCase().includes(kata)));
+    const grup = {};
+    list.forEach(t=>{ const k = t.doneAt || "lama"; (grup[k] = grup[k] || []).push(t); });
+    const kunci = Object.keys(grup).sort((a,b)=> a==="lama" ? 1 : b==="lama" ? -1 : (a<b ? 1 : -1));
+    const td = todayStr(), kemarin = ymd(new Date(Date.now()-864e5));
+    document.getElementById("arsipSum").textContent = semua.length
+      ? `${semua.length} kegiatan selesai` + (list.length !== semua.length ? ` · ${list.length} cocok` : "") + ` · ${QUADS.map(q=>`K${q.id}: ${semua.filter(t=>t.q===q.id).length}`).join(" · ")}`
+      : "";
+    document.getElementById("arsipList").innerHTML = !semua.length
+      ? `<div class="ar-empty">Belum ada kegiatan selesai.<br>Centang tugas di To-Do List, nanti otomatis masuk ke sini ✿</div>`
+      : !list.length ? `<div class="ar-empty">Tidak ada yang cocok.</div>`
+      : kunci.map(k=>`<section class="ar-grp">
+          <h4>${k==="lama" ? "Selesai sebelum arsip dibuat" : (k===td ? "Hari ini · " : k===kemarin ? "Kemarin · " : "") + tglPanjang(k)} <span>${grup[k].length}</span></h4>
+          ${grup[k].map(t=>{ const q = QD(t.q); return `<div class="ar-item" style="--qd:${q.d};--qb:${q.b}">
+              <span class="bar"></span>
+              <div class="tx">${esc(t.text)}<small>${q.id}. ${q.t}${t.due ? " · jadwal " + fmtRange(t) : ""}</small></div>
+              <button type="button" class="ar-back" data-id="${t.id}" title="Kembalikan ke To-Do List">↩ Kembalikan</button>
+              <button type="button" class="ar-del" data-id="${t.id}" title="Hapus permanen" aria-label="Hapus ${esc(t.text)}">✕</button>
+            </div>`; }).join("")}
+        </section>`).join("");
+    dlg.querySelectorAll(".ar-back").forEach(b=>b.onclick=()=>{ const t = todos.find(x=>x.id===b.dataset.id); changeTodo(()=>setDone(t,false), `“${t.text}” dikembalikan ke kuadran ${t.q}`); });
+    dlg.querySelectorAll(".ar-del").forEach(b=>b.onclick=()=>{ const t = todos.find(x=>x.id===b.dataset.id); changeTodo(()=>{ todos = todos.filter(x=>x.id!==t.id); }, `“${t.text}” dihapus dari arsip`); });
+  };
+  document.getElementById("arsipBtn").onclick = ()=>{ cari.value = ""; selQ.value = ""; renderArsip(); dlg.showModal(); };
+  document.getElementById("arsipTutup").onclick = ()=>dlg.close();
+  dlg.addEventListener("close", ()=>document.body.appendChild(document.getElementById("toast")));
+  dlg.addEventListener("click", e=>{ if(e.target===dlg) dlg.close(); });
+  cari.oninput = renderArsip; selQ.onchange = renderArsip;
+})();
 
 /* ===== Ganti warna kartu ===== */
 function bukaWarna(i, tombol){
