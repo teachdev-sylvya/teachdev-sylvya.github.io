@@ -361,6 +361,13 @@
     .grid{grid-template-columns:repeat(5,minmax(0,1fr))}
   }
   @media (min-width:1500px){ .grid{grid-template-columns:repeat(6,minmax(0,1fr))} }
+
+  /* Geser kartu aplikasi */
+  .grid.noanim .card{animation:none !important; opacity:1 !important}
+  .grid .card{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
+  .card.dragging{opacity:.25; transform:scale(.96)}
+  .drag-ghost{position:fixed; z-index:60; pointer-events:none; margin:0; transform:rotate(-2deg) scale(1.04); box-shadow:0 18px 40px rgba(90,70,160,.35) !important; transition:none !important; animation:none !important; opacity:.95 !important}
+  .drag-tip{font-family:"Patrick Hand",cursive; color:var(--muted); font-size:1.02rem; margin:-6px 0 12px}
   footer{text-align:center; font-family:"Patrick Hand",cursive; color:#5d5287; margin-top:22px; font-size:1.05rem}
 </style>
 </head>
@@ -384,6 +391,7 @@
       </div>
     </div>
 
+    <div class="drag-tip">✿ Tahan lalu geser kartu untuk mengatur urutan sesuai prioritas</div>
     <div class="grid" id="grid"></div>
   </div>
 
@@ -558,9 +566,9 @@ function render(){
   g.innerHTML = apps.map((a,i)=>{
     const [c,cd] = COLORS[a.color] || COLORS.lilac;
     return `
-    <a class="card" href="${esc(a.url)}" target="_blank" rel="noopener" style="--c:${c};--cd:${cd};animation-delay:${i*60}ms">
+    <a class="card" draggable="false" data-i="${i}" href="${esc(a.url)}" target="_blank" rel="noopener" style="--c:${c};--cd:${cd};animation-delay:${i*60}ms">
       <button class="del" title="Hapus" aria-label="Hapus ${esc(a.name)}" data-i="${i}">✕</button>
-      <div class="top"><div class="num${a.img?" pic":""}">${a.img ? `<img src="${esc(a.img)}" alt="" onerror="this.replaceWith(document.createTextNode('${esc(a.icon||"🔗")}'))">` : esc(a.icon||"🔗")}</div><h2>${esc(a.name)}</h2></div>
+      <div class="top"><div class="num${a.img?" pic":""}">${a.img ? `<img draggable="false" src="${esc(a.img)}" alt="" onerror="this.replaceWith(document.createTextNode('${esc(a.icon||"🔗")}'))">` : esc(a.icon||"🔗")}</div><h2>${esc(a.name)}</h2></div>
       <p>${esc(a.desc)}</p>
       <span class="go">Buka →</span>
     </a>`;}).join("") + `
@@ -829,6 +837,67 @@ renderTodos(); dayWatch(); setInterval(dayWatch, 30000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ dayWatch(); tick(); } });
 
 save(true); render();
+
+/* ===== Geser kartu aplikasi untuk mengatur urutan ===== */
+(function(){
+  const g = document.getElementById("grid");
+  let st = null, justDragged = false;
+  g.addEventListener("pointerdown", e=>{
+    const card = e.target.closest(".card[data-i]");
+    if(!card || e.target.closest(".del") || (e.pointerType==="mouse" && e.button!==0)) return;
+    st = {card, id:e.pointerId, x:e.clientX, y:e.clientY, type:e.pointerType, on:false, timer:null};
+    if(e.pointerType !== "mouse") st.timer = setTimeout(()=>{ if(st && !st.on) mulai(st.x, st.y); }, 350);
+  });
+  function mulai(x, y){
+    st.on = true; clearTimeout(st.timer);
+    const r = st.card.getBoundingClientRect();
+    const gh = st.card.cloneNode(true); gh.classList.add("drag-ghost");
+    gh.style.width = r.width+"px"; gh.style.height = r.height+"px"; gh.style.left = r.left+"px"; gh.style.top = r.top+"px";
+    document.body.appendChild(gh);
+    st.gh = gh; st.dx = x - r.left; st.dy = y - r.top;
+    st.card.classList.add("dragging"); g.classList.add("noanim");
+    if(navigator.vibrate) try{ navigator.vibrate(15); }catch(e){}
+  }
+  window.addEventListener("pointermove", e=>{
+    if(!st || e.pointerId!==st.id) return;
+    if(!st.on){
+      const d = Math.hypot(e.clientX-st.x, e.clientY-st.y);
+      if(st.type==="mouse"){ if(d>8) mulai(e.clientX, e.clientY); else return; }
+      else { if(d>10){ clearTimeout(st.timer); st=null; } return; } // sentuhan bergerak = gulir biasa
+    }
+    st.x=e.clientX; st.y=e.clientY;
+    st.gh.style.left = (e.clientX-st.dx)+"px"; st.gh.style.top = (e.clientY-st.dy)+"px";
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const t = el && el.closest(".card[data-i]");
+    if(t && t!==st.card && t.parentNode===g){
+      const kids = [...g.children], a = kids.indexOf(st.card), b = kids.indexOf(t);
+      g.insertBefore(st.card, a<b ? t.nextSibling : t);
+    }
+    // gulir otomatis di tepi layar
+    if(e.clientY < 60) window.scrollBy(0,-14); else if(e.clientY > innerHeight-60) window.scrollBy(0,14);
+  });
+  window.addEventListener("touchmove", e=>{ if(st && st.on) e.preventDefault(); }, {passive:false});
+  function selesai(e){
+    if(!st || (e && e.pointerId!==st.id)) return;
+    clearTimeout(st.timer);
+    if(st.on){
+      st.gh.remove(); st.card.classList.remove("dragging");
+      const urut = [...g.querySelectorAll(".card[data-i]")].map(c=>+c.dataset.i);
+      justDragged = true; setTimeout(()=>justDragged=false, 50);
+      if(urut.some((v,i)=>v!==i)){
+        const nama = apps[+st.card.dataset.i].name;
+        change(()=>{ apps = urut.map(i=>apps[i]); }, `Urutan disimpan — “${nama}” dipindah`);
+      } else render();
+    }
+    st = null;
+  }
+  window.addEventListener("pointerup", selesai);
+  window.addEventListener("pointercancel", e=>{ if(st && st.on){ st.gh.remove(); st=null; render(); } else selesai(e); });
+  g.addEventListener("click", e=>{ if(justDragged){ e.preventDefault(); e.stopPropagation(); } }, true);
+  g.addEventListener("contextmenu", e=>{ if(st) e.preventDefault(); });
+  // setelah tampilan pertama, kartu tidak dianimasikan ulang tiap kali diubah
+  setTimeout(()=>g.classList.add("noanim"), 2500);
+})();
 
 /* ================= POMODORO ================= */
 (function(){
