@@ -75,8 +75,10 @@
     display:flex; align-items:center; gap:10px; background:var(--lilac); border-radius:18px;
     padding:8px 16px; font-weight:600;
   }
-  .clock .t{font-size:1.6rem; color:var(--ink)}
-  .clock .d{font-family:"Patrick Hand",cursive; font-size:1.05rem; color:var(--muted); line-height:1.1}
+  .clock .t{font-size:clamp(2.4rem,5vw,3.4rem); color:var(--ink); line-height:1; letter-spacing:.02em; font-variant-numeric:tabular-nums}
+  .clock .d{font-family:"Patrick Hand",cursive; font-size:clamp(1.15rem,2vw,1.4rem); color:var(--muted); line-height:1.15; margin-top:4px}
+  .clock{padding:12px 22px !important; gap:14px !important; border-radius:22px !important}
+  .clock>span{font-size:2rem}
 
   /* ===== Kartu aplikasi ===== */
   .grid{

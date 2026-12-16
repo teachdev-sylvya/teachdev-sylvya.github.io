@@ -1,7 +1,7 @@
 /* Service worker dashboard "Aplikasi Ku".
    Hanya mengurus halaman dashboard sendiri; aplikasi lain di alamat yang sama
    (Planner, Hapalan, BukuKas, dll.) TIDAK disentuh. */
-const C = "aplikasiku-v6";
+const C = "aplikasiku-v7";
 const OWN = ["/", "/index.html", "/manifest.webmanifest", "/ikon-192.png", "/ikon-512.png", "/ikon-maskable-512.png", "/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
