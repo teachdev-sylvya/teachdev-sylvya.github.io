@@ -429,6 +429,27 @@
   .cp-sw button.on{box-shadow:0 0 0 3px var(--b)}
   .cp-own{display:flex; align-items:center; justify-content:space-between; margin:10px 0 0 !important; font-family:var(--f-ui) !important; font-size:.85rem !important; color:var(--ink2) !important}
   .cp-own input{width:44px; height:30px; border:none; background:none; padding:0; cursor:pointer}
+
+  /* Libur sekolah & libur manual */
+  .cal .d.lsek{background:#F6EBC4; color:#6E5A1C; font-weight:700}
+  .cal .d.lsek:hover{background:#F0E1AA}
+  .cal .d.sek{position:relative}
+  .cal .d.sek::after{content:""; position:absolute; left:18%; right:18%; bottom:2px; height:3px; border-radius:2px; background:#B8901F}
+  .cal .d.today.sek::after{background:#F3E3AC}
+  .lg-k .ls{background:#F6EBC4; box-shadow:0 0 0 1.5px #C9A64A}
+  .lg-list li.sk{background:#FAF1D3; color:#5E4C15}
+  .lg-list li.man{display:flex; align-items:flex-start; gap:6px}
+  .lm-t{flex:1} .lm-t small{display:block; font-size:.74rem; opacity:.85}
+  .lm-del{border:none; background:none; cursor:pointer; color:inherit; font-size:.8rem; padding:2px 4px; border-radius:6px}
+  .lm-del:hover{background:rgba(81,72,63,.1)}
+  .hk.sk{background:#FAF1D3; color:#5E4C15}
+  .lm-add{display:block; margin:8px auto 0; border:1.5px dashed var(--line); background:none; border-radius:999px; padding:5px 14px; font:inherit; font-size:.82rem; font-weight:700; color:var(--deep); cursor:pointer}
+  .lm-form{display:flex; flex-direction:column; gap:6px; margin-top:8px; background:#F6F0E4; border-radius:12px; padding:10px}
+  .lm-form input,.lm-form select{width:100%; padding:6px 8px; border:2px solid #E7DCC8; border-radius:9px; font:inherit; font-size:.85rem; background:#fff; color:var(--ink)}
+  .lm-form[hidden]{display:none}
+  .lm-row{display:flex; gap:6px} .lm-row label{flex:1; margin:0; font-size:.75rem; color:var(--ink2); font-family:var(--f-ui)}
+  .lm-save{flex:1; border:none; border-radius:999px; background:var(--deep); color:#fff; font:inherit; font-weight:700; padding:7px; cursor:pointer}
+  .lm-cancel{border:none; border-radius:999px; background:#E9E1D1; color:var(--ink); font:inherit; padding:7px 12px; cursor:pointer}
   footer{text-align:center; font-family:var(--f-ui); color:var(--ink2); margin-top:22px; font-size:1.05rem}
 </style>
 </head>
@@ -910,13 +931,31 @@ function hariKhusus(y){
   Object.entries(PERINGATAN).forEach(([k,n])=>tambah(k,"peringatan",n));
   return _hariCache[y] = H;
 }
+/* ===== Libur & acara manual (libur sekolah, libur penuh, hari penting) ===== */
+const LKEY = "dashboard-devy-libur-v1";
+const JENIS_MANUAL = {
+  sekolah:{label:"Libur sekolah (tidak mengajar, tetap kerja)", pendek:"Libur sekolah", ikon:"📚"},
+  libur:  {label:"Libur penuh (tidak kerja)", pendek:"Libur", ikon:"🔴"},
+  penting:{label:"Hari penting / acara", pendek:"Hari penting", ikon:"🟢"}
+};
+let liburManual = null;
+try{ liburManual = JSON.parse(localStorage.getItem(LKEY) || "null"); }catch(e){}
+if(!Array.isArray(liburManual)) liburManual = [{id:"lm-sem1-2627", nama:"Libur semester ganjil", mulai:"2026-12-19", sampai:"2027-01-03", jenis:"sekolah"}];
+function saveLibur(){ try{ localStorage.setItem(LKEY, JSON.stringify(liburManual)); }catch(e){} if(window.syncTouch) syncTouch(); }
+const manualPada = key => liburManual.filter(l => l.mulai <= key && (l.sampai || l.mulai) >= key);
+
 function infoHari(key){
   const [y,m,d] = key.split("-").map(Number), dow = new Date(y,m-1,d).getDay();
   const h = hariKhusus(y)[`${pad(m)}-${pad(d)}`];
   const akhirPekan = dow===0 || dow===6;
   let jenis = h ? h.jenis : null;
-  const merah = akhirPekan || jenis==="libur" || jenis==="cuti";
-  return {merah, hijau: !merah && jenis==="peringatan", akhirPekan, jenis, nama: h ? h.nama : []};
+  const man = manualPada(key);
+  const manLibur = man.some(l=>l.jenis==="libur"), manPenting = man.some(l=>l.jenis==="penting");
+  const sekolah = man.some(l=>l.jenis==="sekolah");
+  const merah = akhirPekan || jenis==="libur" || jenis==="cuti" || manLibur;
+  const hijau = !merah && (jenis==="peringatan" || manPenting);
+  const nama = [...(h ? h.nama : []), ...man.map(l=>`${JENIS_MANUAL[l.jenis].ikon} ${l.nama}`)];
+  return {merah, hijau, sekolah, kuning: sekolah && !merah && !hijau, akhirPekan, jenis, nama, manual:man};
 }
 
 function renderCal(){
@@ -934,16 +973,49 @@ function renderCal(){
     const qs = [...new Set(due.map(t=>t.q))].sort();
     const dots = qs.length ? `<span class="dots">${qs.map(q=>`<i style="--c:${QD(q).d}"></i>`).join("")}</span>` : "";
     const ih = infoHari(key);
-    const ket = [...ih.nama, ...(ih.akhirPekan && !ih.nama.length ? ["Akhir pekan (libur)"] : []), due.length ? due.length+" tugas" : ""].filter(Boolean).join(" · ") || "Tidak ada tugas";
-    h += `<button type="button" class="d ${ih.merah?"libur":""} ${ih.hijau?"hbesar":""} ${key===td?"today":""} ${key===selDate?"sel":""}" data-date="${key}"
+    const ket = [...ih.nama, ...(ih.akhirPekan ? ["Akhir pekan (libur)"] : []), ...(ih.sekolah && !ih.merah ? ["Tidak mengajar, tetap masuk kerja"] : []), due.length ? due.length+" tugas" : ""].filter(Boolean).join(" · ") || "Tidak ada tugas";
+    h += `<button type="button" class="d ${ih.merah?"libur":""} ${ih.hijau?"hbesar":""} ${ih.kuning?"lsek":""} ${ih.sekolah?"sek":""} ${key===td?"today":""} ${key===selDate?"sel":""}" data-date="${key}"
             title="${esc(ket)}" ${key===td?'aria-current="date"':""}>${d}${dots}</button>`;
   }
   const cal = document.getElementById("cal");
   cal.innerHTML = h;
   // daftar hari khusus bulan ini
   const H = hariKhusus(y), daftar = Object.keys(H).filter(k=>+k.slice(0,2)===m+1).sort();
-  document.getElementById("calLegend").innerHTML = `<div class="lg-k"><span><i class="lr"></i>Libur / cuti bersama</span><span><i class="lh"></i>Hari besar (bukan libur)</span></div>` +
-    (daftar.length ? `<ul class="lg-list">${daftar.map(k=>{ const o=H[k], dd=+k.slice(3); return `<li class="${o.jenis==="peringatan"?"pg":"lb"}"><b>${dd}</b> ${esc(o.nama.join(" · "))}${o.jenis==="cuti"?"":""}</li>`; }).join("")}</ul>` : "");
+  const awalBln = `${y}-${pad(m+1)}-01`, akhirBln = `${y}-${pad(m+1)}-${pad(days)}`;
+  const manBln = liburManual.filter(l=>l.mulai <= akhirBln && (l.sampai||l.mulai) >= awalBln).sort((a,b)=>a.mulai<b.mulai?-1:1);
+  const fmtTgl = k => { const [yy,mm,dd] = k.split("-").map(Number); return `${dd} ${BULAN[mm-1].slice(0,3)}${yy!==y?" "+yy:""}`; };
+  const rentang = l => l.sampai && l.sampai!==l.mulai ? `${fmtTgl(l.mulai)} – ${fmtTgl(l.sampai)}` : fmtTgl(l.mulai);
+  const kelasMan = j => j==="sekolah" ? "sk" : j==="libur" ? "lb" : "pg";
+  document.getElementById("calLegend").innerHTML = `<div class="lg-k"><span><i class="lr"></i>Libur / cuti bersama</span><span><i class="ls"></i>Libur sekolah (tetap kerja)</span><span><i class="lh"></i>Hari besar</span></div>` +
+    ((daftar.length || manBln.length) ? `<ul class="lg-list">${manBln.map(l=>`<li class="${kelasMan(l.jenis)} man"><span class="lm-t"><b>${esc(rentang(l))}</b> ${JENIS_MANUAL[l.jenis].ikon} ${esc(l.nama)}<small>${esc(JENIS_MANUAL[l.jenis].label)}</small></span><button class="lm-del" data-id="${esc(l.id)}" title="Hapus" aria-label="Hapus ${esc(l.nama)}">✕</button></li>`).join("")}${daftar.map(k=>{ const o=H[k], dd=+k.slice(3); return `<li class="${o.jenis==="peringatan"?"pg":"lb"}"><b>${dd}</b> ${esc(o.nama.join(" · "))}</li>`; }).join("")}</ul>` : "") +
+    `<button class="lm-add" id="lmAdd" type="button">＋ Tambah libur / acara</button>
+     <form class="lm-form" id="lmForm" hidden>
+       <input id="lmNama" placeholder="Nama, mis. Libur semester" maxlength="60" required>
+       <div class="lm-row"><label>Mulai<input type="date" id="lmMulai" required></label><label>Sampai<input type="date" id="lmSampai"></label></div>
+       <select id="lmJenis">${Object.entries(JENIS_MANUAL).map(([k,v])=>`<option value="${k}">${v.ikon} ${v.label}</option>`).join("")}</select>
+       <div class="lm-row"><button type="submit" class="lm-save">Simpan</button><button type="button" class="lm-cancel" id="lmBatal">Batal</button></div>
+     </form>`;
+  const lmForm = document.getElementById("lmForm");
+  document.getElementById("lmAdd").onclick = ()=>{ lmForm.hidden = !lmForm.hidden; if(!lmForm.hidden){ document.getElementById("lmMulai").value = selDate; document.getElementById("lmNama").focus(); } };
+  document.getElementById("lmBatal").onclick = ()=>{ lmForm.hidden = true; };
+  lmForm.onsubmit = e=>{
+    e.preventDefault();
+    const nama = document.getElementById("lmNama").value.trim(), mulai = document.getElementById("lmMulai").value;
+    let sampai = document.getElementById("lmSampai").value || mulai; const jenis = document.getElementById("lmJenis").value;
+    if(!nama || !mulai) return;
+    const [a,b] = sampai < mulai ? [sampai, mulai] : [mulai, sampai];
+    const lama = JSON.stringify(liburManual);
+    liburManual.push({id:"lm"+Date.now().toString(36), nama, mulai:a, sampai:b, jenis});
+    saveLibur(); lastUndo = ()=>{ liburManual = JSON.parse(lama); saveLibur(); renderCal(); };
+    renderCal(); toast(`“${nama}” ditambahkan ke kalender`);
+  };
+  document.querySelectorAll(".lm-del").forEach(btn=>btn.onclick=()=>{
+    const l = liburManual.find(x=>x.id===btn.dataset.id); if(!l) return;
+    const lama = JSON.stringify(liburManual);
+    liburManual = liburManual.filter(x=>x.id!==l.id); saveLibur();
+    lastUndo = ()=>{ liburManual = JSON.parse(lama); saveLibur(); renderCal(); };
+    renderCal(); toast(`“${l.nama}” dihapus dari kalender`);
+  });
   cal.querySelectorAll(".d[data-date]").forEach(b=>b.addEventListener("click", ()=>{ selDate = b.dataset.date; renderCal(); }));
   document.getElementById("todayTxt").textContent = "Hari ini: " + now.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
   renderDayPanel();
@@ -962,7 +1034,7 @@ function renderDayPanel(){
   const late = selDate===td ? sortTasks(todos.filter(t=>t.due && t.due<td && !t.done)) : [];
   p.innerHTML = `
     <h4>📌 Kegiatan & tugas ${selDate===td ? "hari ini" : "tanggal ini"} · <span style="font-weight:500">${fmtLong(selDate)}</span></h4>
-    ${(()=>{ const ih = infoHari(selDate); const n = ih.nama.length ? ih.nama : (ih.akhirPekan ? ["Akhir pekan — libur"] : []); return n.length ? `<div class="hk ${ih.merah?"lb":"pg"}">${ih.merah?"🔴":"🟢"} ${esc(n.join(" · "))}</div>` : ""; })()}
+    ${(()=>{ const ih = infoHari(selDate); const n = ih.nama.length ? ih.nama : (ih.akhirPekan ? ["Akhir pekan — libur"] : []); return (n.length ? `<div class="hk ${ih.merah?"lb":ih.hijau?"pg":"sk"}">${esc(n.join(" · "))}</div>` : "") + (ih.sekolah ? `<div class="hk sk">📚 Tidak ada jadwal mengajar${ih.merah ? "" : " — tetap masuk kerja"}</div>` : ""); })()}
     ${list.length ? list.map(t=>dayRow(t,false)).join("") : `<div class="empty">Tidak ada kegiatan atau deadline di tanggal ini.</div>`}
     ${late.length ? `<h5>⚠️ Lewat deadline (${late.length})</h5>${late.map(t=>dayRow(t,true)).join("")}` : ""}
     <form class="dadd" id="dadd">
@@ -1252,11 +1324,12 @@ document.addEventListener("keydown", e=>{ if(e.key==="Escape") document.getEleme
   }
   function snapshot(){
     let removed = []; try{ removed = JSON.parse(localStorage.getItem(KEY_DEL) || "[]"); }catch(e){}
-    return {v:1, updatedAt:meta.updatedAt, apps, removed, todos};
+    return {v:1, updatedAt:meta.updatedAt, apps, removed, todos, libur:liburManual};
   }
   function applyRemote(d){
     if(!d || !Array.isArray(d.apps)) return;
     apps = d.apps; todos = Array.isArray(d.todos) ? d.todos : [];
+    if(Array.isArray(d.libur)){ liburManual = d.libur; try{ localStorage.setItem(LKEY, JSON.stringify(liburManual)); }catch(e){} }
     try{
       localStorage.setItem(KEY, JSON.stringify(apps));
       localStorage.setItem(TKEY, JSON.stringify(todos));
@@ -1330,7 +1403,9 @@ document.addEventListener("keydown", e=>{ if(e.key==="Escape") document.getEleme
           local.todos.forEach(t=>{ if(!mTodos.some(x=>x.id===t.id)) mTodos.push(t); });
           const mRem = [...new Set([...(remote.removed || []), ...local.removed])].filter(u=>!mApps.some(a=>a.url===u));
           const added = mTodos.length - (remote.todos || []).length + mApps.length - remote.apps.length;
-          applyRemote({apps:mApps, todos:mTodos, removed:mRem, updatedAt:Date.now()});
+          const mLibur = (remote.libur || []).slice();
+          (local.libur || []).forEach(l=>{ if(!mLibur.some(x=>x.id===l.id)) mLibur.push(l); });
+          applyRemote({apps:mApps, todos:mTodos, removed:mRem, libur:mLibur, updatedAt:Date.now()});
           if(added > 0) await push(); else { gh.last = Date.now(); saveGh(); setPill("ok"); }
         } else { meta.updatedAt = Date.now(); saveMeta(); await push(); }
         if(!silent) toast("Tersambung ✓ Data disinkronkan");
