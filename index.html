@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#c8bcf0">
+<meta name="theme-color" content="#A8B99A">
 <title>Ruang Aplikasi Devy</title>
 <link rel="icon" type="image/png" href="ikon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -14,25 +14,28 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Lora:wght@500;600;700&family=Nunito:wght@400;500;600;700;800&family=Nunito+Sans:opsz,wght@6..12,600;6..12,700;6..12,800&family=Caveat:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#cbbff2; --bg2:#b9aaec; --paper:#fffbfe; --line:#bfaef0;
-    --ink:#3f3470; --muted:#7a6fa6; --deep:#7b68d9;
-    --pink:#fbd3e4; --pinkD:#f0569a; --mint:#d6f1df; --mintD:#3fbf74;
-    --peach:#ffe6c7; --peachD:#f5a524; --lilac:#e4dcff; --lilacD:#8b6cf0;
-    --blue:#d9e6ff; --blueD:#5b8def;
+    /* Palet: Warm Ivory, Soft Cream, Sage, Moss, Dusty Pink, Peach Blossom, Butter, Lavender Mist, Powder Blue, Warm Wood, Cocoa Ink, Muted Olive */
+    --bg:#F3E9D7; --bg2:#E9DCC3; --paper:#FAF6ED; --line:#CDB89A;
+    --ink:#51483F; --ink2:#5F5C50; --muted:#625F53; --deep:#566E4A; --sage:#A8B99A; --moss:#657D59; --wood:#B89473;
+    --pink:#F5E3E5; --pinkD:#9A4F5B; --mint:#E6ECDF; --mintD:#566E4A;
+    --peach:#FAE9DC; --peachD:#99583A; --lilac:#EDE8F4; --lilacD:#6A5A87;
+    --blue:#E3EEF3; --blueD:#46697D; --butter:#FAF1D3; --butterD:#7A6420;
+    --f-judul:"Playfair Display",Georgia,serif; --f-hal:"Lora",Georgia,serif;
+    --f-ui:"Nunito",system-ui,sans-serif; --f-angka:"Nunito Sans","Nunito",system-ui,sans-serif; --f-catat:"Caveat",cursive;
   }
   *{box-sizing:border-box}
   html,body{margin:0}
   body{
     min-height:100vh; color:var(--ink);
-    font-family:"Fredoka",system-ui,sans-serif;
+    font-family:var(--f-ui);
     background:
-      linear-gradient(rgba(255,255,255,.18) 1px, transparent 1px) 0 0/28px 28px,
-      linear-gradient(90deg, rgba(255,255,255,.18) 1px, transparent 1px) 0 0/28px 28px,
-      radial-gradient(900px 500px at 15% 0%, #ddd3fb 0%, transparent 60%),
-      radial-gradient(900px 600px at 100% 100%, #b6a5ea 0%, transparent 60%),
+      linear-gradient(rgba(184,148,115,.10) 1px, transparent 1px) 0 0/28px 28px,
+      linear-gradient(90deg, rgba(184,148,115,.10) 1px, transparent 1px) 0 0/28px 28px,
+      radial-gradient(900px 500px at 15% 0%, #FBF7EF 0%, transparent 60%),
+      radial-gradient(900px 600px at 100% 100%, #E6D6BA 0%, transparent 60%),
       var(--bg);
     background-attachment:fixed;
     padding:28px 18px 60px;
@@ -43,7 +46,7 @@
   .sheet{
     position:relative; background:var(--paper); border-radius:30px;
     padding:64px 26px 30px; margin-top:34px;
-    box-shadow:0 0 0 4px #ece6ff, 0 14px 0 -2px rgba(123,104,217,.18), 0 24px 40px -18px rgba(63,52,112,.45);
+    box-shadow:0 0 0 4px #F0E6D3, 0 14px 0 -2px rgba(101,125,89,.18), 0 24px 40px -18px rgba(81,72,63,.45);
   }
   .sheet::before{ /* garis putus-putus di dalam kertas */
     content:""; position:absolute; inset:12px; border:2.5px dashed var(--line);
@@ -54,10 +57,10 @@
     background:var(--lilac); color:var(--ink); white-space:nowrap;
     font-weight:700; font-size:clamp(1.6rem,4.5vw,2.3rem); letter-spacing:.04em;
     padding:8px 34px 10px; border-radius:999px;
-    box-shadow:0 0 0 4px #fff, 0 0 0 6px var(--line), 0 8px 18px -8px rgba(63,52,112,.5);
+    box-shadow:0 0 0 4px #fff, 0 0 0 6px var(--line), 0 8px 18px -8px rgba(81,72,63,.5);
   }
   .pill::before,.pill::after{
-    content:"✦"; position:absolute; top:-14px; color:#f7c948; font-size:1.3rem;
+    content:"✦"; position:absolute; top:-14px; color:#D9B95B; font-size:1.3rem;
     text-shadow:0 0 0 #fff;
   }
   .pill::before{left:-24px; transform:rotate(-15deg)}
@@ -70,13 +73,13 @@
   }
   .hello h1{margin:0; font-size:clamp(1.35rem,3.4vw,1.9rem); font-weight:600}
   .hello h1 .name{color:var(--deep)}
-  .hello .sub{font-family:"Patrick Hand",cursive; font-size:1.2rem; color:var(--muted); margin-top:2px}
+  .hello .sub{font-family:var(--f-ui); font-size:1.2rem; color:var(--muted); margin-top:2px}
   .clock{
     display:flex; align-items:center; gap:10px; background:var(--lilac); border-radius:18px;
     padding:8px 16px; font-weight:600;
   }
   .clock .t{font-size:clamp(2.4rem,5vw,3.4rem); color:var(--ink); line-height:1; letter-spacing:.02em; font-variant-numeric:tabular-nums}
-  .clock .d{font-family:"Patrick Hand",cursive; font-size:clamp(1.15rem,2vw,1.4rem); color:var(--muted); line-height:1.15; margin-top:4px}
+  .clock .d{font-family:var(--f-ui); font-size:clamp(1.15rem,2vw,1.4rem); color:var(--muted); line-height:1.15; margin-top:4px}
   .clock{padding:12px 22px !important; gap:14px !important; border-radius:22px !important}
   .clock>span{font-size:2rem}
 
@@ -90,11 +93,11 @@
     background:var(--c,var(--lilac)); border-radius:22px; padding:18px 18px 16px;
     text-decoration:none; color:inherit; min-height:168px;
     border:2.5px solid rgba(255,255,255,.9);
-    box-shadow:0 0 0 2px var(--cd,var(--line)) inset, 0 8px 0 -3px rgba(63,52,112,.12);
+    box-shadow:0 0 0 2px var(--cd,var(--line)) inset, 0 8px 0 -3px rgba(81,72,63,.12);
     transition:transform .18s ease, box-shadow .18s ease;
     animation:pop .45s ease both;
   }
-  .card:hover{transform:translateY(-4px) rotate(-.4deg); box-shadow:0 0 0 2px var(--cd) inset, 0 14px 22px -10px rgba(63,52,112,.4)}
+  .card:hover{transform:translateY(-4px) rotate(-.4deg); box-shadow:0 0 0 2px var(--cd) inset, 0 14px 22px -10px rgba(81,72,63,.4)}
   .card .top{display:flex; align-items:center; gap:12px}
   .card .num{
     width:46px; height:46px; flex:0 0 46px; border-radius:50%; display:grid; place-items:center;
@@ -104,7 +107,7 @@
   .card .num.pic img{width:100%; height:100%; object-fit:contain; border-radius:14px; display:block}
   .card h2{margin:0; font-size:1.18rem; font-weight:600; line-height:1.2}
   .card p{
-    margin:0; flex:1; font-family:"Patrick Hand",cursive; font-size:1.13rem; color:#5d5287; line-height:1.25;
+    margin:0; flex:1; font-family:var(--f-ui); font-size:1.13rem; color:var(--ink2); line-height:1.25;
   }
   .card .go{
     align-self:flex-start; background:#fff; color:var(--cd); font-weight:600; font-size:.88rem;
@@ -112,11 +115,11 @@
   }
   .del{
     position:absolute; top:10px; right:10px; width:28px; height:28px; border-radius:50%;
-    border:none; background:#fff; color:#a79ccf; cursor:pointer; font:inherit; font-size:.85rem;
+    border:none; background:#fff; color:#8C8577; cursor:pointer; font:inherit; font-size:.85rem;
     opacity:0; transition:.15s;
   }
   .card:hover .del,.del:focus{opacity:1}
-  .del:hover{color:#e0457b}
+  .del:hover{color:#9A4F5B}
   @media (hover:none){.del{opacity:.85}}
   @keyframes pop{from{opacity:0; transform:translateY(10px) scale(.98)} to{opacity:1; transform:none}}
 
@@ -125,7 +128,7 @@
     align-items:center; justify-content:center; cursor:pointer; color:var(--deep);
     font:inherit; font-weight:600; font-size:1.05rem;
   }
-  .add-card:hover{background:#f6f2ff; box-shadow:none}
+  .add-card:hover{background:#F6F0E4; box-shadow:none}
   .add-card .plus{
     width:48px; height:48px; border-radius:50%; background:var(--lilac);
     display:grid; place-items:center; font-size:1.6rem;
@@ -138,20 +141,20 @@
   .motto span{
     position:relative; background:var(--paper); border-radius:22px; padding:14px 34px;
     font-weight:700; font-size:1.25rem; letter-spacing:.03em; color:var(--ink);
-    border:2.5px dashed var(--line); box-shadow:0 0 0 5px var(--paper), 0 10px 20px -12px rgba(63,52,112,.5);
+    border:2.5px dashed var(--line); box-shadow:0 0 0 5px var(--paper), 0 10px 20px -12px rgba(81,72,63,.5);
     transform:rotate(-1.5deg);
   }
-  .motto span::after{content:" 💜"}
+  .motto span::after{content:" 🌿"}
 
   /* ===== Dialog tambah ===== */
   dialog{
     border:none; border-radius:26px; padding:26px; width:min(440px,92vw); color:var(--ink);
-    background:var(--paper); box-shadow:0 0 0 4px #ece6ff, 0 30px 60px -20px rgba(0,0,0,.45);
-    font-family:"Fredoka",sans-serif;
+    background:var(--paper); box-shadow:0 0 0 4px #F0E6D3, 0 30px 60px -20px rgba(0,0,0,.45);
+    font-family:var(--f-ui);
   }
-  dialog::backdrop{background:rgba(63,52,112,.35); backdrop-filter:blur(3px)}
+  dialog::backdrop{background:rgba(81,72,63,.35); backdrop-filter:blur(3px)}
   dialog h3{margin:0 0 12px; font-size:1.4rem}
-  label{display:block; font-family:"Patrick Hand",cursive; font-size:1.1rem; color:var(--muted); margin:10px 0 4px}
+  label{display:block; font-family:var(--f-ui); font-size:1.1rem; color:var(--muted); margin:10px 0 4px}
   input{
     width:100%; padding:10px 12px; border:2px solid var(--lilac); border-radius:12px;
     font:inherit; font-size:1rem; background:#fff; color:var(--ink);
@@ -174,7 +177,7 @@
     box-shadow:0 12px 30px -10px rgba(0,0,0,.4);
   }
   #toast.show{opacity:1; transform:translate(-50%,0); pointer-events:auto}
-  #toast button{background:#f7c948; border:none; color:var(--ink); font:inherit; font-weight:600; cursor:pointer; padding:4px 12px; border-radius:999px}
+  #toast button{background:#D9B95B; border:none; color:var(--ink); font:inherit; font-weight:600; cursor:pointer; padding:4px 12px; border-radius:999px}
 
 
   /* ===== Baris bawah: To-Do + Kalender ===== */
@@ -189,23 +192,23 @@
   .qh{display:flex; align-items:center; gap:10px; margin-bottom:6px}
   .qn{width:34px; height:34px; border-radius:50%; background:var(--qd); color:#fff; font-weight:700; display:grid; place-items:center; flex:0 0 34px}
   .qh b{display:block; font-size:1rem; line-height:1.15}
-  .qh small{font-family:"Patrick Hand",cursive; font-size:1rem; color:var(--qd)}
+  .qh small{font-family:var(--f-ui); font-size:1rem; color:var(--qd)}
   .qh .cnt{margin-left:auto; background:#fff; color:var(--qd); font-size:.8rem; font-weight:600; border-radius:999px; padding:2px 9px}
   .tasks{list-style:none; margin:0; padding:0; min-height:30px}
   .task{display:flex; align-items:flex-start; gap:8px; padding:6px 4px; border-bottom:2px dotted rgba(255,255,255,.85)}
   .task input[type=checkbox]{appearance:none; width:20px; height:20px; flex:0 0 20px; margin:2px 0 0; border-radius:6px; border:2.5px solid var(--qd); background:#fff; cursor:pointer; display:grid; place-items:center; padding:0}
   .task input[type=checkbox]:checked{background:var(--qd)}
   .task input[type=checkbox]:checked::after{content:"✓"; color:#fff; font-size:.8rem; font-weight:700; line-height:1}
-  .task .tx{flex:1; font-family:"Patrick Hand",cursive; font-size:1.13rem; line-height:1.25; word-break:break-word; outline:none; border-radius:6px}
+  .task .tx{flex:1; font-family:var(--f-ui); font-size:1.13rem; line-height:1.25; word-break:break-word; outline:none; border-radius:6px}
   .task .tx:focus{background:#fff}
-  .task.done .tx{text-decoration:line-through; color:#9a90bf}
-  .task .x{border:none; background:transparent; color:#b3a8d6; cursor:pointer; font:inherit; font-size:.85rem; padding:2px 4px; opacity:.55}
-  .task:hover .x,.task .x:focus{opacity:1} .task .x:hover{color:#e0457b}
+  .task.done .tx{text-decoration:line-through; color:#6F6B5E}
+  .task .x{border:none; background:transparent; color:#A59D8C; cursor:pointer; font:inherit; font-size:.85rem; padding:2px 4px; opacity:.55}
+  .task:hover .x,.task .x:focus{opacity:1} .task .x:hover{color:#9A4F5B}
   .addt{display:flex; gap:6px; margin-top:8px}
-  .addt input{flex:1; padding:7px 10px; border-radius:10px; border:2px solid #fff; font-family:"Patrick Hand",cursive; font-size:1.05rem; background:rgba(255,255,255,.75)}
+  .addt input{flex:1; padding:7px 10px; border-radius:10px; border:2px solid #fff; font-family:var(--f-ui); font-size:1.05rem; background:rgba(255,255,255,.75)}
   .addt input:focus{outline:none; border-color:var(--qd); background:#fff}
   .addt button{border:none; background:var(--qd); color:#fff; width:36px; border-radius:10px; font-size:1.2rem; cursor:pointer}
-  .empty{font-family:"Patrick Hand",cursive; color:#9a90bf; font-size:1rem; padding:6px 4px}
+  .empty{font-family:var(--f-ui); color:#6F6B5E; font-size:1rem; padding:6px 4px}
   .clr{border:none; background:transparent; color:var(--qd); font:inherit; font-size:.8rem; cursor:pointer; margin-top:4px; padding:0; text-decoration:underline}
 
   .calhead{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; position:relative; z-index:1}
@@ -214,56 +217,56 @@
   .today-btn{width:auto !important; padding:0 12px; border-radius:999px !important; font:inherit !important; font-size:.85rem !important; font-weight:600}
   .cal{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; position:relative; z-index:1}
   .cal .dn{text-align:center; font-weight:600; font-size:.95rem; background:var(--lilac); border-radius:10px; padding:5px 0}
-  .cal .dn.sun{color:#e0457b}
-  .cal .d{aspect-ratio:1; display:grid; place-items:center; border-radius:12px; background:#f7f3ff; font-weight:500; font-size:1.02rem}
-  .cal .d.sun{color:#e0457b}
+  .cal .dn.sun{color:#9A4F5B}
+  .cal .d{aspect-ratio:1; display:grid; place-items:center; border-radius:12px; background:#F6F0E4; font-weight:500; font-size:1.02rem}
+  .cal .d.sun{color:#9A4F5B}
   .cal .d.blank{background:transparent}
   .cal .d.today{background:var(--deep); color:#fff; font-weight:700; box-shadow:0 0 0 3px #fff, 0 0 0 5px var(--deep)}
-  .todaytxt{position:relative; z-index:1; margin-top:12px; text-align:center; font-family:"Patrick Hand",cursive; font-size:1.15rem; color:var(--muted)}
+  .todaytxt{position:relative; z-index:1; margin-top:12px; text-align:center; font-family:var(--f-ui); font-size:1.15rem; color:var(--muted)}
 
   .addt{flex-wrap:wrap}
-  .addt .due-in{flex:1 1 auto; min-width:0; width:auto; font-family:"Fredoka",sans-serif; font-size:.85rem; padding:6px 6px}
+  .addt .due-in{flex:1 1 auto; min-width:0; width:auto; font-family:var(--f-ui); font-size:.85rem; padding:6px 6px}
   .chip{align-self:flex-start; display:inline-flex; align-items:center; gap:3px; margin-top:3px; border:none; cursor:pointer; position:relative;
         font:inherit; font-size:.74rem; font-weight:600; padding:1px 8px; border-radius:999px; background:#fff; color:var(--qd)}
-  .chip.none{background:transparent; color:#a89ed0; font-weight:500}
-  .chip.today{background:#ffe08a; color:#7a5300}
-  .chip.late{background:#e0457b; color:#fff}
+  .chip.none{background:transparent; color:#6F6B5E; font-weight:500}
+  .chip.today{background:#F3E3AC; color:#6E5A1C}
+  .chip.late{background:#9A4F5B; color:#fff}
   .chip input{position:absolute; inset:0; opacity:0; pointer-events:none; width:100%}
   .task .body{flex:1; display:flex; flex-direction:column; min-width:0}
 
   .cal .d{position:relative; cursor:pointer; border:none; font:inherit; color:inherit; transition:.12s}
-  .cal .d:hover{background:#ece5ff}
+  .cal .d:hover{background:#EFE6D6}
   .cal .d.sel{box-shadow:0 0 0 2.5px var(--deep)}
   .cal .d.today.sel{box-shadow:0 0 0 3px #fff, 0 0 0 5px var(--deep)}
   .cal .dots{position:absolute; bottom:4px; left:0; right:0; display:flex; justify-content:center; gap:2px}
   .cal .dots i{width:6px; height:6px; border-radius:50%; background:var(--c)}
   .cal .d.today .dots i{box-shadow:0 0 0 1.5px #fff}
 
-  .daypanel{position:relative; z-index:1; margin-top:14px; background:#f7f3ff; border-radius:18px; padding:12px}
+  .daypanel{position:relative; z-index:1; margin-top:14px; background:#F6F0E4; border-radius:18px; padding:12px}
   .daypanel h4{margin:0 0 6px; font-size:1.02rem}
-  .daypanel h5{margin:10px 0 4px; font-size:.85rem; color:#e0457b}
-  .dtask{display:flex; align-items:flex-start; gap:8px; padding:6px 4px; border-bottom:2px dotted #e4dcff}
+  .daypanel h5{margin:10px 0 4px; font-size:.85rem; color:#9A4F5B}
+  .dtask{display:flex; align-items:flex-start; gap:8px; padding:6px 4px; border-bottom:2px dotted #E7DCC8}
   .dtask .bar{width:6px; align-self:stretch; border-radius:4px; background:var(--qd)}
   .dtask input{appearance:none; width:18px; height:18px; flex:0 0 18px; margin:2px 0 0; border-radius:5px; border:2.5px solid var(--qd); background:#fff; cursor:pointer; display:grid; place-items:center}
   .dtask input:checked{background:var(--qd)} .dtask input:checked::after{content:"✓"; color:#fff; font-size:.72rem; font-weight:700}
-  .dtask .tx{flex:1; font-family:"Patrick Hand",cursive; font-size:1.08rem; line-height:1.2}
-  .dtask.done .tx{text-decoration:line-through; color:#9a90bf}
-  .dtask small{display:block; font-family:"Fredoka",sans-serif; font-size:.72rem; color:var(--qd)}
+  .dtask .tx{flex:1; font-family:var(--f-ui); font-size:1.08rem; line-height:1.2}
+  .dtask.done .tx{text-decoration:line-through; color:#6F6B5E}
+  .dtask small{display:block; font-family:var(--f-ui); font-size:.72rem; color:var(--qd)}
   .dadd{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px}
-  .dadd input{flex:1 1 150px; padding:7px 10px; border-radius:10px; border:2px solid #e4dcff; font-family:"Patrick Hand",cursive; font-size:1.02rem}
-  .dadd select{flex:0 0 auto; padding:6px 8px; border-radius:10px; border:2px solid #e4dcff; font:inherit; font-size:.85rem; background:#fff; color:var(--ink)}
+  .dadd input{flex:1 1 150px; padding:7px 10px; border-radius:10px; border:2px solid #E7DCC8; font-family:var(--f-ui); font-size:1.02rem}
+  .dadd select{flex:0 0 auto; padding:6px 8px; border-radius:10px; border:2px solid #E7DCC8; font:inherit; font-size:.85rem; background:#fff; color:var(--ink)}
   .dadd button{border:none; background:var(--deep); color:#fff; width:36px; border-radius:10px; font-size:1.2rem; cursor:pointer}
   .addt .dates{display:flex; gap:6px; flex:1 1 100%; align-items:center}
   .addt .dates label{margin:0; font-size:.95rem; color:var(--qd); flex:0 0 auto}
-  .addt .dates input{flex:1 1 0; min-width:0; width:auto; font-family:"Fredoka",sans-serif; font-size:.82rem; padding:6px 4px}
+  .addt .dates input{flex:1 1 0; min-width:0; width:auto; font-family:var(--f-ui); font-size:.82rem; padding:6px 4px}
   .addt .row1{display:flex; gap:6px; flex:1 1 100%}
   .addt .row1 input{flex:1}
-  .chip.run{background:#8fd9ad; color:#14532d}
-  .dadd .sd{display:flex; align-items:center; gap:6px; flex:1 1 100%; font-family:"Patrick Hand",cursive; color:var(--muted)}
-  .dadd .sd input{flex:1; font-family:"Fredoka",sans-serif; font-size:.85rem; padding:6px}
+  .chip.run{background:#A8B99A; color:#3B4D33}
+  .dadd .sd{display:flex; align-items:center; gap:6px; flex:1 1 100%; font-family:var(--f-ui); color:var(--muted)}
+  .dadd .sd input{flex:1; font-family:var(--f-ui); font-size:.85rem; padding:6px}
   #dueDlg .two{display:flex; gap:10px} #dueDlg .two>div{flex:1}
-  #dueDlg .hint{font-family:"Patrick Hand",cursive; color:var(--muted); font-size:1rem; margin-top:6px}
-  #dueDlg .btn.warn{background:#fde2ec; color:#c2185b; margin-right:auto}
+  #dueDlg .hint{font-family:var(--f-ui); color:var(--muted); font-size:1rem; margin-top:6px}
+  #dueDlg .btn.warn{background:#F5E3E5; color:#8C3F4C; margin-right:auto}
 
   /* ===== Perapian tata letak To-Do & Kalender ===== */
   .row2{align-items:stretch}
@@ -293,13 +296,13 @@
   .dadd .sd{flex-wrap:wrap}
   .dadd .sd input{min-width:0; height:32px}
   .syncpill{border:none; cursor:pointer; font:inherit; font-size:.85rem; font-weight:600; padding:6px 14px; border-radius:999px; background:#fff; color:var(--muted); box-shadow:0 0 0 2px var(--line)}
-  .syncpill.ok{background:#d6f1df; color:#1f7a45; box-shadow:0 0 0 2px #8fd9ad}
-  .syncpill.busy{background:#fff4d6; color:#8a5a00; box-shadow:0 0 0 2px #f7d77a}
-  .syncpill.bad{background:#fde2ec; color:#c2185b; box-shadow:0 0 0 2px #f4a3c0}
-  #syncDlg p{margin:6px 0; font-family:"Patrick Hand",cursive; font-size:1.08rem; color:#5d5287; line-height:1.3}
-  #syncDlg ol{margin:6px 0 4px; padding-left:22px; font-family:"Patrick Hand",cursive; font-size:1.05rem; color:#5d5287}
+  .syncpill.ok{background:#E6ECDF; color:#4E6543; box-shadow:0 0 0 2px #A8B99A}
+  .syncpill.busy{background:#FAF1D3; color:#6E5A1C; box-shadow:0 0 0 2px #E6D08A}
+  .syncpill.bad{background:#F5E3E5; color:#8C3F4C; box-shadow:0 0 0 2px #DCAFB5}
+  #syncDlg p{margin:6px 0; font-family:var(--f-ui); font-size:1.08rem; color:var(--ink2); line-height:1.3}
+  #syncDlg ol{margin:6px 0 4px; padding-left:22px; font-family:var(--f-ui); font-size:1.05rem; color:var(--ink2)}
   #syncDlg a{color:var(--deep); font-weight:600}
-  #syncDlg .okbox{background:#d6f1df; color:#1f7a45; border-radius:14px; padding:10px 12px; font-weight:500}
+  #syncDlg .okbox{background:#E6ECDF; color:#4E6543; border-radius:14px; padding:10px 12px; font-weight:500}
 
   /* ===== Pomodoro ===== */
   .pomo-wrap{margin-top:58px}
@@ -315,30 +318,30 @@
   .pm-ring .fg{stroke:var(--pmd); stroke-width:14; fill:none; stroke-linecap:round; transition:stroke-dashoffset .4s linear}
   .pm-mid{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center}
   .pm-time{font-size:3rem; font-weight:700; letter-spacing:.02em; color:var(--ink); font-variant-numeric:tabular-nums}
-  .pm-lbl{white-space:pre-line; font-family:"Patrick Hand",cursive; font-size:1.05rem; color:var(--muted); text-align:center; line-height:1.15; max-width:140px}
+  .pm-lbl{white-space:pre-line; font-family:var(--f-ui); font-size:1.05rem; color:var(--muted); text-align:center; line-height:1.15; max-width:140px}
   .pm-btns{display:flex; gap:8px}
   .pm-btns button{border:none; cursor:pointer; font:inherit; font-weight:600; border-radius:999px; padding:10px 18px; background:#fff; color:var(--ink)}
   .pm-btns .go{background:var(--pmd); color:#fff; min-width:120px; font-size:1.05rem}
-  .pm-task{width:100%; font-family:"Patrick Hand",cursive; font-size:1.05rem; color:#5d5287; text-align:center; min-height:1.3em}
+  .pm-task{width:100%; font-family:var(--f-ui); font-size:1.05rem; color:var(--ink2); text-align:center; min-height:1.3em}
   .pm-right{display:flex; flex-direction:column; gap:14px; min-width:0}
-  .pm-box{background:#f7f3ff; border-radius:18px; padding:12px 14px}
+  .pm-box{background:#F6F0E4; border-radius:18px; padding:12px 14px}
   .pm-box h4{margin:0 0 8px; font-size:1rem}
-  .pm-sel{width:100%; padding:8px 10px; border-radius:10px; border:2px solid #e4dcff; font:inherit; font-size:.92rem; background:#fff; color:var(--ink)}
+  .pm-sel{width:100%; padding:8px 10px; border-radius:10px; border:2px solid #E7DCC8; font:inherit; font-size:.92rem; background:#fff; color:var(--ink)}
   .pm-today{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
   .pm-tomat{font-size:1.4rem; letter-spacing:2px; line-height:1.3; word-break:break-all}
-  .pm-sum{font-family:"Patrick Hand",cursive; font-size:1.1rem; color:#5d5287}
+  .pm-sum{font-family:var(--f-ui); font-size:1.1rem; color:var(--ink2)}
   .pm-week{display:flex; align-items:flex-end; gap:8px; height:86px; margin-top:6px}
   .pm-week div{flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:.75rem; color:var(--muted)}
   .pm-week i{display:block; width:100%; max-width:34px; border-radius:8px 8px 4px 4px; background:var(--pinkD); opacity:.8; min-height:3px}
   .pm-week div.td i{background:var(--deep); opacity:1}
   .pm-set{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px}
   @media (max-width:480px){.pm-set{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  .pm-set label{margin:0; font-family:"Patrick Hand",cursive; font-size:1rem; color:var(--muted)}
-  .pm-set input{width:100%; padding:6px 8px; border-radius:10px; border:2px solid #e4dcff; font:inherit; font-size:.95rem}
+  .pm-set label{margin:0; font-family:var(--f-ui); font-size:1rem; color:var(--muted)}
+  .pm-set input{width:100%; padding:6px 8px; border-radius:10px; border:2px solid #E7DCC8; font:inherit; font-size:.95rem}
   .pm-opts{display:flex; gap:14px; flex-wrap:wrap; margin-top:8px; font-size:.88rem; color:var(--muted)}
-  .pm-opts label{width:auto; white-space:nowrap; display:flex; gap:6px; align-items:center; margin:0; font-family:"Fredoka",sans-serif; font-size:.88rem}
-  .pm-log{list-style:none; margin:0; padding:0; max-height:120px; overflow:auto; font-family:"Patrick Hand",cursive; font-size:1.02rem; color:#5d5287}
-  .pm-log li{padding:2px 0; border-bottom:1px dotted #e4dcff}
+  .pm-opts label{width:auto; white-space:nowrap; display:flex; gap:6px; align-items:center; margin:0; font-family:var(--f-ui); font-size:.88rem}
+  .pm-log{list-style:none; margin:0; padding:0; max-height:120px; overflow:auto; font-family:var(--f-ui); font-size:1.02rem; color:var(--ink2)}
+  .pm-log li{padding:2px 0; border-bottom:1px dotted #E7DCC8}
   .pm-link{border:none; background:none; color:var(--deep); cursor:pointer; font:inherit; font-size:.8rem; text-decoration:underline; padding:0}
 
   /* Pomodoro sejajar To-Do & Kalender */
@@ -368,9 +371,35 @@
   .grid.noanim .card{animation:none !important; opacity:1 !important}
   .grid .card{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
   .card.dragging{opacity:.25; transform:scale(.96)}
-  .drag-ghost{position:fixed; z-index:60; pointer-events:none; margin:0; transform:rotate(-2deg) scale(1.04); box-shadow:0 18px 40px rgba(90,70,160,.35) !important; transition:none !important; animation:none !important; opacity:.95 !important}
-  .drag-tip{font-family:"Patrick Hand",cursive; color:var(--muted); font-size:1.02rem; margin:-6px 0 12px}
-  footer{text-align:center; font-family:"Patrick Hand",cursive; color:#5d5287; margin-top:22px; font-size:1.05rem}
+  .drag-ghost{position:fixed; z-index:60; pointer-events:none; margin:0; transform:rotate(-2deg) scale(1.04); box-shadow:0 18px 40px rgba(81,72,63,.3) !important; transition:none !important; animation:none !important; opacity:.95 !important}
+  .drag-tip{font-family:var(--f-ui); color:var(--muted); font-size:1.02rem; margin:-6px 0 12px}
+
+  /* ===== Nuansa Sage & Ivory: tipografi ===== */
+  body{font-family:var(--f-ui)}
+  .wrap>.sheet:first-child>.pill{font-family:var(--f-judul); font-weight:700; letter-spacing:.06em; background:var(--sage); color:var(--ink)}
+  .pill{font-family:var(--f-hal); font-weight:600; background:#E3EADA; color:var(--ink); box-shadow:0 0 0 4px var(--paper), 0 0 0 6px var(--line), 0 8px 18px -8px rgba(81,72,63,.4)}
+  .hello h1{font-family:var(--f-judul); font-weight:700; letter-spacing:.01em}
+  .hello h1 .name{color:var(--deep)}
+  .hello .sub, .drag-tip, footer, .qh small{font-family:var(--f-catat); font-size:1.35rem; font-weight:600}
+  .qh small{font-size:1.15rem}
+  .motto span{font-family:var(--f-catat); font-size:1.6rem; letter-spacing:.02em}
+  .clock .t, .pm-time, .cal .d, .chip, .pm-week span, .qcount, .pm-set input{font-family:var(--f-angka)}
+  .clock .t{font-weight:800}
+  .clock .d{font-family:var(--f-ui); font-weight:600}
+  .card h2{font-family:var(--f-ui); font-weight:800}
+  .card p{font-family:var(--f-ui); font-size:1rem; line-height:1.4}
+  .daypanel h4,.pm-box h4{font-family:var(--f-ui); font-weight:800}
+  .pm-lbl{font-size:.92rem; font-weight:600}
+  .pm-task,.pm-sum,.pm-log,.task .tx,.dtask .tx{font-size:1rem}
+  .clock{background:#E3EADA !important}
+  .pm-week i{background:var(--pinkD)} .pm-week div.td i{background:var(--deep)}
+  .pill::before,.pill::after{color:var(--wood)}
+  .card{box-shadow:0 0 0 2px color-mix(in srgb, var(--cd) 45%, #fff) inset, 0 8px 0 -3px rgba(81,72,63,.10)}
+  .card:hover{box-shadow:0 0 0 2px color-mix(in srgb, var(--cd) 70%, #fff) inset, 0 14px 22px -10px rgba(81,72,63,.35)}
+  .quad{box-shadow:0 0 0 2px color-mix(in srgb, var(--qd) 45%, #fff) inset}
+  .pm-left{box-shadow:0 0 0 2.5px color-mix(in srgb, var(--pmd) 50%, #fff) inset}
+  .row2 .pm-lbl{font-size:.82rem; max-width:120px}
+  footer{text-align:center; font-family:var(--f-ui); color:var(--ink2); margin-top:22px; font-size:1.05rem}
 </style>
 </head>
 <body>
