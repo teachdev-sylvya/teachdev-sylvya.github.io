@@ -497,6 +497,22 @@
     background:rgba(255,255,255,.85); box-shadow:0 0 0 1px rgba(81,72,63,.12); opacity:0; transition:opacity .15s}
   .card:hover .acts .clr,.card:hover .acts .del,.card .acts button:focus-visible{opacity:1}
   @media (hover:none){ .card .acts .clr,.card .acts .del{opacity:.9} }
+
+  /* Pindah kuadran */
+  .task .mv{flex:0 0 20px; width:20px; height:24px; margin-top:0; border:none; background:none; padding:0; color:var(--qd); font-size:1rem; line-height:1; cursor:grab; opacity:.55; touch-action:none; border-radius:6px}
+  .task .mv:hover,.task .mv:focus-visible{opacity:1; background:rgba(255,255,255,.7)}
+  .task.moving{opacity:.35}
+  .task-ghost{position:fixed; z-index:80; pointer-events:none; background:#fff; border-radius:12px; box-shadow:0 14px 30px -8px rgba(81,72,63,.45), 0 0 0 2px var(--qd); transform:rotate(-1.5deg); list-style:none; padding:8px 10px}
+  body.qdragging{cursor:grabbing; user-select:none}
+  .quad.drop-on{box-shadow:0 0 0 3px var(--qd) inset, 0 0 0 4px #fff, 0 0 0 7px var(--qd); transform:scale(1.01); transition:transform .1s}
+  .qpop{position:fixed; z-index:75; width:270px; background:var(--paper); border-radius:16px; padding:10px; box-shadow:0 0 0 2px var(--line), 0 16px 30px -10px rgba(81,72,63,.4); display:flex; flex-direction:column; gap:6px}
+  .qpop[hidden]{display:none}
+  .qp-h{font-weight:800; font-size:.88rem; padding:2px 4px 4px}
+  .qpop button{display:flex; align-items:center; gap:10px; text-align:left; border:none; border-radius:12px; padding:8px 10px; background:var(--qb); box-shadow:0 0 0 1.5px var(--qd) inset; cursor:pointer; font:inherit; color:var(--ink)}
+  .qpop button:hover:not(:disabled){filter:brightness(.97)}
+  .qpop button:disabled{opacity:.55; cursor:default}
+  .qpop .qp-n{width:26px; height:26px; flex:0 0 26px; border-radius:50%; display:grid; place-items:center; background:var(--qd); color:#fff; font-weight:800; font-size:.85rem}
+  .qpop b{display:block; font-size:.9rem} .qpop small{display:block; font-size:.75rem; color:var(--ink2)}
   footer{text-align:center; font-family:var(--f-ui); color:var(--ink2); margin-top:22px; font-size:1.05rem}
 </style>
 </head>
@@ -616,6 +632,7 @@
   </form>
 </dialog>
 
+<div id="qPop" class="qpop" hidden></div>
 <dialog id="arsipDlg" class="arsip-dlg">
   <div class="ar-head"><h3>📁 Arsip kegiatan</h3><button type="button" class="ar-x" id="arsipTutup" aria-label="Tutup">✕</button></div>
   <div class="ar-tools">
@@ -877,6 +894,61 @@ function wireTaskRow(li){
     changeTodo(()=>{ todos = todos.filter(z=>z.id!==id); }, `“${nm.length>28?nm.slice(0,28)+"…":nm}” dihapus`);
   });
   const chip = li.querySelector(".chip"); if(chip) wireChip(chip, id);
+  wirePindah(li, id);
+}
+/* ===== Pindah kuadran: ketuk ⠿ untuk memilih, atau tahan ⠿ lalu geser ke kuadran lain ===== */
+function pindahKuadran(id, q){
+  const t = todos.find(x=>x.id===id); if(!t || t.q===q) return;
+  const nm = t.text.length>28 ? t.text.slice(0,28)+"…" : t.text;
+  changeTodo(()=>{ t.q = q; }, `“${nm}” dipindah ke Kuadran ${q}: ${QD(q).t}`);
+}
+function bukaMenuKuadran(id, tombol){
+  const pop = document.getElementById("qPop"), t = todos.find(x=>x.id===id); if(!t) return;
+  pop.innerHTML = `<div class="qp-h">Pindah ke kuadran</div>` + QUADS.map(q=>`<button type="button" data-q="${q.id}" style="--qd:${q.d};--qb:${q.b}" ${q.id===t.q?"disabled":""}>
+      <span class="qp-n">${q.id}</span><span><b>${q.t}</b><small>${q.id===t.q ? "kuadran sekarang" : q.s}</small></span></button>`).join("");
+  const r = tombol.getBoundingClientRect();
+  pop.hidden = false;
+  const ph = pop.offsetHeight, pw = pop.offsetWidth;
+  pop.style.top = (r.bottom + 6 + ph > innerHeight ? Math.max(8, r.top - ph - 6) : r.bottom + 6) + "px";
+  pop.style.left = Math.max(8, Math.min(innerWidth - pw - 8, r.left)) + "px";
+  pop.querySelectorAll("button[data-q]").forEach(b=>b.onclick=()=>{ pop.hidden = true; pindahKuadran(id, +b.dataset.q); });
+}
+document.addEventListener("pointerdown", e=>{ const p = document.getElementById("qPop"); if(p && !p.hidden && !p.contains(e.target) && !e.target.closest(".mv")) p.hidden = true; });
+document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ const p = document.getElementById("qPop"); if(p) p.hidden = true; } });
+function wirePindah(li, id){
+  const h = li.querySelector(".mv"); if(!h) return;
+  let st = null;
+  h.addEventListener("pointerdown", e=>{
+    if(e.pointerType==="mouse" && e.button!==0) return;
+    e.preventDefault(); h.setPointerCapture(e.pointerId);
+    st = {x:e.clientX, y:e.clientY, on:false, gh:null};
+  });
+  h.addEventListener("pointermove", e=>{
+    if(!st) return;
+    if(!st.on){
+      if(Math.hypot(e.clientX-st.x, e.clientY-st.y) < 6) return;
+      st.on = true;
+      const r = li.getBoundingClientRect(), gh = li.cloneNode(true);
+      gh.className = "task task-ghost"; gh.style.width = r.width+"px"; gh.style.setProperty("--qd", getComputedStyle(li).getPropertyValue("--qd"));
+      document.body.appendChild(gh); st.gh = gh; st.dx = e.clientX - r.left; st.dy = e.clientY - r.top;
+      li.classList.add("moving"); document.body.classList.add("qdragging");
+    }
+    st.gh.style.left = (e.clientX - st.dx)+"px"; st.gh.style.top = (e.clientY - st.dy)+"px";
+    const under = document.elementFromPoint(e.clientX, e.clientY), quad = under && under.closest(".quad");
+    document.querySelectorAll(".quad.drop-on").forEach(q=>q!==quad && q.classList.remove("drop-on"));
+    if(quad) quad.classList.add("drop-on");
+    if(e.clientY < 60) window.scrollBy(0,-12); else if(e.clientY > innerHeight-60) window.scrollBy(0,12);
+  });
+  const selesai = e=>{
+    if(!st) return;
+    const s0 = st; st = null;
+    if(!s0.on){ if(e.type==="pointerup") bukaMenuKuadran(id, h); return; }
+    s0.gh.remove(); li.classList.remove("moving"); document.body.classList.remove("qdragging");
+    const quad = document.querySelector(".quad.drop-on");
+    document.querySelectorAll(".quad.drop-on").forEach(q=>q.classList.remove("drop-on"));
+    if(quad && e.type==="pointerup") pindahKuadran(id, +quad.dataset.q);
+  };
+  h.addEventListener("pointerup", selesai); h.addEventListener("pointercancel", selesai);
 }
 function sortTasks(list){
   const k = t => t.due ? startOf(t) + t.due : "9999";
@@ -888,10 +960,11 @@ function renderTodos(){
   box.innerHTML = QUADS.map(q=>{
     const list = sortTasks(todos.filter(t=>t.q===q.id && !t.done));
     const open = list.length;
-    return `<div class="quad" style="--qb:${q.b};--qd:${q.d}">
+    return `<div class="quad" data-q="${q.id}" style="--qb:${q.b};--qd:${q.d}">
       <div class="qh"><span class="qn">${q.id}</span><div><b>${q.t}</b><small>${q.s}</small></div><span class="cnt">${open}</span></div>
       <ul class="tasks">${list.length ? list.map(t=>`
         <li class="task ${t.done?"done":""}" data-id="${t.id}">
+          <button type="button" class="mv" title="Pindah kuadran (ketuk, atau tahan lalu geser)" aria-label="Pindah kuadran">⠿</button>
           <input type="checkbox" ${t.done?"checked":""} aria-label="Tandai selesai">
           <div class="body"><span class="tx" contenteditable="true" spellcheck="false">${esc(t.text)}</span>${chipHtml(t)}</div>
           <button class="x" title="Hapus" aria-label="Hapus tugas">✕</button>
