@@ -363,9 +363,11 @@
   /* Layar lebar: seluruh dashboard melebar, kartu aplikasi 5–6 kolom */
   @media (min-width:1200px){
     .wrap{max-width:min(1600px,96vw)}
-    .grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+    .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
   }
-  @media (min-width:1500px){ .grid{grid-template-columns:repeat(6,minmax(0,1fr))} }
+  @media (min-width:1440px){ .grid{grid-template-columns:repeat(5,minmax(0,1fr))} }
+  @media (min-width:1700px){ .grid{grid-template-columns:repeat(6,minmax(0,1fr))} }
+  .card .top h2{min-width:0; overflow-wrap:break-word}
 
   /* Geser kartu aplikasi */
   .grid.noanim .card{animation:none !important; opacity:1 !important}
@@ -486,6 +488,15 @@
   .pm-eta{font-size:.9rem; color:var(--ink); text-align:center; line-height:1.35; background:rgba(255,255,255,.65); border-radius:12px; padding:6px 12px}
   .pm-eta b{font-family:var(--f-angka); font-size:1.05rem}
   .pm-eta small{display:block; font-size:.78rem; color:var(--ink2); margin-top:2px}
+
+  /* Tombol warna & hapus pindah ke baris bawah kartu (tidak menimpa nama aplikasi) */
+  .card .foot{display:flex; align-items:center; justify-content:space-between; gap:8px}
+  .card .foot .go{align-self:auto}
+  .card .acts{display:flex; gap:6px}
+  .card .acts .clr,.card .acts .del{position:static; width:32px; height:32px; display:grid; place-items:center; padding:0;
+    background:rgba(255,255,255,.85); box-shadow:0 0 0 1px rgba(81,72,63,.12); opacity:0; transition:opacity .15s}
+  .card:hover .acts .clr,.card:hover .acts .del,.card .acts button:focus-visible{opacity:1}
+  @media (hover:none){ .card .acts .clr,.card .acts .del{opacity:.9} }
   footer{text-align:center; font-family:var(--f-ui); color:var(--ink2); margin-top:22px; font-size:1.05rem}
 </style>
 </head>
@@ -710,11 +721,12 @@ function render(){
     const {c,cd,gelap} = warnaKartu(a);
     return `
     <a class="card${gelap?" gelap":""}" draggable="false" data-i="${i}" href="${esc(a.url)}" target="_blank" rel="noopener" style="--c:${c};--cd:${cd};animation-delay:${i*60}ms">
-      <button class="clr" title="Ganti warna" aria-label="Ganti warna ${esc(a.name)}" data-i="${i}">🎨</button>
-      <button class="del" title="Hapus" aria-label="Hapus ${esc(a.name)}" data-i="${i}">✕</button>
       <div class="top"><div class="num${a.img?" pic":""}">${a.img ? `<img draggable="false" src="${esc(a.img)}" alt="" onerror="this.replaceWith(document.createTextNode('${esc(a.icon||"🔗")}'))">` : esc(a.icon||"🔗")}</div><h2>${esc(a.name)}</h2></div>
       <p>${esc(a.desc)}</p>
-      <span class="go">Buka →</span>
+      <div class="foot"><span class="go">Buka →</span><span class="acts">
+        <button class="clr" title="Ganti warna" aria-label="Ganti warna ${esc(a.name)}" data-i="${i}">🎨</button>
+        <button class="del" title="Hapus" aria-label="Hapus ${esc(a.name)}" data-i="${i}">✕</button>
+      </span></div>
     </a>`;}).join("") + `
     <button class="card add-card" id="addBtn" style="animation-delay:${apps.length*60}ms">
       <span class="plus">＋</span><span>Tambah aplikasi</span>
