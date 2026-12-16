@@ -338,6 +338,22 @@
   .pm-log{list-style:none; margin:0; padding:0; max-height:120px; overflow:auto; font-family:"Patrick Hand",cursive; font-size:1.02rem; color:#5d5287}
   .pm-log li{padding:2px 0; border-bottom:1px dotted #e4dcff}
   .pm-link{border:none; background:none; color:var(--deep); cursor:pointer; font:inherit; font-size:.8rem; text-decoration:underline; padding:0}
+
+  /* Pomodoro sejajar To-Do & Kalender */
+  .row2{row-gap:58px}
+  .row2 .pomo-wrap{grid-column:1/-1}
+  @media (min-width:1200px){
+    .row2{width:min(1600px,96vw); margin-left:calc(50% - min(800px,48vw)); grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr) minmax(290px,.95fr)}
+    .row2 .pomo-wrap{grid-column:auto}
+    .row2 .pomo{grid-template-columns:minmax(0,1fr); gap:12px}
+    .row2 .pm-left{padding:12px 10px 14px; gap:10px}
+    .row2 .pm-ring{width:170px; height:170px}
+    .row2 .pm-time{font-size:2.4rem}
+    .row2 .pm-right{gap:10px}
+    .row2 .pm-box{padding:10px 12px}
+    .row2 .pm-set{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .row2 .pm-week{height:64px}
+  }
   footer{text-align:center; font-family:"Patrick Hand",cursive; color:#5d5287; margin-top:22px; font-size:1.05rem}
 </style>
 </head>
@@ -383,8 +399,6 @@
       <div class="todaytxt" id="todayTxt"></div>
       <div class="daypanel" id="dayPanel"></div>
     </div>
-  </div>
-
   <div class="sheet pomo-wrap">
     <div class="pill">POMODORO 🍅</div>
     <div class="pomo">
@@ -426,6 +440,7 @@
         </div>
       </div>
     </div>
+  </div>
   </div>
 
   <div class="motto"><span>BISMILLAH, PASTI BISA</span></div>
