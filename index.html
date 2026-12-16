@@ -399,6 +399,36 @@
   .quad{box-shadow:0 0 0 2px color-mix(in srgb, var(--qd) 45%, #fff) inset}
   .pm-left{box-shadow:0 0 0 2.5px color-mix(in srgb, var(--pmd) 50%, #fff) inset}
   .row2 .pm-lbl{font-size:.82rem; max-width:120px}
+
+  /* Kalender Indonesia */
+  .cal .dn.sun{color:#8C3F4C}
+  .cal .d.libur{background:#F2D5D8; color:#7E3340; font-weight:700}
+  .cal .d.hbesar{background:#DCE6D2; color:#3B4D33; font-weight:700}
+  .cal .d.libur:hover{background:#ECC6CB} .cal .d.hbesar:hover{background:#CFDCC3}
+  .cal .d.today{background:var(--deep) !important; color:#fff !important}
+  .cal-legend{position:relative; z-index:1; margin-top:8px; font-size:.82rem; color:var(--ink2)}
+  .lg-k{display:flex; gap:14px; flex-wrap:wrap; justify-content:center}
+  .lg-k span{display:flex; align-items:center; gap:5px}
+  .lg-k i{width:14px; height:14px; border-radius:4px; display:inline-block}
+  .lg-k .lr{background:#F2D5D8; box-shadow:0 0 0 1.5px #C58A93} .lg-k .lh{background:#DCE6D2; box-shadow:0 0 0 1.5px #8FA47F}
+  .lg-list{list-style:none; margin:8px 0 0; padding:0; max-height:132px; overflow:auto; scrollbar-width:thin}
+  .lg-list li{padding:3px 6px; border-radius:7px; margin-bottom:2px; line-height:1.3}
+  .lg-list li b{display:inline-block; min-width:20px; font-family:var(--f-angka)}
+  .lg-list li.lb{background:#F8E9EA; color:#7E3340} .lg-list li.pg{background:#ECF1E6; color:#3B4D33}
+  .hk{font-size:.88rem; font-weight:600; padding:6px 9px; border-radius:10px; margin:0 0 8px}
+  .hk.lb{background:#F8E9EA; color:#7E3340} .hk.pg{background:#ECF1E6; color:#3B4D33}
+  /* Ganti warna kartu */
+  .clr{position:absolute; top:10px; right:44px; width:28px; height:28px; border-radius:50%; border:none; background:#fff; cursor:pointer; font-size:.85rem; opacity:0; transition:.15s; padding:0}
+  .card:hover .clr,.clr:focus{opacity:1}
+  @media (hover:none){.clr{opacity:.85}}
+  .card.gelap{color:#FAF6ED} .card.gelap p{color:#F3E9D7} .card.gelap .go{background:#FAF6ED; color:#51483F}
+  .clrpop{position:fixed; z-index:70; width:240px; background:var(--paper); border-radius:16px; padding:12px; box-shadow:0 0 0 2px var(--line), 0 16px 30px -10px rgba(81,72,63,.4)}
+  .cp-h{font-weight:800; font-size:.9rem; margin-bottom:8px}
+  .cp-sw{display:grid; grid-template-columns:repeat(7,1fr); gap:6px}
+  .cp-sw button{aspect-ratio:1; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1.5px var(--b); cursor:pointer; padding:0}
+  .cp-sw button.on{box-shadow:0 0 0 3px var(--b)}
+  .cp-own{display:flex; align-items:center; justify-content:space-between; margin:10px 0 0 !important; font-family:var(--f-ui) !important; font-size:.85rem !important; color:var(--ink2) !important}
+  .cp-own input{width:44px; height:30px; border:none; background:none; padding:0; cursor:pointer}
   footer{text-align:center; font-family:var(--f-ui); color:var(--ink2); margin-top:22px; font-size:1.05rem}
 </style>
 </head>
@@ -443,6 +473,7 @@
       </div>
       <div class="cal" id="cal"></div>
       <div class="todaytxt" id="todayTxt"></div>
+      <div class="cal-legend" id="calLegend"></div>
       <div class="daypanel" id="dayPanel"></div>
     </div>
   <div class="sheet pomo-wrap">
@@ -493,6 +524,7 @@
   <footer>teachdev-sylvya · ruang aplikasi</footer>
 </div>
 
+<div id="clrPop" class="clrpop" hidden></div>
 <dialog id="dlg">
   <form method="dialog" id="form">
     <h3>Tambah aplikasi ✦</h3>
@@ -543,9 +575,20 @@ const COLORS = {
   mint:  ["var(--mint)","var(--mintD)"],
   peach: ["var(--peach)","var(--peachD)"],
   lilac: ["var(--lilac)","var(--lilacD)"],
-  blue:  ["var(--blue)","var(--blueD)"]
+  blue:  ["var(--blue)","var(--blueD)"],
+  butter:["var(--butter)","var(--butterD)"],
+  cream: ["#F3E9D7","#7A5E43"]
 };
-const ORDER = Object.keys(COLORS);
+const NAMA_WARNA = {pink:"Dusty Pink", mint:"Sage", peach:"Peach Blossom", lilac:"Lavender Mist", blue:"Powder Blue", butter:"Butter Yellow", cream:"Soft Cream"};
+function hexLum(h){ h=(h||"").replace("#",""); if(h.length!==6) return 1; const c=[0,2,4].map(i=>{let x=parseInt(h.substr(i,2),16)/255; return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)}); return .2126*c[0]+.7152*c[1]+.0722*c[2]; }
+function warnaKartu(a){
+  if(a.bg && /^#[0-9a-f]{6}$/i.test(a.bg)){
+    const gelap = hexLum(a.bg) < .3;
+    return {c:a.bg, cd: gelap ? "#FAF6ED" : `color-mix(in srgb, ${a.bg} 40%, #51483F)`, gelap};
+  }
+  const [c,cd] = COLORS[a.color] || COLORS.lilac; return {c,cd,gelap:false};
+}
+const ORDER = ["pink","mint","peach","lilac","blue"];
 const B = `https://${USER}.github.io`;
 const DEFAULT_APPS = [
   {icon:"🗓️", img:`${B}/Planner/apple-touch-icon.png`, name:"Planner Devy",     desc:"Planner terpadu wakasek, guru IPA, kuliah S2 & olahraga.", url:`${B}/Planner/`,              color:"lilac"},
@@ -595,9 +638,10 @@ function esc(t){ const d=document.createElement("div"); d.textContent=t||""; ret
 function render(){
   const g = document.getElementById("grid");
   g.innerHTML = apps.map((a,i)=>{
-    const [c,cd] = COLORS[a.color] || COLORS.lilac;
+    const {c,cd,gelap} = warnaKartu(a);
     return `
-    <a class="card" draggable="false" data-i="${i}" href="${esc(a.url)}" target="_blank" rel="noopener" style="--c:${c};--cd:${cd};animation-delay:${i*60}ms">
+    <a class="card${gelap?" gelap":""}" draggable="false" data-i="${i}" href="${esc(a.url)}" target="_blank" rel="noopener" style="--c:${c};--cd:${cd};animation-delay:${i*60}ms">
+      <button class="clr" title="Ganti warna" aria-label="Ganti warna ${esc(a.name)}" data-i="${i}">🎨</button>
       <button class="del" title="Hapus" aria-label="Hapus ${esc(a.name)}" data-i="${i}">✕</button>
       <div class="top"><div class="num${a.img?" pic":""}">${a.img ? `<img draggable="false" src="${esc(a.img)}" alt="" onerror="this.replaceWith(document.createTextNode('${esc(a.icon||"🔗")}'))">` : esc(a.icon||"🔗")}</div><h2>${esc(a.name)}</h2></div>
       <p>${esc(a.desc)}</p>
@@ -611,6 +655,7 @@ function render(){
     const i=+b.dataset.i, nm=apps[i].name;
     const u=apps[i].url; change(()=>{ apps.splice(i,1); markRemoved(u); }, `“${nm}” dihapus`);
   }));
+  g.querySelectorAll(".clr").forEach(b=>b.addEventListener("click",e=>{ e.preventDefault(); e.stopPropagation(); bukaWarna(+b.dataset.i, b); }));
   document.getElementById("addBtn").addEventListener("click",()=>{ pick = ORDER[apps.length % ORDER.length]; drawSwatches(); document.getElementById("dlg").showModal(); });
 }
 
@@ -791,6 +836,89 @@ function renderTodos(){
 
 /* ================= KALENDER + TUGAS PER TANGGAL ================= */
 let view = null, selDate = null, lastDay = null;
+/* ===== Kalender Indonesia: libur nasional, cuti bersama, hari peringatan ===== */
+// Sumber: SKB 3 Menteri 2026 (No. 1497/2/5 Th 2025) & 2027 (No. 1205/3/2 Th 2026)
+const LIBUR_RESMI = {
+  2026:{
+    "01-01":"Tahun Baru 2026 Masehi","01-16":"Isra Mikraj Nabi Muhammad SAW","02-17":"Tahun Baru Imlek 2577 Kongzili",
+    "03-19":"Hari Suci Nyepi (Tahun Baru Saka 1948)","03-21":"Idulfitri 1447 H","03-22":"Idulfitri 1447 H",
+    "04-03":"Wafat Yesus Kristus","04-05":"Kebangkitan Yesus Kristus (Paskah)","05-01":"Hari Buruh Internasional",
+    "05-14":"Kenaikan Yesus Kristus","05-27":"Iduladha 1447 H","05-31":"Hari Raya Waisak 2570 BE","06-01":"Hari Lahir Pancasila",
+    "06-16":"Tahun Baru Islam 1448 H","08-17":"Proklamasi Kemerdekaan RI","08-25":"Maulid Nabi Muhammad SAW","12-25":"Kelahiran Yesus Kristus (Natal)"
+  },
+  2027:{
+    "01-01":"Tahun Baru 2027 Masehi","01-05":"Isra Mikraj Nabi Muhammad SAW","02-06":"Tahun Baru Imlek 2578 Kongzili",
+    "03-08":"Hari Suci Nyepi (Tahun Baru Saka 1949)","03-10":"Idulfitri 1448 H","03-11":"Idulfitri 1448 H",
+    "03-26":"Wafat Yesus Kristus","03-28":"Kebangkitan Yesus Kristus (Paskah)","05-01":"Hari Buruh Internasional",
+    "05-06":"Kenaikan Yesus Kristus","05-17":"Iduladha 1448 H","05-20":"Hari Raya Waisak 2571 BE","06-01":"Hari Lahir Pancasila",
+    "06-06":"Tahun Baru Islam 1449 H","08-15":"Maulid Nabi Muhammad SAW","08-17":"Proklamasi Kemerdekaan RI",
+    "12-25":"Kelahiran Yesus Kristus (Natal)","12-26":"Isra Mikraj Nabi Muhammad SAW"
+  }
+};
+const CUTI_RESMI = {
+  2026:{"02-16":"Cuti bersama Imlek","03-18":"Cuti bersama Nyepi","03-20":"Cuti bersama Idulfitri","03-23":"Cuti bersama Idulfitri",
+        "03-24":"Cuti bersama Idulfitri","05-15":"Cuti bersama Kenaikan Yesus Kristus","05-28":"Cuti bersama Iduladha","12-24":"Cuti bersama Natal"},
+  2027:{"02-05":"Cuti bersama Imlek","03-09":"Cuti bersama Idulfitri","03-12":"Cuti bersama Idulfitri","03-15":"Cuti bersama Idulfitri",
+        "03-25":"Cuti bersama Wafat Yesus Kristus","05-18":"Cuti bersama Iduladha","05-19":"Cuti bersama Waisak","12-24":"Cuti bersama Natal"}
+};
+// Hari peringatan nasional (bukan hari libur)
+const PERINGATAN = {
+  "01-03":"Hari Amal Bakti Kemenag","01-25":"Hari Gizi Nasional","02-09":"Hari Pers Nasional","02-21":"Hari Peduli Sampah Nasional",
+  "02-28":"HUT Kota Tangerang","03-09":"Hari Musik Nasional","03-22":"Hari Air Sedunia","04-21":"Hari Kartini","04-22":"Hari Bumi",
+  "05-02":"Hari Pendidikan Nasional","05-17":"Hari Buku Nasional","05-20":"Hari Kebangkitan Nasional","06-05":"Hari Lingkungan Hidup Sedunia",
+  "06-29":"Hari Keluarga Nasional","07-23":"Hari Anak Nasional","08-14":"Hari Pramuka","09-08":"Hari Aksara Internasional",
+  "09-09":"Hari Olahraga Nasional","10-01":"Hari Kesaktian Pancasila","10-02":"Hari Batik Nasional","10-04":"HUT Provinsi Banten",
+  "10-05":"HUT TNI","10-22":"Hari Santri Nasional","10-28":"Hari Sumpah Pemuda","11-10":"Hari Pahlawan","11-12":"Hari Kesehatan Nasional",
+  "11-25":"Hari Guru Nasional","12-01":"Hari AIDS Sedunia","12-03":"Hari Disabilitas Internasional","12-09":"Hari Antikorupsi Sedunia",
+  "12-19":"Hari Bela Negara","12-22":"Hari Ibu"
+};
+function paskah(y){ const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1; return new Date(y,mo-1,da); }
+const _hijriFmt = (()=>{ try{ return new Intl.DateTimeFormat("en-u-ca-islamic-umalqura",{day:"numeric",month:"numeric",year:"numeric"}); }catch(e){ return null; } })();
+function hijri(d){ if(!_hijriFmt) return null; const p={}; _hijriFmt.formatToParts(d).forEach(x=>p[x.type]=x.value); return {d:+p.day, m:+p.month, y:parseInt(p.year)}; }
+const _hariCache = {};
+function hariKhusus(y){
+  if(_hariCache[y]) return _hariCache[y];
+  const H = {}; // key "MM-DD" -> {jenis:'libur'|'cuti'|'peringatan', nama:[...]}
+  const tambah=(k,jenis,nama)=>{ const o = H[k] || (H[k]={jenis, nama:[]}); const rank={libur:3,cuti:2,peringatan:1}; if(rank[jenis]>rank[o.jenis]) o.jenis=jenis; if(!o.nama.includes(nama)) o.nama.push(nama); };
+  const md = d=>`${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const resmi = !!LIBUR_RESMI[y];
+  if(resmi){
+    Object.entries(LIBUR_RESMI[y]).forEach(([k,n])=>tambah(k,"libur",n));
+    Object.entries(CUTI_RESMI[y]||{}).forEach(([k,n])=>tambah(k,"cuti",n));
+  } else {
+    // tahun lain: perkiraan (belum ada SKB)
+    [["01-01",`Tahun Baru ${y} Masehi`],["05-01","Hari Buruh Internasional"],["06-01","Hari Lahir Pancasila"],["08-17","Proklamasi Kemerdekaan RI"],["12-25","Kelahiran Yesus Kristus (Natal)"]].forEach(([k,n])=>tambah(k,"libur",n));
+    const P = paskah(y), geser=(n)=>{ const d=new Date(P); d.setDate(d.getDate()+n); return d; };
+    tambah(md(geser(-2)),"libur","Wafat Yesus Kristus"); tambah(md(P),"libur","Paskah"); tambah(md(geser(39)),"libur","Kenaikan Yesus Kristus");
+  }
+  // Hari besar keagamaan bukan libur & (untuk tahun tanpa SKB) libur Islam perkiraan
+  const P = paskah(y), geser=(n)=>{ const d=new Date(P); d.setDate(d.getDate()+n); return d; };
+  tambah(md(geser(-46)),"peringatan","Rabu Abu"); tambah(md(geser(-3)),"peringatan","Kamis Putih"); tambah(md(geser(49)),"peringatan","Hari Raya Pentakosta");
+  for(let d=new Date(y,0,1); d.getFullYear()===y; d.setDate(d.getDate()+1)){
+    const h = hijri(d); if(!h) break; const k = md(d);
+    if(h.m===9 && h.d===1) tambah(k,"peringatan",`Awal Ramadan ${h.y} H (perkiraan)`);
+    if(h.m===12 && h.d===9) tambah(k,"peringatan",`Hari Arafah ${h.y} H (perkiraan)`);
+    if(h.m===1 && h.d===10) tambah(k,"peringatan",`Hari Asyura ${h.y} H (perkiraan)`);
+    if(!resmi){
+      if(h.m===7 && h.d===27) tambah(k,"libur",`Isra Mikraj ${h.y} H (perkiraan)`);
+      if(h.m===10 && (h.d===1||h.d===2)) tambah(k,"libur",`Idulfitri ${h.y} H (perkiraan)`);
+      if(h.m===12 && h.d===10) tambah(k,"libur",`Iduladha ${h.y} H (perkiraan)`);
+      if(h.m===1 && h.d===1) tambah(k,"libur",`Tahun Baru Islam ${h.y} H (perkiraan)`);
+      if(h.m===3 && h.d===12) tambah(k,"libur",`Maulid Nabi Muhammad SAW (perkiraan)`);
+    }
+  }
+  Object.entries(PERINGATAN).forEach(([k,n])=>tambah(k,"peringatan",n));
+  return _hariCache[y] = H;
+}
+function infoHari(key){
+  const [y,m,d] = key.split("-").map(Number), dow = new Date(y,m-1,d).getDay();
+  const h = hariKhusus(y)[`${pad(m)}-${pad(d)}`];
+  const akhirPekan = dow===0 || dow===6;
+  let jenis = h ? h.jenis : null;
+  const merah = akhirPekan || jenis==="libur" || jenis==="cuti";
+  return {merah, hijau: !merah && jenis==="peringatan", akhirPekan, jenis, nama: h ? h.nama : []};
+}
+
 function renderCal(){
   const now = new Date(), td = ymd(now);
   if(!view) view = {y:now.getFullYear(), m:now.getMonth()};
@@ -798,18 +926,24 @@ function renderCal(){
   const {y,m} = view;
   document.getElementById("calTitle").textContent = `${BULAN[m]} ${y}`;
   const first = new Date(y,m,1).getDay(), days = new Date(y,m+1,0).getDate();
-  let h = HARI1.map((d,i)=>`<div class="dn ${i===0?"sun":""}">${d}</div>`).join("");
+  let h = HARI1.map((d,i)=>`<div class="dn ${i===0||i===6?"sun":""}">${d}</div>`).join("");
   for(let i=0;i<first;i++) h += `<div class="d blank"></div>`;
   for(let d=1; d<=days; d++){
     const key = `${y}-${pad(m+1)}-${pad(d)}`, dow = (first+d-1)%7;
     const due = todos.filter(t=>covers(t,key) && !t.done);
     const qs = [...new Set(due.map(t=>t.q))].sort();
     const dots = qs.length ? `<span class="dots">${qs.map(q=>`<i style="--c:${QD(q).d}"></i>`).join("")}</span>` : "";
-    h += `<button type="button" class="d ${dow===0?"sun":""} ${key===td?"today":""} ${key===selDate?"sel":""}" data-date="${key}"
-            title="${due.length?due.length+" tugas":"Tidak ada tugas"}" ${key===td?'aria-current="date"':""}>${d}${dots}</button>`;
+    const ih = infoHari(key);
+    const ket = [...ih.nama, ...(ih.akhirPekan && !ih.nama.length ? ["Akhir pekan (libur)"] : []), due.length ? due.length+" tugas" : ""].filter(Boolean).join(" · ") || "Tidak ada tugas";
+    h += `<button type="button" class="d ${ih.merah?"libur":""} ${ih.hijau?"hbesar":""} ${key===td?"today":""} ${key===selDate?"sel":""}" data-date="${key}"
+            title="${esc(ket)}" ${key===td?'aria-current="date"':""}>${d}${dots}</button>`;
   }
   const cal = document.getElementById("cal");
   cal.innerHTML = h;
+  // daftar hari khusus bulan ini
+  const H = hariKhusus(y), daftar = Object.keys(H).filter(k=>+k.slice(0,2)===m+1).sort();
+  document.getElementById("calLegend").innerHTML = `<div class="lg-k"><span><i class="lr"></i>Libur / cuti bersama</span><span><i class="lh"></i>Hari besar (bukan libur)</span></div>` +
+    (daftar.length ? `<ul class="lg-list">${daftar.map(k=>{ const o=H[k], dd=+k.slice(3); return `<li class="${o.jenis==="peringatan"?"pg":"lb"}"><b>${dd}</b> ${esc(o.nama.join(" · "))}${o.jenis==="cuti"?"":""}</li>`; }).join("")}</ul>` : "");
   cal.querySelectorAll(".d[data-date]").forEach(b=>b.addEventListener("click", ()=>{ selDate = b.dataset.date; renderCal(); }));
   document.getElementById("todayTxt").textContent = "Hari ini: " + now.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
   renderDayPanel();
@@ -828,6 +962,7 @@ function renderDayPanel(){
   const late = selDate===td ? sortTasks(todos.filter(t=>t.due && t.due<td && !t.done)) : [];
   p.innerHTML = `
     <h4>📌 Kegiatan & tugas ${selDate===td ? "hari ini" : "tanggal ini"} · <span style="font-weight:500">${fmtLong(selDate)}</span></h4>
+    ${(()=>{ const ih = infoHari(selDate); const n = ih.nama.length ? ih.nama : (ih.akhirPekan ? ["Akhir pekan — libur"] : []); return n.length ? `<div class="hk ${ih.merah?"lb":"pg"}">${ih.merah?"🔴":"🟢"} ${esc(n.join(" · "))}</div>` : ""; })()}
     ${list.length ? list.map(t=>dayRow(t,false)).join("") : `<div class="empty">Tidak ada kegiatan atau deadline di tanggal ini.</div>`}
     ${late.length ? `<h5>⚠️ Lewat deadline (${late.length})</h5>${late.map(t=>dayRow(t,true)).join("")}` : ""}
     <form class="dadd" id="dadd">
@@ -869,13 +1004,33 @@ document.addEventListener("visibilitychange", ()=>{ if(!document.hidden){ dayWat
 
 save(true); render();
 
+/* ===== Ganti warna kartu ===== */
+function bukaWarna(i, tombol){
+  const pop = document.getElementById("clrPop"), a = apps[i];
+  pop.innerHTML = `<div class="cp-h">Warna “${esc(a.name)}”</div>
+    <div class="cp-sw">${Object.keys(COLORS).map(k=>`<button type="button" data-k="${k}" title="${NAMA_WARNA[k]}" aria-label="${NAMA_WARNA[k]}" class="${!a.bg && a.color===k?"on":""}" style="background:${COLORS[k][0]};--b:${COLORS[k][1]}"></button>`).join("")}</div>
+    <label class="cp-own">Warna sendiri <input type="color" id="cpIn" value="${a.bg || "#A8B99A"}"></label>`;
+  const r = tombol.getBoundingClientRect();
+  pop.style.top = Math.min(innerHeight-190, r.bottom+6)+"px"; pop.style.left = Math.max(8, Math.min(innerWidth-250, r.right-240))+"px";
+  pop.hidden = false;
+  pop.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{
+    const k=b.dataset.k; change(()=>{ apps[i].color=k; delete apps[i].bg; }, `Warna “${a.name}” diganti ke ${NAMA_WARNA[k]}`); pop.hidden=true;
+  });
+  const inp = pop.querySelector("#cpIn"); let awal = null;
+  inp.oninput = ()=>{ if(awal===null) awal = JSON.stringify(apps); apps[i].bg = inp.value; render(); };
+  inp.onchange = ()=>{ const prev = awal || JSON.stringify(apps); awal=null; apps[i].bg = inp.value; save();
+    lastUndo=()=>{ apps=JSON.parse(prev); save(); render(); }; render(); toast(`Warna “${a.name}” diganti`); };
+}
+document.addEventListener("pointerdown", e=>{ const p=document.getElementById("clrPop"); if(!p.hidden && !p.contains(e.target) && !e.target.closest(".clr")) p.hidden=true; });
+document.addEventListener("keydown", e=>{ if(e.key==="Escape") document.getElementById("clrPop").hidden=true; });
+
 /* ===== Geser kartu aplikasi untuk mengatur urutan ===== */
 (function(){
   const g = document.getElementById("grid");
   let st = null, justDragged = false;
   g.addEventListener("pointerdown", e=>{
     const card = e.target.closest(".card[data-i]");
-    if(!card || e.target.closest(".del") || (e.pointerType==="mouse" && e.button!==0)) return;
+    if(!card || e.target.closest(".del,.clr") || (e.pointerType==="mouse" && e.button!==0)) return;
     st = {card, id:e.pointerId, x:e.clientX, y:e.clientY, type:e.pointerType, on:false, timer:null};
     if(e.pointerType !== "mouse") st.timer = setTimeout(()=>{ if(st && !st.on) mulai(st.x, st.y); }, 350);
   });
