@@ -477,6 +477,15 @@
   .ar-del{border:none; background:none; color:var(--ink2); cursor:pointer; padding:4px 6px; border-radius:6px}
   .ar-del:hover{background:rgba(81,72,63,.1)}
   .ar-empty{text-align:center; color:var(--ink2); padding:30px 10px; line-height:1.6}
+
+  /* Jam & perkiraan selesai Pomodoro */
+  .pm-clock{position:relative; z-index:1; display:flex; align-items:baseline; justify-content:center; flex-wrap:wrap; gap:2px 10px; margin:-4px 0 14px}
+  .pm-ct{font-family:var(--f-angka); font-weight:800; font-size:clamp(2.2rem,3.4vw,2.9rem); color:var(--ink); line-height:1; letter-spacing:.01em; font-variant-numeric:tabular-nums}
+  .pm-cs{font-family:var(--f-angka); font-weight:700; font-size:1.2rem; color:var(--ink2); margin-left:-8px; font-variant-numeric:tabular-nums}
+  .pm-cd{flex-basis:100%; text-align:center; font-size:.88rem; font-weight:600; color:var(--ink2)}
+  .pm-eta{font-size:.9rem; color:var(--ink); text-align:center; line-height:1.35; background:rgba(255,255,255,.65); border-radius:12px; padding:6px 12px}
+  .pm-eta b{font-family:var(--f-angka); font-size:1.05rem}
+  .pm-eta small{display:block; font-size:.78rem; color:var(--ink2); margin-top:2px}
   footer{text-align:center; font-family:var(--f-ui); color:var(--ink2); margin-top:22px; font-size:1.05rem}
 </style>
 </head>
@@ -527,6 +536,7 @@
     </div>
   <div class="sheet pomo-wrap">
     <div class="pill">POMODORO 🍅</div>
+    <div class="pm-clock" aria-live="off"><span class="pm-ct" id="pmClock">--.--</span><span class="pm-cs" id="pmClockS">:--</span><span class="pm-cd" id="pmClockD"></span></div>
     <div class="pomo">
       <div class="pm-left" id="pmLeft">
         <div class="pm-modes" id="pmModes">
@@ -536,6 +546,7 @@
           <div class="pm-mid"><div class="pm-time" id="pmTime">25:00</div><div class="pm-lbl" id="pmLbl">Fokus · putaran 1 dari 4</div></div>
         </div>
         <div class="pm-btns"><button class="go" id="pmGo">▶ Mulai</button><button id="pmSkip" title="Lewati ke sesi berikutnya">⏭</button><button id="pmReset" title="Ulangi sesi ini">↺</button></div>
+        <div class="pm-eta" id="pmEta"></div>
         <div class="pm-task" id="pmTaskTxt"></div>
       </div>
       <div class="pm-right">
@@ -1307,6 +1318,7 @@ document.addEventListener("keydown", e=>{ if(e.key==="Escape") document.getEleme
     $p("pmArc").style.strokeDashoffset = C * (1 - s/total);
     $p("pmGo").textContent = P.berjalan ? "⏸ Jeda" : (s < total ? "▶ Lanjut" : "▶ Mulai");
     document.querySelectorAll("#pmModes button").forEach(x=>x.classList.toggle("on", x.dataset.m === P.mode));
+    tulisEta(s);
     const tg = tugasTeks(); $p("pmTaskTxt").textContent = P.mode === "fokus" && tg ? "🎯 " + tg : "";
     document.title = P.berjalan ? `${fmt(s)} · ${NAMA[P.mode]} — ${judulAsli}` : judulAsli;
   }
@@ -1331,6 +1343,27 @@ document.addEventListener("keydown", e=>{ if(e.key==="Escape") document.getEleme
     if(P.tugasId && !list.some(t=>t.id===P.tugasId)){ P.tugasId = ""; simpan(); }
   }
 
+
+  // ---- jam & perkiraan selesai ----
+  const jamMenit = d => String(d.getHours()).padStart(2,"0") + "." + String(d.getMinutes()).padStart(2,"0");
+  function tulisEta(sisa){
+    const now = Date.now(), selesai = new Date(now + sisa*1000);
+    const dur = m => Math.max(1, Math.round(+P.dur[m]||1))*60;
+    let set = null, sisaPutaran = 0;
+    if(P.mode === "fokus"){ sisaPutaran = P.putaran - P.ke; set = sisa + sisaPutaran*(dur("pendek")+dur("fokus")); }
+    else if(P.mode === "pendek"){ sisaPutaran = Math.max(0, P.putaran - P.ke); set = sisaPutaran ? sisa + sisaPutaran*dur("fokus") + (sisaPutaran-1)*dur("pendek") : null; }
+    const kata = P.berjalan ? `${NAMA[P.mode]} selesai pukul <b>${jamMenit(selesai)}</b>` : `Kalau ${sisa < dur(P.mode) ? "dilanjutkan" : "mulai"} sekarang, selesai pukul <b>${jamMenit(selesai)}</b>`;
+    const setTx = set && sisaPutaran > 0 ? `<small>${P.putaran} putaran tuntas ± pukul ${jamMenit(new Date(now + set*1000))}</small>` : "";
+    $p("pmEta").innerHTML = kata + setTx;
+  }
+  function tikJam(){
+    const d = new Date();
+    $p("pmClock").textContent = jamMenit(d);
+    $p("pmClockS").textContent = ":" + String(d.getSeconds()).padStart(2,"0");
+    $p("pmClockD").textContent = d.toLocaleDateString("id-ID",{weekday:"long", day:"numeric", month:"long"});
+    if(!P.berjalan) tulisEta(sisaSekarang());
+  }
+  tikJam(); setInterval(tikJam, 1000);
   // ---- kontrol ----
   $p("pmGo").onclick = ()=>{ P.berjalan ? jeda() : mulai(); };
   $p("pmSkip").onclick = ()=>{ P.berjalan = false; P.sisa = 0; selesaiLewati(); };
