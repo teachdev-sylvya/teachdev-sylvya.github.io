@@ -95,9 +95,12 @@ main{max-width:1400px;margin:auto;padding:14px 20px 60px}
 @media(max-width:700px){#rapor{grid-template-columns:minmax(0,1fr)}}
 #side{position:sticky;top:96px}
 #list{display:flex;flex-direction:column;gap:3px;max-height:calc(100vh - 290px);overflow:auto;margin:0 -6px;padding:0 6px}
-#list button{display:flex;gap:8px;align-items:center;text-align:start;border:1.5px solid transparent;background:transparent;padding:6px 8px;min-height:42px;border-radius:12px;font-size:14px;font-weight:600}
-#list button:hover{background:var(--lil)}
-#list button[aria-current=true]{background:var(--lil);border-color:var(--lilB);color:var(--lilD);font-weight:800}
+#list .row{display:flex;align-items:center;gap:2px;border-radius:12px}
+#list .row:hover{background:var(--lil)}
+#list .del{flex:none;width:36px;min-height:36px;padding:0;border:0;background:transparent;color:var(--pnkD);font-size:16px;border-radius:10px;opacity:.55}
+#list .row:hover .del,#list .del:focus-visible{opacity:1}#list .del:hover{background:var(--pnk);opacity:1}
+#list button.nm{flex:1;display:flex;gap:8px;align-items:center;text-align:start;border:1.5px solid transparent;background:transparent;padding:6px 8px;min-height:42px;border-radius:12px;font-size:14px;font-weight:600}
+#list button.nm[aria-current=true]{background:var(--lil);border-color:var(--lilB);color:var(--lilD);font-weight:800}
 #list .no{flex:none;width:26px;height:26px;border-radius:50%;background:var(--blu);color:var(--bluD);display:grid;place-items:center;font-size:12px;font-weight:800}
 #list .x{flex:none;margin-inline-start:auto;width:8px;height:8px;border-radius:50%;background:var(--pchD)}
 #form h2{font-size:20px;color:var(--bluD);border-color:var(--bluB)}
@@ -340,10 +343,11 @@ function ask(msg,def,konfirm){return new Promise(r=>{const d=$('#dlg');$('#dlgMs
 function renderList(){
   const q=$('#cari').value.toLowerCase();
   if(!cur())selId=sis()[0]?.id||null;
-  $('#list').innerHTML=sis().map((s,i)=>s.nama.toLowerCase().includes(q)?`<button data-id="${s.id}" aria-current="${s.id===selId}"><span class="no">${i+1}</span><span>${esc(s.nama||'(tanpa nama)')}</span>${tanpaNilai(s)?'<span class="x" title="Belum ada nilai"></span>':''}</button>`:'').join('')||'<p class="note">Belum ada siswa. Unggah leger atau tambah manual.</p>';
+  $('#list').innerHTML=sis().map((s,i)=>s.nama.toLowerCase().includes(q)?`<div class="row"><button class="nm" data-id="${s.id}" aria-current="${s.id===selId}"><span class="no">${i+1}</span><span>${esc(s.nama||'(tanpa nama)')}</span>${tanpaNilai(s)?'<span class="x" title="Belum ada nilai"></span>':''}</button><button class="del" data-del="${s.id}" title="Hapus ${esc(s.nama)}" aria-label="Hapus ${esc(s.nama)}">✕</button></div>`:'').join('')||'<p class="note">Belum ada siswa. Unggah leger atau tambah manual.</p>';
 }
 $('#cari').oninput=renderList;
-$('#list').onclick=e=>{const b=e.target.closest('button');if(!b)return;selId=b.dataset.id;renderList();renderForm();renderPrev()};
+async function hapusSiswa(id){const s=sis().find(x=>x.id===id);if(!s)return;if(!await ask(`Hapus ${s.nama} dari kelas ${S.cur}? Bisa dibatalkan dengan tombol Undo.`,'',true))return;snap();const i=sis().indexOf(s);K().siswa=sis().filter(x=>x.id!==id);if(selId===id)selId=(sis()[i]||sis()[i-1])?.id||null;changed();renderAll();toast(`${s.nama} dihapus · tekan Undo untuk membatalkan`)}
+$('#list').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.del){hapusSiswa(b.dataset.del);return}selId=b.dataset.id;renderList();renderForm();renderPrev()};
 $('#btnTambah').onclick=()=>{snap();const s={id:uid(),nama:'SISWA BARU',nis:'',nisn:'',nilai:{},cap:{},kok:'',eks:[],s:0,i:0,a:0,cat:'',tgp:''};sis().push(s);selId=s.id;changed();renderAll()};
 
 /* ---------- form ---------- */
@@ -352,7 +356,7 @@ function renderForm(){
   if(!s){f.innerHTML='<p class="note">Pilih siswa di daftar.</p>';return}
   const k=K();
   f.innerHTML=`${S.contoh?'<p><span class="chip">Data contoh — unggah leger untuk mengganti</span></p>':''}
-${!k.wali?`<p><span class="chip">Wali kelas ${esc(S.cur)} belum diisi — isi di Pengaturan</span></p>`:''}<h2>${esc(s.nama)}</h2>
+${!k.wali?`<p><span class="chip">Wali kelas ${esc(S.cur)} belum diisi — isi di Pengaturan</span></p>`:''}<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="flex:1;margin:0;border:0;padding:0">${esc(s.nama)}</h2><button class="danger" id="hapusSiswaAtas">Hapus siswa ini</button></div>
 <div class="grid2"><div><label for="f-nama">Nama murid</label><input id="f-nama" data-sf="nama" value="${esc(s.nama)}"></div>
 <div><label for="f-nis">NIS</label><input id="f-nis" data-sf="nis" value="${esc(s.nis)}"></div>
 <div><label for="f-nisn">NISN</label><input id="f-nisn" data-sf="nisn" value="${esc(s.nisn)}"></div></div>
@@ -389,7 +393,7 @@ $('#form').addEventListener('click',async e=>{
   else if(b.dataset.auto){snap();delete s.cap[b.dataset.auto];changed();renderForm();renderPrev()}
   else if(b.id==='ekAdd'){snap();(s.eks=s.eks||[]).push({n:'',k:''});changed();renderForm()}
   else if(b.dataset.ekdel){snap();s.eks.splice(+b.dataset.ekdel,1);changed();renderForm();renderPrev()}
-  else if(b.id==='hapusSiswa'){if(!await ask(`Hapus ${s.nama}? (bisa dibatalkan dengan Undo)`,'',true))return;snap();K().siswa=sis().filter(x=>x.id!==s.id);selId=sis()[0]?.id||null;changed();renderAll()}
+  else if(b.id==='hapusSiswa'||b.id==='hapusSiswaAtas'){hapusSiswa(s.id)}
 });
 
 /* ---------- pratinjau ---------- */
