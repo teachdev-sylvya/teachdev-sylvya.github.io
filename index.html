@@ -513,6 +513,14 @@
   .qpop button:disabled{opacity:.55; cursor:default}
   .qpop .qp-n{width:26px; height:26px; flex:0 0 26px; border-radius:50%; display:grid; place-items:center; background:var(--qd); color:#fff; font-weight:800; font-size:.85rem}
   .qpop b{display:block; font-size:.9rem} .qpop small{display:block; font-size:.75rem; color:var(--ink2)}
+
+  /* Tombol ubah kartu */
+  .card .acts .edt{position:static; width:32px; height:32px; display:grid; place-items:center; padding:0; border:none; border-radius:50%; cursor:pointer; font-size:.85rem;
+    background:rgba(255,255,255,.85); box-shadow:0 0 0 1px rgba(81,72,63,.12); opacity:0; transition:opacity .15s}
+  .card:hover .acts .edt,.card .acts .edt:focus-visible{opacity:1}
+  @media (hover:none){ .card .acts .edt{opacity:.9} }
+  #dlg textarea{width:100%; font:inherit; font-size:.95rem; padding:9px 11px; border-radius:12px; border:2px solid #E7DCC8; background:#fff; color:var(--ink); resize:vertical; box-sizing:border-box}
+  #dlg input:disabled{opacity:.5}
   footer{text-align:center; font-family:var(--f-ui); color:var(--ink2); margin-top:22px; font-size:1.05rem}
 </style>
 </head>
@@ -614,13 +622,13 @@
 <div id="clrPop" class="clrpop" hidden></div>
 <dialog id="dlg">
   <form method="dialog" id="form">
-    <h3>Tambah aplikasi ✦</h3>
+    <h3 id="dlgJudul">Tambah aplikasi ✦</h3>
     <div class="row">
       <div><label for="fIcon">Ikon</label><input id="fIcon" placeholder="🔗" maxlength="4"></div>
       <div><label for="fName">Nama aplikasi</label><input id="fName" required></div>
     </div>
     <label for="fDesc">Keterangan singkat</label>
-    <input id="fDesc">
+    <textarea id="fDesc" rows="3" maxlength="200"></textarea>
     <label for="fUrl">Alamat (link)</label>
     <input id="fUrl" type="url" placeholder="https://..." required>
     <label>Warna kartu</label>
@@ -741,6 +749,7 @@ function render(){
       <div class="top"><div class="num${a.img?" pic":""}">${a.img ? `<img draggable="false" src="${esc(a.img)}" alt="" onerror="this.replaceWith(document.createTextNode('${esc(a.icon||"🔗")}'))">` : esc(a.icon||"🔗")}</div><h2>${esc(a.name)}</h2></div>
       <p>${esc(a.desc)}</p>
       <div class="foot"><span class="go">Buka →</span><span class="acts">
+        <button class="edt" title="Ubah nama & keterangan" aria-label="Ubah ${esc(a.name)}" data-i="${i}">✏️</button>
         <button class="clr" title="Ganti warna" aria-label="Ganti warna ${esc(a.name)}" data-i="${i}">🎨</button>
         <button class="del" title="Hapus" aria-label="Hapus ${esc(a.name)}" data-i="${i}">✕</button>
       </span></div>
@@ -754,7 +763,8 @@ function render(){
     const u=apps[i].url; change(()=>{ apps.splice(i,1); markRemoved(u); }, `“${nm}” dihapus`);
   }));
   g.querySelectorAll(".clr").forEach(b=>b.addEventListener("click",e=>{ e.preventDefault(); e.stopPropagation(); bukaWarna(+b.dataset.i, b); }));
-  document.getElementById("addBtn").addEventListener("click",()=>{ pick = ORDER[apps.length % ORDER.length]; drawSwatches(); document.getElementById("dlg").showModal(); });
+  document.getElementById("addBtn").addEventListener("click",()=>{ editIdx = null; document.getElementById("form").reset(); document.getElementById("dlgJudul").textContent = "Tambah aplikasi ✦"; document.getElementById("fIcon").disabled = false; pick = ORDER[apps.length % ORDER.length]; pickAwal = pick; drawSwatches(); document.getElementById("dlg").showModal(); });
+  g.querySelectorAll(".edt").forEach(b=>b.addEventListener("click",e=>{ e.preventDefault(); e.stopPropagation(); bukaUbah(+b.dataset.i); }));
 }
 
 function drawSwatches(){
@@ -780,16 +790,42 @@ document.getElementById("undo").addEventListener("click",()=>{
   document.getElementById("toast").classList.remove("show");
 });
 document.getElementById("cancel").addEventListener("click",()=>document.getElementById("dlg").close());
+let editIdx = null, pickAwal = null;
+function bukaUbah(i){
+  const a = apps[i]; if(!a) return;
+  editIdx = i;
+  document.getElementById("dlgJudul").textContent = "Ubah aplikasi ✦";
+  const ic = document.getElementById("fIcon");
+  ic.value = a.img ? "" : (a.icon || ""); ic.disabled = !!a.img; ic.placeholder = a.img ? "gambar" : "🔗";
+  document.getElementById("fName").value = a.name || "";
+  document.getElementById("fDesc").value = a.desc || "";
+  document.getElementById("fUrl").value = a.url || "";
+  pick = COLORS[a.color] ? a.color : "lilac"; pickAwal = pick; drawSwatches();
+  document.getElementById("dlg").showModal();
+  const d = document.getElementById("fDesc"); d.focus(); d.setSelectionRange(d.value.length, d.value.length);
+}
+document.getElementById("dlg").addEventListener("close", ()=>{ editIdx = null; document.getElementById("fIcon").disabled = false; document.getElementById("fIcon").placeholder = "🔗"; });
 document.getElementById("form").addEventListener("submit",e=>{
   const a={
     icon:document.getElementById("fIcon").value.trim()||"🔗",
     name:document.getElementById("fName").value.trim(),
-    desc:document.getElementById("fDesc").value.trim(),
+    desc:document.getElementById("fDesc").value.trim().replace(/\s+/g," "),
     url:document.getElementById("fUrl").value.trim(),
     color:pick
   };
   if(!a.name||!a.url){ e.preventDefault(); return; }
-  change(()=>apps.push(a), `“${a.name}” ditambahkan`);
+  if(editIdx !== null && apps[editIdx]){
+    const i = editIdx, lama = apps[i];
+    change(()=>{
+      const x = apps[i];
+      if(x.url !== a.url && DEFAULT_APPS.some(d=>d.url===x.url)) markRemoved(x.url);   // supaya bawaan lama tidak muncul lagi
+      x.name = a.name; x.desc = a.desc; x.url = a.url;
+      if(!x.img) x.icon = a.icon;
+      if(pick !== pickAwal){ x.color = pick; delete x.bg; }
+    }, `“${a.name}” diperbarui`);
+  } else {
+    change(()=>apps.push(a), `“${a.name}” ditambahkan`);
+  }
   e.target.reset();
 });
 
@@ -1276,7 +1312,7 @@ document.addEventListener("keydown", e=>{ if(e.key==="Escape") document.getEleme
   let st = null, justDragged = false;
   g.addEventListener("pointerdown", e=>{
     const card = e.target.closest(".card[data-i]");
-    if(!card || e.target.closest(".del,.clr") || (e.pointerType==="mouse" && e.button!==0)) return;
+    if(!card || e.target.closest(".del,.clr,.edt") || (e.pointerType==="mouse" && e.button!==0)) return;
     st = {card, id:e.pointerId, x:e.clientX, y:e.clientY, type:e.pointerType, on:false, timer:null};
     if(e.pointerType !== "mouse") st.timer = setTimeout(()=>{ if(st && !st.on) mulai(st.x, st.y); }, 350);
   });
