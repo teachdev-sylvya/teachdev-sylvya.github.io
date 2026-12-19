@@ -722,7 +722,7 @@ function load(){
   if(!list) return DEFAULT_APPS.map(a=>({...a}));
   DEFAULT_APPS.forEach(d=>{
     const ex = list.find(a=>a.url===d.url);
-    if(ex){ if(d.img && !ex.img) ex.img = d.img; }
+    if(ex){ if(d.img && !ex.img) ex.img = d.img; if(ex.name==="TOEFL Ku") ex.name = d.name; }
     else if(!removed.includes(d.url)) list.push({...d});
   });
   return list;
