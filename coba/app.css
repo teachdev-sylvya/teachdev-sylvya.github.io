@@ -187,6 +187,14 @@ button.ring:hover,button.ring:focus-visible{transform:scale(1.05)}
 .orow .ol{flex:0 0 74px;font:800 12.5px Nunito;color:var(--ink);padding-top:5px}.orow .ol small{display:block;font-size:10.5px;color:var(--muted)}
 .orow .hchips{flex:1;min-width:0}
 .hchip i{font-style:normal;font-size:10px;color:var(--muted);margin-left:4px}.hchip.on i{color:var(--mintD)}
+.sk{background:#fff;border:2px solid var(--line);border-radius:14px;margin:6px 0;overflow:hidden}.sk.done{opacity:.8}
+.skh{display:grid;grid-template-columns:1fr auto;gap:0 8px;width:100%;text-align:left;border:none;background:none;padding:8px 10px;cursor:pointer;color:var(--ink)}
+.skh b{font:600 16px Fredoka}.skh span{grid-column:1;font:800 11.5px Nunito;color:var(--muted)}.skh i{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;color:var(--muted)}
+.skb{padding:0 10px 10px}
+.stl{margin-top:8px;border-left:3px solid var(--pink);padding-left:10px}
+.sc{display:grid;grid-template-columns:62px 1fr;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);cursor:pointer}
+.sc .sd{font:800 12px Nunito;color:var(--ink)}.sc .sd small{display:block;color:var(--muted);font-size:10.5px}
+.sc p{margin:3px 0;font-size:13px;line-height:1.4}.sc .ob{color:var(--mintD);font-size:12px}
 .ohist{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font:800 11px Nunito;color:var(--muted)}
 .ohist i{display:block;height:46px;border-radius:10px;margin:4px 0;background:linear-gradient(to top,var(--mintD) calc(var(--p)*1%),#f2ecfa 0)}
 .ohist b{color:var(--ink)}

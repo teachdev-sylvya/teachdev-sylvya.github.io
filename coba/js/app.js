@@ -209,7 +209,7 @@ function renderHari(){
    <div class="sec-h">Agenda</div>${ag.length?ag.map(i=>itRow(i)).join(""):`<div class="empty">Tidak ada agenda hari ini.</div>`}
    ${sch.length?`<div class="sec-h">Kalender sekolah</div>`+sch.map(schRow).join(""):""}
    <div class="sec-h">Tugas (hari ini & terlambat)</div>${tg.length?tg.map(i=>itRow(i,{noTime:false})).join(""):`<div class="empty">Tidak ada tugas untuk hari ini. 🌈</div>`}
-   ${hb.length?`<div class="sec-h">Kebiasaan hari ini</div><div class="hchips">${hb.map(h=>`<button class="hchip ${h.log&&h.log[ds]?"on":""}" data-htog="${esc(h.id)}" data-d="${ds}">${h.log&&h.log[ds]?"✓ ":""}${esc(h.emoji||"⭐")} ${esc(h.name)}</button>`).join("")}</div>`:""}${obatHari(ds)}</div>
+   ${hb.length?`<div class="sec-h">Kebiasaan hari ini</div><div class="hchips">${hb.map(h=>`<button class="hchip ${h.log&&h.log[ds]?"on":""}" data-htog="${esc(h.id)}" data-d="${ds}">${h.log&&h.log[ds]?"✓ ":""}${esc(h.emoji||"⭐")} ${esc(h.name)}</button>`).join("")}</div>`:""}${obatHari(ds)}${sehatHari(ds)}</div>
    <div class="pomo" id="pomo"></div>`;
   renderPomo();
 }
@@ -476,6 +476,7 @@ document.addEventListener("click",async e=>{
   if(t.closest("[data-kalset]")){openKal();return}
   if(t.closest("[data-arsip]")){openArsip();return}
   if(t.closest("[data-obat]")){openObat();return}
+  {const sh=t.closest("[data-sehat]");if(sh){openSehat(sh.dataset.sehat||null);return}}
   {const ot=t.closest("[data-otog]");if(ot){await obatTog(ot.dataset.otog,ot.dataset.slot,ot.dataset.d);return}
    const op=t.closest("[data-operlu]");if(op){await obatPerlu(op.dataset.operlu,op.dataset.d);return}}
   {const rk=t.closest("[data-rekap]");if(rk){openRekap(rk.dataset.rekap);return}}
@@ -634,8 +635,74 @@ function checkObat(){const st=obatSet;if(!st||!st.ingat||!obatReady.o)return;con
 setInterval(checkObat,30000);
 db.collection("dp_obat").onSnapshot(s=>{obat=rows(s);obatReady.o=1;obatSeed();soon();if(obatDraw)obatDraw()});
 db.collection("dp_obatlog").onSnapshot(s=>{obatLog={};s.docs.forEach(d=>obatLog[d.id]=d.data());soon();if(obatDraw)obatDraw()});
-db.doc("dp_obatset/aturan").onSnapshot(s=>{obatSet=s.exists?s.data():null;obatReady.s=1;obatSeed();if(obatDraw)obatDraw();soon()});
+db.doc("dp_obatset/aturan").onSnapshot(s=>{obatSet=s.exists?s.data():null;obatReady.s=1;obatSeed();if(typeof sehatSeed==="function")sehatSeed();if(obatDraw)obatDraw();soon()});
 
+/* ---------------- CATATAN KESEHATAN ----------------
+   dp_sehat/<id> : {judul,mulai,sembuh,catatan:[{id,d,gejala,tangan,kondisi,suhu}],createdAt}  */
+let sehat=[],sehatReady=0;
+const KOND={baik:["😊","Membaik","#3f9a62"],sama:["😐","Masih sama","#a46a00"],buruk:["🤒","Memburuk","#c0303f"]};
+const hariKe=(a,b)=>Math.round((parseD(b)-parseD(a))/864e5)+1;
+async function sehatSeed(){if(!sehatReady||!obatReady.s||sehat.length||(obatSet&&obatSet.sehatSeed))return;
+  const ds="2026-12-20";
+  await db.doc("dp_sehat/s"+Date.now().toString(36)).set({judul:"Flu",mulai:ds,sembuh:"",createdAt:new Date().toISOString(),
+    catatan:[{id:"c1",d:ds,gejala:"Gejala flu mulai muncul. Belakang telinga mulai terasa sakit. Badan meriang, tetapi tidak demam.",tangan:"",kondisi:"",suhu:""}]});
+  await db.doc("dp_obatset/aturan").set({...obatSetDef(),...(obatSet||{}),seeded:1,sehatSeed:1})}
+function sehatHari(ds){if(!sehatReady)return "";const A=sehat.filter(s=>!s.sembuh&&s.mulai<=ds);
+  return `<div class="sec-h" style="display:flex;align-items:center;gap:6px">🩺 Kesehatan <span style="flex:1"></span><button class="lnk" data-sehat style="font:800 12px Nunito;text-transform:none;letter-spacing:0">catatan kesehatan</button></div>
+   ${A.length?`<div class="hchips">${A.map(s=>{const n=(s.catatan||[]).filter(c=>c.d===ds).length;return `<button class="hchip" data-sehat="${esc(s.id)}" style="border-color:#f3c4ca">${esc(s.judul)} · hari ke-${hariKe(s.mulai,ds)}${n?" · ✓ dicatat":" · ＋ catat"}</button>`}).join("")}</div>`
+   :`<div class="empty" style="padding:2px 4px;text-align:left">Sehat-sehat 🌿 Ada keluhan? Ketuk catatan kesehatan.</div>`}`}
+let sehatDraw=null;
+function openSehat(focusId){const bg=document.createElement("div");bg.className="bg";document.body.appendChild(bg);
+  let open=focusId||null,form=null,newK=null; /* form: {sid,c} catatan yang sedang ditulis */
+  const obatOn=ds=>{const lg=obatLog[ds]||{};const n=[];Object.keys(lg).forEach(k=>{const [id,sl]=k.split("|");const o=obat.find(x=>x.id===id);if(o&&lg[k])n.push(o.nama+(sl==="perlu"?" ("+lg[k]+"x)":""))});return [...new Set(n)]};
+  const draw=()=>{const L=sehat.slice().sort((a,b)=>(!!a.sembuh-!!b.sembuh)||b.mulai.localeCompare(a.mulai));const td=today();
+    const card=s=>{const C=(s.catatan||[]).slice().sort((a,b)=>b.d.localeCompare(a.d));const ex=open===s.id;const end=s.sembuh||td;
+      return `<div class="sk ${s.sembuh?"done":""}"><button class="skh" data-sopen="${esc(s.id)}"><b>${esc(s.judul)}</b><span>${fmtShort(s.mulai)}${s.sembuh?" – "+fmtShort(s.sembuh)+" · "+hariKe(s.mulai,s.sembuh)+" hari":" · hari ke-"+hariKe(s.mulai,td)} · ${C.length} catatan</span><i>${ex?"▴":"▾"}</i></button>
+       ${ex?`<div class="skb">
+        ${form&&form.sid===s.id?`<div class="integ" style="border-style:solid">
+          <div class="f2"><label class="f">Tanggal<input type="date" id="cD" value="${esc(form.c.d)}"></label><label class="f">Suhu (opsional)<input id="cS" inputmode="decimal" placeholder="mis. 37,5" value="${esc(form.c.suhu||"")}"></label></div>
+          <label class="f">Gejala / yang dirasakan<textarea id="cG" rows="3" placeholder="mis. pilek, pusing, nyeri belakang telinga">${esc(form.c.gejala||"")}</textarea></label>
+          <label class="f">Penanganan<textarea id="cT" rows="2" placeholder="mis. minum obat, istirahat, ke dokter, kompres">${esc(form.c.tangan||"")}</textarea></label>
+          <div class="f">Kondisi dibanding kemarin<div class="seg" id="cK">${Object.entries(KOND).map(([k,[e,n]])=>`<button type="button" data-v="${k}" class="${form.c.kondisi===k?"on":""}">${e} ${n}</button>`).join("")}</div></div>
+          <div class="acts" style="margin-top:8px">${form.c.id&&(s.catatan||[]).some(c=>c.id===form.c.id)?`<button type="button" class="btn r" data-cdel>🗑 Hapus</button>`:""}<span class="sp"></span><button type="button" class="btn l" data-cx>Batal</button><button type="button" class="btn" data-cok>Simpan</button></div></div>`
+        :`<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn" data-cnew="${esc(s.id)}">＋ Catatan ${s.sembuh?"":"hari ini"}</button>${s.sembuh?`<button type="button" class="btn l" data-sbuka="${esc(s.id)}">Belum sembuh</button>`:`<button type="button" class="btn l" data-ssembuh="${esc(s.id)}">✓ Sudah sembuh</button>`}<span style="flex:1"></span><button type="button" class="btn r" data-shapus="${esc(s.id)}">Hapus keluhan</button></div>`}
+        <div class="stl">${C.map(c=>{const ob=obatOn(c.d);return `<div class="sc" data-cedit="${esc(s.id)}|${esc(c.id)}"><div class="sd">${fmtShort(c.d)}<small>hari ke-${hariKe(s.mulai,c.d)}</small></div><div class="sx">
+          ${c.kondisi?`<span class="chip" style="background:#fff;color:${KOND[c.kondisi][2]};border:1.5px solid currentColor">${KOND[c.kondisi][0]} ${KOND[c.kondisi][1]}</span>`:""}${c.suhu?`<span class="chip">🌡️ ${esc(c.suhu)}°C</span>`:""}
+          ${c.gejala?`<p><b>Gejala:</b> ${esc(c.gejala)}</p>`:""}${c.tangan?`<p><b>Penanganan:</b> ${esc(c.tangan)}</p>`:""}
+          ${ob.length?`<p class="ob">💊 Obat tercentang hari itu: ${ob.map(esc).join(", ")}</p>`:""}</div></div>`}).join("")||`<div class="empty">Belum ada catatan.</div>`}</div></div>`:""}</div>`};
+    bg.innerHTML=`<div class="sheet"><h2>🩺 Catatan kesehatan</h2>
+      ${newK?`<div class="integ" style="border-style:solid"><b style="font:800 12.5px Nunito;color:var(--lilacD)">Keluhan baru</b>
+        <div class="f2"><label class="f">Nama keluhan<input id="kJ" placeholder="mis. Flu, Sakit gigi" value="${esc(newK.judul)}"></label><label class="f">Mulai terasa<input type="date" id="kM" value="${esc(newK.mulai)}"></label></div>
+        <div class="acts" style="margin-top:6px"><span class="sp"></span><button type="button" class="btn l" data-kx>Batal</button><button type="button" class="btn" data-kok>Simpan</button></div></div>`
+      :`<div style="display:flex;justify-content:flex-end"><button type="button" class="btn" data-knew>＋ Keluhan baru</button></div>`}
+      <div class="results">${L.filter(s=>!s.sembuh).length?`<div class="sec-h">Sedang dirasakan</div>`+L.filter(s=>!s.sembuh).map(card).join(""):""}
+        ${L.filter(s=>s.sembuh).length?`<div class="sec-h">Riwayat (sudah sembuh)</div>`+L.filter(s=>s.sembuh).map(card).join(""):""}
+        ${!L.length?`<div class="empty">Belum ada catatan. Ketuk ＋ Keluhan baru saat mulai merasa tidak enak badan.</div>`:""}</div>
+      <div class="empty" style="font-size:12px">Ketuk catatan untuk mengubahnya. Obat yang dicentang di checklist hari itu ikut tampil otomatis.</div>
+      <div class="acts"><span class="sp"></span><button type="button" class="btn l" data-sx>Tutup</button></div></div>`};
+  sehatDraw=draw;draw();
+  const rd=()=>{if(!form)return;const g=s=>bg.querySelector(s);if(g("#cD"))form.c.d=g("#cD").value||today();form.c.suhu=g("#cS").value.trim();form.c.gejala=g("#cG").value.trim();form.c.tangan=g("#cT").value.trim()};
+  const save=(s,lab)=>tx(lab,()=>w("dp_sehat/"+s.id,strip(s)));
+  bg.addEventListener("click",async e=>{const t=e.target;if(t===bg||t.closest("[data-sx]")){bg.remove();sehatDraw=null;return}
+    const sc=t.closest("[data-cedit]");if(sc&&!form){const [sid,cid]=sc.dataset.cedit.split("|");const s=sehat.find(x=>x.id===sid);const c=s&&(s.catatan||[]).find(x=>x.id===cid);if(c){form={sid,c:clone(c)};draw()}return}
+    const b=t.closest("button");if(!b)return;
+    if(b.dataset.sopen){open=open===b.dataset.sopen?null:b.dataset.sopen;form=null;draw();return}
+    if(b.dataset.knew!=null){newK={judul:"",mulai:today()};draw();setTimeout(()=>{const i=bg.querySelector("#kJ");if(i)i.focus()},50);return}
+    if(b.dataset.kx!=null){newK=null;draw();return}
+    if(b.dataset.kok!=null){const j=bg.querySelector("#kJ").value.trim(),m=bg.querySelector("#kM").value||today();if(!j){bg.querySelector("#kJ").focus();return}
+      const id="s"+Date.now().toString(36);open=id;newK=null;form={sid:id,c:{id:"c"+Date.now().toString(36),d:today()<m?m:today(),gejala:"",tangan:"",kondisi:"",suhu:""}};
+      await tx("keluhan baru "+j,()=>w("dp_sehat/"+id,{judul:j,mulai:m,sembuh:"",catatan:[],createdAt:new Date().toISOString()}));draw();return}
+    if(b.dataset.cnew){const s=sehat.find(x=>x.id===b.dataset.cnew);if(!s)return;const ex=(s.catatan||[]).find(c=>c.d===today());form={sid:s.id,c:ex?clone(ex):{id:"c"+Date.now().toString(36),d:s.sembuh||today(),gejala:"",tangan:"",kondisi:"",suhu:""}};draw();return}
+    if(b.closest("#cK")){rd();form.c.kondisi=form.c.kondisi===b.dataset.v?"":b.dataset.v;draw();return}
+    if(b.dataset.cx!=null){form=null;draw();return}
+    if(b.dataset.cok!=null){rd();if(!form.c.gejala&&!form.c.tangan&&!form.c.kondisi&&!form.c.suhu){toast("Tulis gejala atau penanganannya dulu");return}
+      const s=clone(sehat.find(x=>x.id===form.sid));const C=(s.catatan||[]).filter(c=>c.id!==form.c.id);C.push(form.c);s.catatan=C;form=null;await save(s,"catatan kesehatan "+s.judul);draw();return}
+    if(b.dataset.cdel!=null){const s=clone(sehat.find(x=>x.id===form.sid));s.catatan=(s.catatan||[]).filter(c=>c.id!==form.c.id);form=null;await save(s,"hapus catatan "+s.judul);draw();return}
+    if(b.dataset.ssembuh){const s=clone(sehat.find(x=>x.id===b.dataset.ssembuh));s.sembuh=today();await save(s,s.judul+" sembuh 🌿");draw();return}
+    if(b.dataset.sbuka){const s=clone(sehat.find(x=>x.id===b.dataset.sbuka));s.sembuh="";await save(s,s.judul+" belum sembuh");draw();return}
+    if(b.dataset.shapus){const s=sehat.find(x=>x.id===b.dataset.shapus);if(s){open=null;await tx("hapus keluhan "+s.judul,()=>w("dp_sehat/"+s.id,null))}draw();return}});
+}
+db.collection("dp_sehat").onSnapshot(s=>{sehat=rows(s);sehatReady=1;sehatSeed();soon();if(sehatDraw)sehatDraw()});
 /* ---------------- dengarkan data ---------------- */
 db.collection("planner").onSnapshot(s=>{items=rows(s).filter(i=>i&&i.title&&(i.kind==="tugas"||i.kind==="agenda"));const first=!ready.p;ready.p=1;
   if(first){renderApps();migrateOld();checkRem()}soon()});
