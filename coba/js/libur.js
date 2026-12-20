@@ -61,6 +61,9 @@ function hariKhusus(y){
     if(h.m===9 && h.d===1) tambah(k,"peringatan",`Awal Ramadan ${h.y} H (perkiraan)`);
     if(h.m===12 && h.d===9) tambah(k,"peringatan",`Hari Arafah ${h.y} H (perkiraan)`);
     if(h.m===1 && h.d===10) tambah(k,"peringatan",`Hari Asyura ${h.y} H (perkiraan)`);
+    if(h.m===8 && h.d===15) tambah(k,"peringatan",`Nisfu Syakban ${h.y} H (perkiraan)`);
+    if(h.m===9 && h.d===17) tambah(k,"peringatan",`Nuzulul Qur'an ${h.y} H (perkiraan)`);
+    if(h.m===12 && h.d===8) tambah(k,"peringatan",`Hari Tarwiyah ${h.y} H (perkiraan)`);
     if(!resmi){
       if(h.m===7 && h.d===27) tambah(k,"libur",`Isra Mikraj ${h.y} H (perkiraan)`);
       if(h.m===10 && (h.d===1||h.d===2)) tambah(k,"libur",`Idulfitri ${h.y} H (perkiraan)`);
@@ -98,4 +101,4 @@ function infoHari(key){
   const nama = [...(h ? h.nama : []), ...man.map(l=>`${JENIS_MANUAL[l.jenis].ikon} ${l.nama}`)];
   return {merah, hijau, sekolah, kuning: sekolah && !merah && !hijau, akhirPekan, jenis, nama, manual:man};
 }
-window.DPL={infoHari,hijri,liburManual:()=>liburManual};})();
+window.DPL={infoHari,hijri,hariKhusus,liburManual:()=>liburManual};})();

@@ -58,7 +58,28 @@ const byTime=(a,b)=>(a.start||"99").localeCompare(b.start||"99")||String(a.title
 const qOf=it=>it.q||(it.prio==="tinggi"?1:2);
 
 /* ---------------- data ---------------- */
-let items=[],targets=[],habits=[],wkAg=[],tdEv=[];
+let items=[],targets=[],habits=[],wkAg=[],tdEv=[],kal=null;
+const KAL_DEF={kuliah:[5,6],ranges:[
+  {id:"r1",nama:"Libur semester ganjil",mulai:"2026-12-21",sampai:"2026-12-31",jenis:"sekolah"},
+  {id:"r2",nama:"Cuti Ibu Devy",mulai:"2026-12-28",sampai:"2026-12-31",jenis:"cuti"}]};
+const RJ={sekolah:{n:"Libur sekolah (guru tetap masuk)",i:"📚"},cuti:{n:"Cuti saya",i:"🏖️"},libur:{n:"Libur penuh",i:"🔴"},penting:{n:"Hari penting / acara",i:"🟢"}};
+/* aturan warna kalender */
+function dayInfo(ds){
+  const d=parseD(ds),dow=d.getDay(),K=kal||KAL_DEF;
+  const h=window.DPL?DPL.hariKhusus(d.getFullYear())[pad(d.getMonth()+1)+"-"+pad(d.getDate())]:null;
+  const R=(K.ranges||[]).filter(r=>r.mulai<=ds&&(r.sampai||r.mulai)>=ds);
+  const nas=!!h&&(h.jenis==="libur"||h.jenis==="cuti"),wk=dow===0||dow===6;
+  const cuti=R.some(r=>r.jenis==="cuti"),lpen=R.some(r=>r.jenis==="libur"),sek=R.some(r=>r.jenis==="sekolah"),pent=R.some(r=>r.jenis==="penting");
+  const peringatan=!!h&&h.jenis==="peringatan";
+  const kul=(K.kuliah||[]).includes(dow)&&!nas;
+  const cls=[];if(nas||lpen)cls.push("nas");else if(wk)cls.push("wk");
+  if(cuti)cls.push("cuti");else if(sek&&!wk&&!nas)cls.push("lsek");
+  if((peringatan||pent)&&!nas)cls.push("hbs");if(kul)cls.push("kul");
+  const lb=[];if(h)lb.push((nas?"🔴 ":"🟢 ")+h.nama.join(", ")+(h.jenis==="cuti"?"":""));
+  R.forEach(r=>lb.push(RJ[r.jenis].i+" "+r.nama+(r.jenis==="sekolah"?" (guru tetap masuk)":"")));
+  if(wk&&!nas)lb.push("Akhir pekan · libur sekolah");if(kul)lb.push("🎓 Hari kuliah S2");
+  return {cls,lb,libur:nas||wk||lpen||cuti};
+}
 let ready={p:0,t:0,h:0};
 const S={tab:"hari",sel:today(),view:null,tMonth:today().slice(0,7)};
 try{Object.assign(S,JSON.parse(localStorage.getItem("dp-ui")||"{}"),{sel:today()})}catch(e){}
@@ -171,10 +192,10 @@ function renderHari(){
   const ds=today();
   const ag=items.filter(i=>i.kind==="agenda"&&occursOn(i,ds)).sort(byTime);
   const tg=items.filter(i=>i.kind==="tugas"&&(i.date===ds||(!i.done&&!!i.date&&i.date<ds))).sort((a,b)=>(a.done-b.done)||a.date.localeCompare(b.date)||byTime(a,b));
-  const sch=schoolOn(ds);const inf=window.DPL?DPL.infoHari(ds):null;
+  const sch=schoolOn(ds);const inf={nama:dayInfo(ds).lb};
   const hb=habits.slice().sort((a,b)=>(a.order||0)-(b.order||0));
   $("#sHari").innerHTML=`<h2>🌤️ Hari Ini <span class="tag">${fmtShort(ds)}</span><span class="sp"></span><button class="mini" data-add="agenda" data-date="${ds}">＋ Agenda</button></h2>
-   ${inf&&inf.nama.length?`<div class="dayinfo">${inf.nama.map(esc).join(" · ")}</div>`:""}
+   ${inf&&inf.nama.length?`<div class="dayinfo">${inf.nama.map(esc).join("<br>")}</div>`:""}
    <div class="sec-h">Agenda</div>${ag.length?ag.map(i=>itRow(i)).join(""):`<div class="empty">Tidak ada agenda hari ini.</div>`}
    ${sch.length?`<div class="sec-h">Kalender sekolah</div>`+sch.map(schRow).join(""):""}
    <div class="sec-h">Tugas (hari ini & terlambat)</div>${tg.length?tg.map(i=>itRow(i,{noTime:false})).join(""):`<div class="empty">Tidak ada tugas untuk hari ini. 🌈</div>`}
@@ -189,19 +210,20 @@ function renderKal(){
   const {y,m}=S.view;const first=new Date(y,m,1);const st=addDays(first,-((first.getDay()+6)%7));const td=today();
   let h=["Sen","Sel","Rab","Kam","Jum","Sab","Min"].map((x,i)=>`<div class="h ${i>4?"red":""}">${x}</div>`).join("");
   for(let i=0;i<42;i++){const d=addDays(st,i);const ds=ymd(d);if(i>=35&&d.getMonth()!==m)break;
-    const inf=window.DPL?DPL.infoHari(ds):{merah:d.getDay()===0||d.getDay()===6};
+    const inf=dayInfo(ds);
     const its=items.filter(it=>occursOn(it,ds));const cats=[...new Set(its.map(it=>catOf(it).hex))].slice(0,4);
     const sc=schoolOn(ds).length;
-    h+=`<div class="d ${d.getMonth()!==m?"out":""} ${inf.merah?"red":inf.hijau?"grn":""} ${inf.kuning?"sek":""} ${ds===td?"today":""} ${ds===S.sel?"sel":""}" data-day="${ds}" title="${esc((inf.nama||[]).join(", "))}">${d.getDate()}
+    h+=`<div class="d ${d.getMonth()!==m?"out":""} ${inf.cls.join(" ")} ${ds===td?"today":""} ${ds===S.sel?"sel":""}" data-day="${ds}" title="${esc(inf.lb.join(" · "))}">${d.getDate()}
       <span class="dots">${cats.map(c=>`<i style="background:${c}"></i>`).join("")}${sc?`<i style="background:#5aa4e0"></i>`:""}</span></div>`}
   const ds=S.sel;const its=items.filter(it=>occursOn(it,ds)).sort((a,b)=>(a.kind==="tugas")-(b.kind==="tugas")||byTime(a,b));
-  const inf=window.DPL?DPL.infoHari(ds):null;const sch=schoolOn(ds);
-  $("#sKal").innerHTML=`<h2>📅 Kalender</h2>
+  const inf={nama:dayInfo(ds).lb};const sch=schoolOn(ds);
+  $("#sKal").innerHTML=`<h2>📅 Kalender<span class="sp"></span><button class="mini" data-kalset>⚙️ Atur libur & cuti</button></h2>
    <div class="calnav"><button data-cnav="-1">‹</button><b>${BULAN[m]} ${y}</b><button data-cnav="0">Hari ini</button><button data-cnav="1">›</button></div>
    <div class="cal">${h}</div>
+   <div class="legend lg2"><span><i class="sw nas"></i>Libur nasional & cuti bersama</span><span><i class="sw wk"></i>Sabtu–Minggu</span><span><i class="sw lsek"></i>Libur sekolah (tetap masuk)</span><span><i class="sw cuti"></i>Cuti saya</span><span><i class="sw hbs"></i>Hari besar / peringatan</span><span><i class="sw kul"></i>Hari kuliah</span></div>
    <div class="legend">${Object.values(CATS).map(c=>`<span><i class="dot" style="background:${c.hex};margin:0"></i>${c.n}</span>`).join("")}<span><i class="dot" style="background:#5aa4e0;margin:0"></i>Sekolah</span></div>
    <div class="sec-h" style="display:flex;align-items:center;gap:6px">${fmtLong(ds)}<span style="flex:1"></span><button class="mini" style="border:2px solid var(--line);background:#fff;border-radius:99px;padding:2px 9px;font:800 12px Nunito" data-add="agenda" data-date="${ds}">＋ Tambah</button></div>
-   ${inf&&inf.nama.length?`<div class="dayinfo">${inf.nama.map(esc).join(" · ")}</div>`:""}
+   ${inf&&inf.nama.length?`<div class="dayinfo">${inf.nama.map(esc).join("<br>")}</div>`:""}
    ${its.map(i=>itRow(i)).join("")}${sch.map(schRow).join("")}${!its.length&&!sch.length?`<div class="empty">Belum ada apa-apa. Ketuk ＋ Tambah.</div>`:""}`;
 }
 
@@ -339,6 +361,31 @@ function openForm(it,def={}){
   });
 }
 
+/* ---------------- ATUR LIBUR & CUTI ---------------- */
+function openKal(){
+  const bg=document.createElement("div");bg.className="bg";document.body.appendChild(bg);
+  const draw=()=>{const K=kal||KAL_DEF;const L=(K.ranges||[]).slice().sort((a,b)=>a.mulai.localeCompare(b.mulai));
+    bg.innerHTML=`<div class="sheet"><h2>⚙️ Atur libur & cuti</h2>
+    <div class="f">Hari kuliah<div class="seg" id="kK">${[1,2,3,4,5,6,0].map(d=>`<button type="button" data-v="${d}" class="${(K.kuliah||[]).includes(d)?"on":""}">${HR[d]}</button>`).join("")}</div></div>
+    <div class="sec-h">Libur sekolah, cuti & acara</div>
+    ${L.map(r=>`<div class="it" style="cursor:default"><span class="tm">${RJ[r.jenis].i}</span><div class="bd"><div class="tt">${esc(r.nama)}</div><div class="mt">${fmtShort(r.mulai)}${r.sampai&&r.sampai!==r.mulai?" – "+fmtShort(r.sampai)+" "+r.sampai.slice(0,4):" "+r.mulai.slice(0,4)} · ${RJ[r.jenis].n}</div></div><button class="x" data-rdel="${esc(r.id)}">✕</button></div>`).join("")||`<div class="empty">Belum ada.</div>`}
+    <div class="integ" style="border-style:solid"><b style="font:800 12.5px Nunito;color:var(--lilacD)">＋ Tambah</b>
+      <label class="f">Nama<input id="rN" placeholder="mis. Libur semester genap"></label>
+      <div class="f2"><label class="f">Mulai<input type="date" id="rA"></label><label class="f">Sampai<input type="date" id="rB"></label></div>
+      <label class="f">Jenis<select id="rJ">${Object.entries(RJ).map(([k,v])=>`<option value="${k}">${v.i} ${v.n}</option>`).join("")}</select></label>
+      <button type="button" class="btn" id="rOk">Simpan</button></div>
+    <div class="empty" style="font-size:12px">Libur nasional, cuti bersama (SKB 3 Menteri), dan hari besar keagamaan sudah otomatis.</div>
+    <div class="acts"><span class="sp"></span><button type="button" class="btn l" id="kX">Tutup</button></div></div>`};
+  draw();
+  const save=async(nk,label)=>{await tx(label,()=>w("dp_kal/aturan",nk));kal=nk;draw();renderAll()};
+  bg.addEventListener("click",async e=>{if(e.target===bg||e.target.id==="kX"){bg.remove();return}
+    const K=clone(kal||KAL_DEF);
+    const kb=e.target.closest("#kK button");if(kb){const d=+kb.dataset.v;K.kuliah=(K.kuliah||[]).includes(d)?K.kuliah.filter(x=>x!==d):[...(K.kuliah||[]),d];await save(K,"ubah hari kuliah");return}
+    const rd=e.target.closest("[data-rdel]");if(rd){const r=K.ranges.find(x=>x.id===rd.dataset.rdel);K.ranges=K.ranges.filter(x=>x.id!==rd.dataset.rdel);await save(K,"hapus "+(r?r.nama:""));return}
+    if(e.target.id==="rOk"){const n=bg.querySelector("#rN").value.trim();let a=bg.querySelector("#rA").value,b=bg.querySelector("#rB").value||a;if(!n||!a)return;if(b<a)[a,b]=[b,a];
+      K.ranges=[...(K.ranges||[]),{id:uid(),nama:n,mulai:a,sampai:b,jenis:bg.querySelector("#rJ").value}];await save(K,"tambah "+n)}});
+}
+
 /* ---------------- CARI ---------------- */
 let sBg=null;
 function search(){
@@ -371,6 +418,7 @@ $("#quick").onsubmit=e=>{e.preventDefault();const t=$("#qi").value.trim();$("#qi
 document.addEventListener("click",async e=>{
   const t=e.target;
   if(t.closest("[data-sclose]")){$("#q").value="";search();return}
+  if(t.closest("[data-kalset]")){openKal();return}
   if(t.matches("[data-done]")){e.stopPropagation();await toggleDone(t.dataset.done,t.checked);return}
   const ad=t.closest("[data-add]");if(ad){openForm(null,{kind:ad.dataset.add,date:ad.dataset.date||(ad.dataset.add==="tugas"?today():S.sel),q:+ad.dataset.q||2});return}
   const day=t.closest("[data-day]");if(day){S.sel=day.dataset.day;const d=parseD(S.sel);S.view={y:d.getFullYear(),m:d.getMonth()};renderKal();return}
@@ -438,6 +486,7 @@ db.collection("planner").onSnapshot(s=>{items=rows(s).filter(i=>i&&i.title&&(i.k
   if(first){renderApps();migrateOld();checkRem()}soon()});
 db.collection("dp_target").onSnapshot(s=>{targets=rows(s);ready.t=1;soon()});
 db.collection("dp_habit").onSnapshot(s=>{habits=rows(s);ready.h=1;soon()});
+db.doc("dp_kal/aturan").onSnapshot(async s=>{if(s.exists){kal=s.data();soon()}else if(!kal){kal=clone(KAL_DEF);await db.doc("dp_kal/aturan").set(kal);}});
 db.collection("wk_agenda").onSnapshot(s=>{wkAg=rows(s);soon()});
 db.doc("td_app/kalender").onSnapshot(s=>{tdEv=s.exists?((s.data()||{}).items||[]):[];soon()});
 setInterval(()=>{if(S._d!==today()){S._d=today();soon()}},60000);S._d=today();
