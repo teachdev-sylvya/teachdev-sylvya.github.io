@@ -73,9 +73,9 @@ function dayInfo(ds){
   const cuti=R.some(r=>r.jenis==="cuti"),lpen=R.some(r=>r.jenis==="libur"),sek=R.some(r=>r.jenis==="sekolah"),pent=R.some(r=>r.jenis==="penting");
   const peringatan=!!h&&h.jenis==="peringatan";
   const kul=(K.kuliah||[]).includes(dow)&&!nas;
-  const cls=[];if(nas||lpen)cls.push("nas");else if(wk)cls.push("wk");
-  if(cuti)cls.push("cuti");else if(sek&&!wk&&!nas)cls.push("lsek");
-  if((peringatan||pent)&&!nas)cls.push("hbs");if(kul)cls.push("kul");
+  const cls=[];const hb=(peringatan||pent)&&!nas;
+  if(nas||lpen||wk)cls.push("bg-red");else if(cuti)cls.push("bg-cuti");else if(hb)cls.push("bg-hb");else if(sek)cls.push("bg-sek");
+  if(sek||cuti)cls.push("ul-sek");if(hb&&(nas||wk))cls.push("hbs");if(kul)cls.push("kul");
   const lb=[];if(h)lb.push((nas?"🔴 ":"🟢 ")+h.nama.join(", ")+(h.jenis==="cuti"?"":""));
   R.forEach(r=>lb.push(RJ[r.jenis].i+" "+r.nama+(r.jenis==="sekolah"?" (guru tetap masuk)":"")));
   if(wk&&!nas)lb.push("Akhir pekan · libur sekolah");if(kul)lb.push("🎓 Hari kuliah S2");
@@ -216,14 +216,14 @@ function renderKal(){
     const inf=dayInfo(ds);
     const its=items.filter(it=>occursOn(it,ds));const cats=[...new Set(its.map(it=>catOf(it).hex))].slice(0,4);
     const sc=schoolOn(ds).length;
-    h+=`<div class="d ${d.getMonth()!==m?"out":""} ${inf.cls.join(" ")} ${ds===td?"today":""} ${ds===S.sel?"sel":""}" data-day="${ds}" title="${esc(inf.lb.join(" · "))}">${d.getDate()}
+    h+=`<div class="d ${d.getMonth()!==m?"out":""} ${inf.cls.join(" ")} ${ds===td?"today":""} ${ds===S.sel?"sel":""}" data-day="${ds}" title="${esc(inf.lb.join(" · "))}"><span class="num">${d.getDate()}</span>
       <span class="dots">${cats.map(c=>`<i style="background:${c}"></i>`).join("")}${sc?`<i style="background:#5aa4e0"></i>`:""}</span></div>`}
   const ds=S.sel;const its=items.filter(it=>occursOn(it,ds)).sort((a,b)=>(a.kind==="tugas")-(b.kind==="tugas")||byTime(a,b));
   const inf={nama:dayInfo(ds).lb};const sch=schoolOn(ds);
   $("#sKal").innerHTML=`<h2>📅 Kalender<span class="sp"></span><button class="mini" data-kalset>⚙️ Atur libur & cuti</button></h2>
    <div class="calnav"><button data-cnav="-1">‹</button><b>${BULAN[m]} ${y}</b><button data-cnav="0">Hari ini</button><button data-cnav="1">›</button></div>
    <div class="cal">${h}</div>
-   <div class="legend lg2"><span><i class="sw nas"></i>Libur nasional & cuti bersama</span><span><i class="sw wk"></i>Sabtu–Minggu</span><span><i class="sw lsek"></i>Libur sekolah (tetap masuk)</span><span><i class="sw cuti"></i>Cuti saya</span><span><i class="sw hbs"></i>Hari besar / peringatan</span><span><i class="sw kul"></i>Hari kuliah</span></div>
+   <div class="legend lg2"><span><i class="sw bg-red"></i>Libur / cuti bersama / Sabtu–Minggu</span><span><i class="sw bg-sek"></i>Libur sekolah (tetap masuk)</span><span><i class="sw bg-cuti"></i>Cuti saya</span><span><i class="sw bg-hb"></i>Hari besar / peringatan</span><span><i class="sw kul"></i>Hari kuliah</span></div>
    <div class="legend">${Object.values(CATS).map(c=>`<span><i class="dot" style="background:${c.hex};margin:0"></i>${c.n}</span>`).join("")}<span><i class="dot" style="background:#5aa4e0;margin:0"></i>Sekolah</span></div>
    <div class="sec-h" style="display:flex;align-items:center;gap:6px">${fmtLong(ds)}<span style="flex:1"></span><button class="mini" style="border:2px solid var(--line);background:#fff;border-radius:99px;padding:2px 9px;font:800 12px Nunito" data-add="agenda" data-date="${ds}">＋ Tambah</button></div>
    ${inf&&inf.nama.length?`<div class="dayinfo">${inf.nama.map(esc).join("<br>")}</div>`:""}
