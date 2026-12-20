@@ -204,12 +204,12 @@ function renderHari(){
   const tg=items.filter(i=>i.kind==="tugas"&&!i.done&&!!i.date&&(i.date<=ds||(!!i.mulai&&i.mulai<=ds))).sort((a,b)=>(a.done-b.done)||a.date.localeCompare(b.date)||byTime(a,b));
   const sch=schoolOn(ds);const inf={nama:dayInfo(ds).lb};
   const hb=habits.slice().sort((a,b)=>(a.order||0)-(b.order||0));
-  $("#sHari").innerHTML=`<h2>🌤️ Hari Ini <span class="tag">${fmtShort(ds)}</span><span class="sp"></span><button class="mini" data-add="agenda" data-date="${ds}">＋ Agenda</button></h2>
+  $("#sHari").innerHTML=`<h2>🌤️ Hari Ini <span class="tag">${fmtShort(ds)}</span><span class="sp"></span><button class="mini" data-obat title="Daftar obat">💊</button><button class="mini" data-add="agenda" data-date="${ds}">＋ Agenda</button></h2>
    <div class="scr">${inf&&inf.nama.length?`<div class="dayinfo">${inf.nama.map(esc).join("<br>")}</div>`:""}
    <div class="sec-h">Agenda</div>${ag.length?ag.map(i=>itRow(i)).join(""):`<div class="empty">Tidak ada agenda hari ini.</div>`}
    ${sch.length?`<div class="sec-h">Kalender sekolah</div>`+sch.map(schRow).join(""):""}
    <div class="sec-h">Tugas (hari ini & terlambat)</div>${tg.length?tg.map(i=>itRow(i,{noTime:false})).join(""):`<div class="empty">Tidak ada tugas untuk hari ini. 🌈</div>`}
-   ${hb.length?`<div class="sec-h">Kebiasaan hari ini</div><div class="hchips">${hb.map(h=>`<button class="hchip ${h.log&&h.log[ds]?"on":""}" data-htog="${esc(h.id)}" data-d="${ds}">${h.log&&h.log[ds]?"✓ ":""}${esc(h.emoji||"⭐")} ${esc(h.name)}</button>`).join("")}</div>`:""}</div>
+   ${hb.length?`<div class="sec-h">Kebiasaan hari ini</div><div class="hchips">${hb.map(h=>`<button class="hchip ${h.log&&h.log[ds]?"on":""}" data-htog="${esc(h.id)}" data-d="${ds}">${h.log&&h.log[ds]?"✓ ":""}${esc(h.emoji||"⭐")} ${esc(h.name)}</button>`).join("")}</div>`:""}${obatHari(ds)}</div>
    <div class="pomo" id="pomo"></div>`;
   renderPomo();
 }
@@ -475,6 +475,9 @@ document.addEventListener("click",async e=>{
   if(t.closest("[data-sclose]")){$("#q").value="";search();return}
   if(t.closest("[data-kalset]")){openKal();return}
   if(t.closest("[data-arsip]")){openArsip();return}
+  if(t.closest("[data-obat]")){openObat();return}
+  {const ot=t.closest("[data-otog]");if(ot){await obatTog(ot.dataset.otog,ot.dataset.slot,ot.dataset.d);return}
+   const op=t.closest("[data-operlu]");if(op){await obatPerlu(op.dataset.operlu,op.dataset.d);return}}
   {const rk=t.closest("[data-rekap]");if(rk){openRekap(rk.dataset.rekap);return}}
   if(t.matches("[data-done]")){e.stopPropagation();await toggleDone(t.dataset.done,t.checked);return}
   const ad=t.closest("[data-add]");if(ad){openForm(null,{kind:ad.dataset.add,date:ad.dataset.date||(ad.dataset.add==="tugas"?today():S.sel),q:+ad.dataset.q||2});return}
@@ -537,6 +540,101 @@ async function migrateOld(){
   localStorage.setItem("dp-migr-todo-v1",String(n));
   if(n)setTimeout(()=>toast(`${n} to-do dari dashboard lama sudah disalin ke sini (dashboard lama tetap utuh).`),1500);
 }
+
+/* ---------------- OBAT (daftar & checklist minum) ----------------
+   dp_obat/<id>      : {nama,dosis,slot:[pagi|siang|malam],makan:sebelum|sesudah|"",jenis:harian|mingguan|perlu,hari,maks,catatan,aktif,order}
+   dp_obatlog/<tgl>  : {"<id>|<slot>":1, "<id>|perlu":jumlah}
+   dp_obatset/aturan : {jam:{pagi,siang,malam},ingat:bool,seeded:1}                                  */
+let obat=[],obatLog={},obatSet=null,obatReady={o:0,s:0};
+const SLOT=[["pagi","Pagi","🌅"],["siang","Siang","☀️"],["malam","Malam","🌙"]];
+const OBAT_AWAL=[
+  ["S-omovell","40 mg",["pagi","malam"],"sebelum","perlu",null,2,"2x sehari sebelum makan, kalau sakit saja"],
+  ["Xigduo XR","10 mg/1000 mg",["siang"],"sesudah","harian",null,0,"1x1 setelah makan, biasanya siang"],
+  ["Enzyplex FR","",["pagi","malam"],"sesudah","harian",null,0,"2x1 setelah makan"],
+  ["Interlac chew tablet","",["pagi","malam"],"sesudah","harian",null,0,"2x1 setelah makan"],
+  ["Tensivask","10 mg",["pagi"],"","harian",null,0,"1x1"],
+  ["Q-ten Com","",["pagi"],"","harian",null,0,"1x1"],
+  ["FG Troches","",["pagi","siang","malam"],"","harian",null,0,"3x1"],
+  ["Rhinos","",["pagi","malam"],"","harian",null,0,"2x1"],
+  ["Memucil","600 mg",["pagi","malam"],"","harian",null,0,"2x1"],
+  ["Ozempic","",["pagi"],"","mingguan",6,0,"1 minggu 1x, hari Sabtu"]];
+const obatSetDef=()=>({jam:{pagi:"07:00",siang:"12:30",malam:"19:00"},ingat:false});
+async function obatSeed(){if(!obatReady.o||!obatReady.s||obatSet&&obatSet.seeded)return;
+  const now=Date.now();
+  if(!obat.length)for(const [i,[nama,dosis,slot,makan,jenis,hari,maks,catatan]] of OBAT_AWAL.entries())await db.doc("dp_obat/o"+(now+i).toString(36)).set({nama,dosis,slot,makan,jenis,hari,maks,catatan,aktif:true,order:i});
+  await db.doc("dp_obatset/aturan").set({...obatSetDef(),...(obatSet||{}),seeded:1})}
+const oAktif=()=>obat.filter(o=>o.aktif!==false).sort((a,b)=>(a.order||0)-(b.order||0));
+const dueOn=(o,ds)=>o.jenis==="perlu"?false:o.jenis==="mingguan"?parseD(ds).getDay()===+o.hari:true;
+const oName=o=>o.nama+(o.dosis?" "+o.dosis:"");
+function obatHari(ds){if(!obatReady.o)return "";const L=oAktif();if(!L.length)return "";
+  const lg=obatLog[ds]||{},jam=(obatSet||obatSetDef()).jam;
+  const rowsS=SLOT.map(([k,n,ic])=>{const M=L.filter(o=>dueOn(o,ds)&&(o.slot||[]).includes(k));if(!M.length)return "";
+    const done=M.filter(o=>lg[o.id+"|"+k]).length;
+    return `<div class="orow"><span class="ol">${ic} ${n}<small>${esc(jam[k]||"")} · ${done}/${M.length}</small></span><span class="hchips">${M.map(o=>`<button class="hchip ${lg[o.id+"|"+k]?"on":""}" data-otog="${esc(o.id)}" data-slot="${k}" data-d="${ds}" title="${esc(o.catatan||"")}">${lg[o.id+"|"+k]?"✓ ":""}${esc(o.nama)}${o.makan?`<i>${o.makan==="sebelum"?"sblm":"ssdh"} makan</i>`:""}</button>`).join("")}</span></div>`}).join("");
+  const P=L.filter(o=>o.jenis==="perlu");
+  const tot=L.reduce((s,o)=>s+SLOT.filter(([k])=>dueOn(o,ds)&&(o.slot||[]).includes(k)).length,0),dn=Object.keys(lg).filter(k=>!k.endsWith("|perlu")&&lg[k]).length;
+  return `<div class="sec-h" style="display:flex;align-items:center;gap:6px">💊 Obat hari ini <span style="flex:1"></span><span class="tag" style="font:800 11px Nunito;background:var(--mintL);color:var(--mintD);padding:2px 8px;border-radius:99px">${Math.min(dn,tot)}/${tot}</span></div>
+    <div class="obat">${rowsS}${P.length?`<div class="orow"><span class="ol">🩹 Bila perlu</span><span class="hchips">${P.map(o=>{const n=+lg[o.id+"|perlu"]||0;return `<button class="hchip ${n?"on":""}" data-operlu="${esc(o.id)}" data-d="${ds}" title="Ketuk untuk menambah, maksimal ${o.maks||1}x sehari">${esc(o.nama)} ${n}/${o.maks||1}</button>`}).join("")}</span></div>`:""}</div>`}
+async function obatTog(id,slot,ds){const cur={...(obatLog[ds]||{})},k=id+"|"+slot,o=obat.find(x=>x.id===id);if(!o)return;
+  if(cur[k])delete cur[k];else cur[k]=1;await tx((cur[k]?"✓ minum ":"batal ")+o.nama,()=>w("dp_obatlog/"+ds,cur))}
+async function obatPerlu(id,ds){const cur={...(obatLog[ds]||{})},k=id+"|perlu",o=obat.find(x=>x.id===id);if(!o)return;
+  const n=((+cur[k]||0)+1)%((o.maks||1)+1);if(n)cur[k]=n;else delete cur[k];await tx(o.nama+" "+n+"/"+(o.maks||1),()=>w("dp_obatlog/"+ds,cur))}
+let obatDraw=null;
+function openObat(){const bg=document.createElement("div");bg.className="bg";document.body.appendChild(bg);let edit=null;
+  const draw=()=>{const L=obat.slice().sort((a,b)=>(a.order||0)-(b.order||0)),st=obatSet||obatSetDef();
+    const days=[...Array(7)].map((_,i)=>ymd(addDays(new Date(),-i)));
+    const pct=ds=>{const lg=obatLog[ds]||{};const tot=oAktif().reduce((s,o)=>s+SLOT.filter(([k])=>dueOn(o,ds)&&(o.slot||[]).includes(k)).length,0);const dn=Object.keys(lg).filter(k=>!k.endsWith("|perlu")).length;return tot?Math.min(100,Math.round(dn/tot*100)):null};
+    const f=edit;
+    bg.innerHTML=`<div class="sheet"><h2>💊 Daftar obat</h2>
+      ${f?`<div class="integ" style="border-style:solid"><b style="font:800 12.5px Nunito;color:var(--lilacD)">${f.id?"Ubah obat":"Tambah obat"}</b>
+        <div class="f2"><label class="f">Nama obat<input id="oN" value="${esc(f.nama||"")}"></label><label class="f">Dosis<input id="oD" value="${esc(f.dosis||"")}" placeholder="mis. 10 mg"></label></div>
+        <div class="f">Jenis<div class="seg" id="oJ">${[["harian","Setiap hari"],["mingguan","Seminggu sekali"],["perlu","Bila perlu"]].map(([k,n])=>`<button type="button" data-v="${k}" class="${f.jenis===k?"on":""}">${n}</button>`).join("")}</div></div>
+        ${f.jenis==="mingguan"?`<div class="f">Hari<div class="seg" id="oH">${[1,2,3,4,5,6,0].map(d=>`<button type="button" data-v="${d}" class="${+f.hari===d?"on":""}">${HR[d]}</button>`).join("")}</div></div>`:""}
+        ${f.jenis==="perlu"?`<label class="f">Maksimal per hari<input id="oM" type="number" min="1" max="6" value="${esc(f.maks||1)}"></label>`:`<div class="f">Waktu minum<div class="seg" id="oS">${SLOT.map(([k,n,ic])=>`<button type="button" data-v="${k}" class="${(f.slot||[]).includes(k)?"on":""}">${ic} ${n}</button>`).join("")}</div></div>`}
+        <div class="f">Aturan makan<div class="seg" id="oK">${[["","–"],["sebelum","Sebelum makan"],["sesudah","Sesudah makan"]].map(([k,n])=>`<button type="button" data-v="${k}" class="${(f.makan||"")===k?"on":""}">${n}</button>`).join("")}</div></div>
+        <label class="f">Catatan<input id="oC" value="${esc(f.catatan||"")}"></label>
+        <label style="display:flex;gap:6px;align-items:center;font:800 13px Nunito"><input type="checkbox" id="oA" ${f.aktif!==false?"checked":""}> Masih diminum</label>
+        <div class="acts" style="margin-top:8px"><span class="sp"></span><button type="button" class="btn l" data-oc>Batal</button><button type="button" class="btn" data-ook>Simpan</button></div></div>`
+      :`<div style="display:flex;justify-content:flex-end"><button type="button" class="btn" data-onew>＋ Tambah obat</button></div>`}
+      <div class="results">${L.map(o=>`<div class="it" style="cursor:default;${o.aktif===false?"opacity:.5":""}"><span class="tm">💊</span><div class="bd"><div class="tt">${esc(oName(o))}</div>
+        <div class="mt"><span class="chip">${o.jenis==="perlu"?"bila perlu, maks "+(o.maks||1)+"x":o.jenis==="mingguan"?"tiap "+HARI[+o.hari]:(o.slot||[]).map(s=>SLOT.find(x=>x[0]===s)[1]).join(", ")}</span>${o.makan?`<span class="chip" style="background:#fff5dc;color:#a46a00">${o.makan} makan</span>`:""}${o.aktif===false?`<span class="chip">tidak diminum</span>`:""} ${esc(o.catatan||"")}</div></div>
+        <button class="x" data-oedit="${esc(o.id)}" title="Ubah">✎</button><button class="x" data-odel="${esc(o.id)}" title="Hapus">✕</button></div>`).join("")||`<div class="empty">Belum ada obat.</div>`}
+      <div class="sec-h">Jam minum & pengingat</div>
+      <div class="f2" style="grid-template-columns:repeat(3,1fr)">${SLOT.map(([k,n,ic])=>`<label class="f">${ic} ${n}<input type="time" data-ojam="${k}" value="${esc(st.jam[k]||"")}"></label>`).join("")}</div>
+      <label style="display:flex;gap:6px;align-items:center;font:800 13px Nunito"><input type="checkbox" id="oI" ${st.ingat?"checked":""}> Ingatkan di jam minum (selama Devy's Planner terbuka, aktifkan juga 🔔)</label>
+      <div class="sec-h">Riwayat 7 hari</div>
+      <div class="ohist">${days.map(ds=>{const p=pct(ds);return `<div><span>${HR[parseD(ds).getDay()]}<br>${parseD(ds).getDate()}</span><i style="--p:${p==null?0:p}"></i><b>${p==null?"–":p+"%"}</b></div>`}).join("")}</div></div>
+      <div class="empty" style="font-size:12px">Daftar ini catatan pribadi untuk membantu mengingat. Ikuti tetap anjuran dokter untuk dosis dan jadwalnya.</div>
+      <div class="acts"><span class="sp"></span><button type="button" class="btn l" data-ox>Tutup</button></div></div>`};
+  obatDraw=draw;draw();
+  const rd=()=>{if(!edit)return;const g=s=>bg.querySelector(s);if(g("#oN"))edit.nama=g("#oN").value;if(g("#oD"))edit.dosis=g("#oD").value;if(g("#oC"))edit.catatan=g("#oC").value;if(g("#oM"))edit.maks=Math.max(1,+g("#oM").value||1);if(g("#oA"))edit.aktif=g("#oA").checked};
+  bg.addEventListener("change",async e=>{const t=e.target;
+    if(t.dataset.ojam){const st={...obatSetDef(),...(obatSet||{})};st.jam={...st.jam,[t.dataset.ojam]:t.value};await tx("ubah jam minum obat",()=>w("dp_obatset/aturan",st))}
+    if(t.id==="oI"){const st={...obatSetDef(),...(obatSet||{}),ingat:t.checked};await tx(t.checked?"pengingat obat aktif":"pengingat obat mati",()=>w("dp_obatset/aturan",st))}});
+  bg.addEventListener("click",async e=>{const t=e.target;if(t===bg||t.closest("[data-ox]")){bg.remove();obatDraw=null;return}
+    const b=t.closest("button");if(!b)return;
+    if(b.dataset.onew!=null){edit={nama:"",dosis:"",slot:["pagi"],makan:"",jenis:"harian",hari:6,maks:1,catatan:"",aktif:true};draw();return}
+    if(b.dataset.oedit){edit=clone(obat.find(o=>o.id===b.dataset.oedit));draw();return}
+    if(b.dataset.oc!=null){edit=null;draw();return}
+    if(b.closest("#oJ")){rd();edit.jenis=b.dataset.v;draw();return}
+    if(b.closest("#oH")){rd();edit.hari=+b.dataset.v;draw();return}
+    if(b.closest("#oS")){rd();const k=b.dataset.v;edit.slot=(edit.slot||[]).includes(k)?edit.slot.filter(x=>x!==k):[...(edit.slot||[]),k];draw();return}
+    if(b.closest("#oK")){rd();edit.makan=b.dataset.v;draw();return}
+    if(b.dataset.ook!=null){rd();edit.nama=(edit.nama||"").trim();if(!edit.nama){bg.querySelector("#oN").focus();return}
+      if(edit.jenis!=="perlu"&&!(edit.slot||[]).length){toast("Pilih waktu minumnya dulu");return}
+      const id=edit.id||"o"+Date.now().toString(36);const data=strip({...edit,id});if(data.order==null)data.order=Date.now();
+      await tx((edit.id?"ubah obat ":"tambah obat ")+edit.nama,()=>w("dp_obat/"+id,data));edit=null;draw();return}
+    if(b.dataset.odel){const o=obat.find(x=>x.id===b.dataset.odel);if(o)await tx("hapus obat "+o.nama,()=>w("dp_obat/"+o.id,null));return}});
+}
+function checkObat(){const st=obatSet;if(!st||!st.ingat||!obatReady.o)return;const now=new Date(),ds=ymd(now),lg=obatLog[ds]||{};
+  for(const [k,n] of SLOT){const j=st.jam&&st.jam[k];if(!j)continue;const [h,m]=j.split(":").map(Number);const at=parseD(ds);at.setHours(h,m,0,0);
+    const key="obat|"+k+"|"+ds;if(shown.has(key)||now<at||now-at>2*3600000)continue;
+    const M=oAktif().filter(o=>dueOn(o,ds)&&(o.slot||[]).includes(k)&&!lg[o.id+"|"+k]);if(!M.length)continue;
+    shown.add(key);sessionStorage.setItem("dp-shown",JSON.stringify([...shown]));notify("💊 Waktunya obat "+n.toLowerCase(),M.map(o=>o.nama+(o.makan?" ("+o.makan+" makan)":"")).join(", "))}}
+setInterval(checkObat,30000);
+db.collection("dp_obat").onSnapshot(s=>{obat=rows(s);obatReady.o=1;obatSeed();soon();if(obatDraw)obatDraw()});
+db.collection("dp_obatlog").onSnapshot(s=>{obatLog={};s.docs.forEach(d=>obatLog[d.id]=d.data());soon();if(obatDraw)obatDraw()});
+db.doc("dp_obatset/aturan").onSnapshot(s=>{obatSet=s.exists?s.data():null;obatReady.s=1;obatSeed();if(obatDraw)obatDraw();soon()});
 
 /* ---------------- dengarkan data ---------------- */
 db.collection("planner").onSnapshot(s=>{items=rows(s).filter(i=>i&&i.title&&(i.kind==="tugas"||i.kind==="agenda"));const first=!ready.p;ready.p=1;

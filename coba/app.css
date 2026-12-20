@@ -182,6 +182,14 @@ button.ring:hover,button.ring:focus-visible{transform:scale(1.05)}
 .hd button.td{border-color:var(--pinkD)}
 .hchips{display:flex;flex-wrap:wrap;gap:6px}
 .hchip{border:2px solid var(--line);background:#fff;border-radius:99px;padding:5px 11px;font:800 12.5px Nunito}
+.obat{display:flex;flex-direction:column;gap:6px}
+.orow{display:flex;gap:8px;align-items:flex-start}
+.orow .ol{flex:0 0 74px;font:800 12.5px Nunito;color:var(--ink);padding-top:5px}.orow .ol small{display:block;font-size:10.5px;color:var(--muted)}
+.orow .hchips{flex:1;min-width:0}
+.hchip i{font-style:normal;font-size:10px;color:var(--muted);margin-left:4px}.hchip.on i{color:var(--mintD)}
+.ohist{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font:800 11px Nunito;color:var(--muted)}
+.ohist i{display:block;height:46px;border-radius:10px;margin:4px 0;background:linear-gradient(to top,var(--mintD) calc(var(--p)*1%),#f2ecfa 0)}
+.ohist b{color:var(--ink)}
 .hchip.on{background:var(--mintL);border-color:var(--mintD);color:var(--mintD)}
 
 /* ---------- pomodoro ---------- */
