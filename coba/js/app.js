@@ -261,9 +261,9 @@ function renderRekap(){
    <div class="rk"><div class="ring" style="--p:${pct}">${pct}%</div><div class="bars">
    ${per.length?per.map(x=>`<div class="bar"><div class="lb"><span style="color:${x.c.hex}">${x.c.n}</span><span>${x.d}/${x.t}</span></div><div class="tr"><i style="width:${Math.round(x.d/x.t*100)}%;background:${x.c.hex}"></i></div></div>`).join(""):`<div class="empty">Belum ada tugas bertenggat minggu ini.</div>`}</div></div>
    <div class="stats"><div class="stat"><b>${dn}/${T.length}</b><span>tugas selesai</span></div><div class="stat"><b>${agN}</b><span>agenda</span></div><div class="stat"><b>${hTot?Math.round(hOn/hTot*100)+"%":"–"}</b><span>kebiasaan</span></div></div>
-   ${openW.length?`<div class="sec-h">Belum selesai minggu ini (${openW.length})</div>`+openW.map(i=>itRow(i,{date:true,noTime:true})).join(""):`<div class="empty" style="margin-top:8px">Semua tugas minggu ini sudah selesai 🎉</div>`}
+   <div class="scr">${openW.length?`<div class="sec-h">Belum selesai minggu ini (${openW.length})</div>`+openW.map(i=>itRow(i,{date:true,noTime:true})).join(""):`<div class="empty" style="margin-top:8px">Semua tugas minggu ini sudah selesai 🎉</div>`}
    ${lateL.filter(i=>i.date<a).length?`<div class="sec-h" style="color:#c0303f">⚠️ Lewat tenggat dari minggu sebelumnya (${lateL.filter(i=>i.date<a).length})</div>`+lateL.filter(i=>i.date<a).map(i=>itRow(i,{date:true,noTime:true})).join(""):""}
-   <div class="empty" style="font-size:12px">Centang kalau sudah selesai, atau ketuk tugasnya untuk ganti tanggal / hapus.</div>`;
+   </div><div class="empty" style="font-size:12px">Centang kalau sudah selesai, atau ketuk tugasnya untuk ganti tanggal / hapus.</div>`;
 }
 
 /* ---------------- TARGET BULAN ---------------- */
@@ -275,9 +275,9 @@ function renderTarget(){
    <div class="calnav"><button data-tnav="-1">‹</button><b>${BULAN[m-1]} ${y}</b><button data-tnav="1">›</button></div>
    <div style="display:flex;justify-content:space-between;font:800 12.5px Nunito;color:var(--muted)"><span>${dn} dari ${L.length} tercapai</span><span>${pct}%</span></div>
    <div class="prog"><i style="width:${pct}%"></i></div>
-   ${L.map(t=>`<div class="it ${t.done?"done":""}" style="cursor:default"><input type="checkbox" class="ck" data-tdone="${esc(t.id)}" ${t.done?"checked":""}>
+   <div class="scr">${L.map(t=>`<div class="it ${t.done?"done":""}" style="cursor:default"><input type="checkbox" class="ck" data-tdone="${esc(t.id)}" ${t.done?"checked":""}>
      <div class="bd"><div class="tt" data-tedit="${esc(t.id)}" style="cursor:text">${esc(t.title)}</div>${t.cat?`<div class="mt"><span class="chip" style="color:${CATS[t.cat].hex}">${CATS[t.cat].n}</span></div>`:""}</div>
-     <button class="x" data-tdel="${esc(t.id)}" title="Hapus">✕</button></div>`).join("")||`<div class="empty">Belum ada target. Tulis di bawah, misalnya "Selesaikan Bab 1 tesis".</div>`}
+     <button class="x" data-tdel="${esc(t.id)}" title="Hapus">✕</button></div>`).join("")||`<div class="empty">Belum ada target. Tulis di bawah, misalnya "Selesaikan Bab 1 tesis".</div>`}</div>
    <form class="row-add" id="tAdd"><input id="tIn" placeholder="Target baru…"><select id="tCat" style="border:2px solid var(--line);border-radius:12px;background:#fff;padding:0 6px"><option value="">–</option>${Object.entries(CATS).map(([k,c])=>`<option value="${k}">${c.n}</option>`).join("")}</select><button>＋</button></form>`;
 }
 
@@ -287,9 +287,9 @@ function renderHabit(){
   const ws=weekStart(new Date());const days=[...Array(7)].map((_,i)=>ymd(addDays(ws,i)));const td=today();
   const L=habits.slice().sort((a,b)=>(a.order||0)-(b.order||0));
   $("#sHabit").innerHTML=`<h2>🌱 Kebiasaan <span class="tag">minggu ini</span></h2>
-   ${L.map(h=>`<div class="hb"><div class="nm" data-hedit="${esc(h.id)}">${esc(h.emoji||"⭐")} ${esc(h.name)}<small>🔥 ${streak(h)} hari berturut-turut</small></div>
+   <div class="scr">${L.map(h=>`<div class="hb"><div class="nm" data-hedit="${esc(h.id)}">${esc(h.emoji||"⭐")} ${esc(h.name)}<small>🔥 ${streak(h)} hari berturut-turut</small></div>
      <div class="hd">${days.map((ds,i)=>`<button class="${h.log&&h.log[ds]?"on":""} ${ds===td?"td":""}" data-htog="${esc(h.id)}" data-d="${ds}" ${ds>td?"disabled style='opacity:.35'":""} title="${fmtShort(ds)}">${HR[(i+1)%7].slice(0,2)}</button>`).join("")}</div>
-     <button class="x" data-hdel="${esc(h.id)}" title="Hapus">✕</button></div>`).join("")||`<div class="empty">Belum ada kebiasaan. Contoh: 💧 Minum 8 gelas, 📖 Baca buku 15 menit, 🚶 Jalan kaki.</div>`}
+     <button class="x" data-hdel="${esc(h.id)}" title="Hapus">✕</button></div>`).join("")||`<div class="empty">Belum ada kebiasaan. Contoh: 💧 Minum 8 gelas, 📖 Baca buku 15 menit, 🚶 Jalan kaki.</div>`}</div>
    <form class="row-add" id="hAdd"><input id="hEm" placeholder="🙂" style="flex:0 0 52px;text-align:center"><input id="hIn" placeholder="Kebiasaan baru…"><button>＋</button></form>
    <div class="empty" style="font-size:12px">Ibadah harian lengkap tetap dicatat di Planner Devy (halaman Ibadah).</div>`;
 }
