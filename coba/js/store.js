@@ -51,7 +51,7 @@ function whenUnlocked(){return UNLOCKED?Promise.resolve():new Promise(r=>waiters
 let saveTimer=null,saving=false,saveAgain=false;
 function snapshot(){const docs={};for(const p in DOCS)docs[p]=[DOCS[p].t,DOCS[p].d];return {v:1,docs,assets:ASSETS}}
 function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(saveLocal,1200)}
-async function saveLocal(){if(!DK)return;if(saving){saveAgain=true;return}saving=true;try{do{saveAgain=false;const b=await pack(snapshot());await kvSet("snap",b)}while(saveAgain)}catch(e){console.warn("simpan lokal",e);status("⚠️ Gagal simpan lokal")}saving=false}
+async function saveLocal(){if(!DK||REKEY)return;if(saving){saveAgain=true;return}saving=true;try{do{saveAgain=false;const b=await pack(snapshot());await kvSet("snap",b)}while(saveAgain)}catch(e){console.warn("simpan lokal",e);status("⚠️ Gagal simpan lokal")}saving=false}
 function loadSnap(o){DOCS={};ASSETS=(o&&o.assets)||{};for(const p in (o&&o.docs)||{}){const [t,d]=o.docs[p];DOCS[p]={t,d}}}
 
 /* ---------------- shim penyimpanan (API seperti claude db) ---------------- */
@@ -136,7 +136,7 @@ async function remoteMeta(g){const t=await gistFile(g,META_FILE);return t?JSON.p
 
 let syncStart=0,syncGen=0;
 async function sync(force){
-  if(!CFG.token||!DK)return;
+  if(!CFG.token||!DK||REKEY)return;
   if(syncing){if(!force&&Date.now()-syncStart<8*60000){syncAgain=true;return}log("sinkron sebelumnya macet, diulang");}
   const gen=++syncGen;syncing=true;syncStart=Date.now();clearTimeout(pushT);status("🔄 Menyinkronkan…");log("mulai sinkron");
   try{let n=0;do{syncAgain=false;await syncOnce();n++}while(syncAgain&&n<2&&gen===syncGen);if(gen!==syncGen)return;lastErr="";CFG.lastOk=Date.now();await saveCfg();log("selesai");stMsg="";status()}
@@ -148,7 +148,10 @@ async function syncOnce(opt){opt=opt||{};
   let g=null,rm=null;
   if(CFG.gistId){status("⬇️ Memeriksa data di GitHub…");g=await gh("/gists/"+CFG.gistId);rm=await remoteMeta(g)}
   if(rm&&rm.app===APPNAME){
-    if(rm.wdk!==META.wdk)throw new Error("Data di GitHub memakai kata sandi lain. Buka Pengaturan sinkron → sambungkan ulang.");
+    if(rm.wdk!==META.wdk||(rm.rwdk||"")!==(META.rwdk||"")){
+      if(CFG.metaPending){delete rm.rsalt;delete rm.riter;delete rm.rwdk;Object.assign(rm,metaPub());rm.t=Date.now();await writeGist({[META_FILE]:{content:JSON.stringify(rm)}});CFG.metaPending=false;await saveCfg()}
+      else if(rm.wdk===META.wdk){META=Object.assign({},META,{rsalt:rm.rsalt,riter:rm.riter,rwdk:rm.rwdk});if(!rm.rwdk){delete META.rsalt;delete META.riter;delete META.rwdk}await kvSet("meta",META)}
+      else throw new Error("Kata sandi sudah diganti di perangkat lain. Ketuk ☁ → Kunci sekarang, lalu buka dengan kata sandi baru.")}
     /* tarik koleksi yang lebih baru di GitHub */
     let got=0;
     for(const name in (rm.cols||{})){const rc=rm.cols[name];if((CFG.cols||{})[name]===rc.t)continue;
@@ -164,7 +167,7 @@ async function syncOnce(opt){opt=opt||{};
     if(got){scheduleSave();status("⬇️ "+got+" perubahan dari perangkat lain")}
   }
   /* kirim koleksi yang berubah di perangkat ini */
-  const meta=rm&&rm.app===APPNAME?rm:{app:APPNAME,v:1,salt:META.salt,iter:META.iter,wdk:META.wdk,cols:{},assets:{}};
+  const meta=rm&&rm.app===APPNAME?rm:Object.assign({app:APPNAME,v:1,cols:{},assets:{}},metaPub());
   const files={};let any=false;
   const allCols=new Set(Object.keys(DOCS).map(colOf));allCols.add("~aset");
   for(const name of allCols){
@@ -231,12 +234,17 @@ function status(m){if(m!=null)stMsg=m;const lk=document.querySelector("#pdvLock 
 function lockUI(mode,msg){
   let w=$("#pdvLock");if(!w){w=el('<div id="pdvLock"></div>');document.body.appendChild(w)}
   const head=`<img src="icon-192.png" alt=""><h1>Devy's Planner</h1><p style="margin:-4px 0 8px;font-size:13px">Pakai kata sandi yang sama dengan Planner Devy</p>`;
-  if(mode==="unlock")w.innerHTML=`<div class="bx">${head}<p>Masukkan kata sandi untuk membuka planner.</p><input id="pw" type="password" autocomplete="current-password" placeholder="Kata sandi"><label class="row"><input id="rem" type="checkbox" checked> Ingat di perangkat ini</label><div class="err">${esc(msg||"")}</div><button class="pdvB" id="go">Buka</button><p style="margin-top:14px"><a id="forgot">Lupa kata sandi?</a></p></div>`;
+  if(mode==="unlock")w.innerHTML=`<div class="bx">${head}<p>Masukkan kata sandi untuk membuka planner.</p><input id="pw" type="password" autocomplete="current-password" placeholder="Kata sandi atau kode pemulihan"><label class="row"><input id="rem" type="checkbox" checked> Ingat di perangkat ini</label><div class="err">${esc(msg||"")}</div><button class="pdvB" id="go">Buka</button><p style="margin-top:14px"><a id="forgot">Lupa kata sandi?</a></p></div>`;
   else if(mode==="new")w.innerHTML=`<div class="bx">${head}<p>Selamat datang! Pilih cara memulai:</p><button class="pdvB" id="mNew">Mulai baru di perangkat ini</button><button class="pdvB l" id="mJoin">Sambungkan ke data yang sudah ada (dari HP/laptop lain)</button><p style="margin-top:12px;font-size:12.5px">Semua data dienkripsi dengan kata sandi Ibu. Tanpa kata sandi, isinya tidak bisa dibaca siapa pun.</p></div>`;
   else if(mode==="create")w.innerHTML=`<div class="bx">${head}<p><b>Buat kata sandi</b><br>Kata sandi ini dipakai untuk membuka planner di semua perangkat. <b>Simpan baik-baik</b>: kalau lupa, data tidak bisa dibuka.</p><input id="pw1" type="password" autocomplete="new-password" placeholder="Kata sandi (min. 8 karakter)"><input id="pw2" type="password" autocomplete="new-password" placeholder="Ulangi kata sandi"><label class="row"><input id="rem" type="checkbox" checked> Ingat di perangkat ini</label><div class="err">${esc(msg||"")}</div><button class="pdvB" id="go">Simpan & buka planner</button><button class="pdvB l" id="back">Kembali</button></div>`;
   else if(mode==="join")w.innerHTML=`<div class="bx">${head}<p><b>Sambungkan ke data yang sudah ada</b><br>Isi token GitHub (yang sama dengan di perangkat lain) dan kata sandi planner.</p><input id="tk" type="password" placeholder="Token GitHub (ghp_… / github_pat_…)"><input id="pw" type="password" placeholder="Kata sandi planner"><label class="row"><input id="rem" type="checkbox" checked> Ingat di perangkat ini</label><div class="err">${esc(msg||"")}</div><button class="pdvB" id="go">Sambungkan</button><button class="pdvB l" id="back">Kembali</button></div>`;
   else if(mode==="busy")w.innerHTML=`<div class="bx">${head}<p class="busy">${esc(msg||"Membuka…")}</p><p style="font-size:12px">Jangan tutup halaman ini.</p></div>`;
-  else if(mode==="forgot")w.innerHTML=`<div class="bx">${head}<p><b>Lupa kata sandi?</b><br>Data dienkripsi, jadi kata sandi tidak bisa "dikirim ulang". Kata sandi GitHub juga tidak bisa dipakai untuk membukanya. Tapi masih ada jalan:</p><p style="text-align:left;font-size:13.5px">1️⃣ <b>Cari perangkat yang masih terbuka otomatis</b> (HP, tablet, atau laptop yang pernah dicentang "Ingat di perangkat ini"). Buka <b>Planner Devy</b> atau <b>Devy's Planner</b> di sana.<br>2️⃣ Kalau terbuka tanpa diminta kata sandi: ketuk tombol <b>☁️ sinkron</b> di pojok bawah → bagian <b>Kata sandi</b> → kosongkan "kata sandi sekarang", isi kata sandi baru → <b>Ganti</b>.<br>3️⃣ Setelah itu buka di perangkat ini dengan kata sandi baru.<br><br>Coba juga kata sandi yang biasa Ibu pakai, atau cek <b>Pengelola Sandi Google</b> (Chrome → ⋮ → <b>Pengelola Sandi</b>), siapa tahu tersimpan.</p><button class="pdvB l" id="back">Kembali coba lagi</button><button class="pdvB r" id="wipe">Hapus data di perangkat ini</button><p style="font-size:12px">Menghapus data di perangkat ini tidak menghapus data di GitHub, tapi tanpa kata sandi data lama tetap tidak bisa dibuka.</p></div>`;
+  else if(mode==="forgot")w.innerHTML=`<div class="bx">${head}<p><b>Lupa kata sandi?</b></p>
+   <p style="text-align:left;font-size:13.5px"><b>A. Punya kode pemulihan?</b> (20 huruf/angka, mis. ABCD-EFGH-…)</p><input id="rc" placeholder="Kode pemulihan" autocomplete="off" style="text-transform:uppercase"><div class="err">${esc(msg||"")}</div><button class="pdvB" id="rcGo">Pakai kode pemulihan</button>
+   <p style="text-align:left;font-size:13.5px;margin-top:14px"><b>B. Tidak punya kode?</b> Buka Planner Devy / Devy's Planner di perangkat yang <b>masih terbuka otomatis</b> (HP, tablet, laptop). Di sana ketuk <b>☁</b> → bagian <b>Kata sandi</b> → buat kata sandi baru (tidak perlu kata sandi lama). Setelah itu buka di sini dengan kata sandi baru.</p>
+   <p style="text-align:left;font-size:13px">Cek juga <b>Chrome → ⋮ → Pengelola Sandi</b>, siapa tahu tersimpan. Kata sandi GitHub tidak bisa dipakai.</p>
+   <button class="pdvB l" id="back">Kembali</button><button class="pdvB r" id="wipe" style="margin-top:14px">Hapus data di perangkat ini</button></div>`;
+  else if(mode==="reset")w.innerHTML=`<div class="bx">${head}<p><b>✅ Kode pemulihan benar</b><br>Sekarang buat kata sandi baru. Kode pemulihan lama tetap berlaku.</p><input id="pw1" type="password" autocomplete="new-password" placeholder="Kata sandi baru (min. 8 karakter)"><input id="pw2" type="password" autocomplete="new-password" placeholder="Ulangi kata sandi baru"><div class="err">${esc(msg||"")}</div><button class="pdvB" id="go">Simpan & buka</button></div>`;
   const on=(id,f)=>{const x=w.querySelector("#"+id);if(x)x.onclick=f};
   w.querySelectorAll("input").forEach(i=>i.addEventListener("keydown",e=>{if(e.key==="Enter"){const g=w.querySelector("#go");g&&g.click()}}));
   const f=w.querySelector("input[type=password]");if(f)setTimeout(()=>f.focus(),60);
@@ -244,10 +252,21 @@ function lockUI(mode,msg){
   on("wipe",async()=>{if(!confirm("Hapus SEMUA data planner di perangkat ini? Data di GitHub (kalau sinkron aktif) tetap aman."))return;await kvClear();location.reload()});
   if(mode==="unlock")on("go",async()=>{const pw=$("#pw").value;if(!pw)return;lockUI("busy","Membuka…");try{await openWith(pw,$("#rem")?true:true)}catch(e){lockUI("unlock",e.message||"Kata sandi salah")}});
   if(mode==="create")on("go",async()=>{const a=$("#pw1").value,b=$("#pw2").value,rem=$("#rem").checked;if(a.length<8)return lockUI("create","Kata sandi minimal 8 karakter.");if(a!==b)return lockUI("create","Kedua kata sandi tidak sama.");lockUI("busy","Menyiapkan penyimpanan terenkripsi…");await createNew(a,rem);done()});
-  if(mode==="join")on("go",async()=>{const tk=$("#tk").value.trim(),pw=$("#pw").value,rem=$("#rem").checked;if(!tk||!pw)return lockUI("join","Token dan kata sandi wajib diisi.");lockUI("busy","Menghubungi GitHub…");try{await joinExisting(tk,pw,rem);done()}catch(e){lockUI("join",e.message||String(e))}});
+  if(mode==="join")on("go",async()=>{const tk=$("#tk").value.trim(),pw=$("#pw").value,rem=$("#rem").checked;if(!tk||!pw)return lockUI("join","Token dan kata sandi wajib diisi.");lockUI("busy","Menghubungi GitHub…");try{const via=await joinExisting(tk,pw,rem);if(via==="code")lockUI("reset");else done()}catch(e){lockUI("join",e.message||String(e))}});
   if(mode==="unlock"){const r=w.querySelector("#rem");REMEMBER_BOX=r}
+  if(mode==="forgot")on("rcGo",async()=>{const c=$("#rc").value;if(normCode(c).length!==20)return lockUI("forgot","Kode pemulihan terdiri dari 20 huruf/angka.");lockUI("busy","Memeriksa kode…");try{await openWith(c)}catch(e){lockUI("forgot",e.message||"Kode salah")}});
+  if(mode==="reset")on("go",async()=>{const a=$("#pw1").value,b=$("#pw2").value;if(a.length<8)return lockUI("reset","Kata sandi minimal 8 karakter.");if(a!==b)return lockUI("reset","Kedua kata sandi tidak sama.");lockUI("busy","Menyimpan kata sandi baru…");const warn=await setPassword(a);if(warn)alert(warn);done()});
 }
 let REMEMBER_BOX=null;
+async function showCode(){let r;try{r=await makeRecovery()}catch(e){return alert(e.message||e)}
+  const w=el(`<div style="position:fixed;inset:0;z-index:100002;background:rgba(36,57,95,.45);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Nunito,system-ui,sans-serif"><div style="background:#fffdf8;border-radius:22px;padding:22px;width:min(420px,100%);text-align:center;color:#24395f;box-shadow:0 10px 40px rgba(0,0,0,.3)">
+   <div style="font:700 22px Fredoka,Nunito,sans-serif;color:#7b4bc4">🗝️ Kode pemulihan</div><p style="font-size:14px">Simpan kode ini di tempat aman (tulis di buku, foto, atau catatan HP). <b>Jangan dibagikan ke siapa pun.</b> Kode ini hanya ditampilkan sekarang.</p>
+   <div style="font:700 21px/1.4 ui-monospace,Menlo,monospace;letter-spacing:1px;background:#f4ecff;border:2px dashed #b994e6;border-radius:14px;padding:12px;margin:10px 0;word-break:break-all;user-select:all">${r.code}</div>
+   ${r.warn?`<p style="font-size:12.5px;color:#b42318">Belum tersimpan di GitHub (${esc(r.warn)}); akan dikirim saat sinkron berikutnya.</p>`:""}
+   <button class="pdvB l" data-k="c">📋 Salin kode</button><button class="pdvB" data-k="ok">Sudah saya simpan</button></div></div>`);
+  w.addEventListener("click",async e=>{const k=e.target.dataset&&e.target.dataset.k;if(k==="c"){try{await navigator.clipboard.writeText(r.code);e.target.textContent="✅ Tersalin"}catch(x){}}
+    if(k==="ok"&&confirm("Yakin kode sudah dicatat? Setelah ditutup, kode tidak bisa dilihat lagi (tapi bisa buat yang baru selama perangkat ini terbuka).")){w.remove();if($("#pdvPanel")&&$("#pdvPanel").style.display==="flex")openPanel()}});
+  document.body.appendChild(w)}
 /* tombol 👁 lihat/sembunyikan untuk setiap kolom kata sandi */
 function addEye(inp){if(inp.dataset.eye)return;inp.dataset.eye=1;const wr=document.createElement("span");wr.style.cssText="position:relative;display:block";inp.parentNode.insertBefore(wr,inp);wr.appendChild(inp);
   inp.style.paddingRight="46px";const b=document.createElement("button");b.type="button";b.textContent="👁";b.title="Lihat kata sandi";
@@ -257,15 +276,77 @@ new MutationObserver(()=>document.querySelectorAll('#pdvLock input[type=password
 function done(){const w=$("#pdvLock");if(w)w.remove();afterUnlock()}
 
 /* ---------------- alur buka/buat/sambung ---------------- */
-async function setDK(raw,remember){DKRAW=raw;DK=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,["encrypt","decrypt"]);if(remember)await kvSet("rk",DK);else await kvDel("rk")}
+async function setDK(raw,remember){DKRAW=raw;DK=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},!!remember,["encrypt","decrypt"]);if(remember)await kvSet("rk",DK);else await kvDel("rk")}
+/* ---- lupa kata sandi: kode pemulihan & kunci ulang ---- */
+const RC_AB="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const normCode=c=>String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+function newCode(){const r=rnd(20);let c="";for(let i=0;i<20;i++){c+=RC_AB[r[i]%32];if(i%4===3&&i<19)c+="-"}return c}
+async function unwrapAny(pw,meta){
+  try{return {raw:await unwrap(pw,meta),via:"pw"}}catch(e){}
+  if(meta&&meta.rwdk&&normCode(pw).length===20){try{const k=await kek(normCode(pw),b64d(meta.rsalt),meta.riter||ITER);return {raw:await aesDec(k,b64d(meta.rwdk)),via:"code"}}catch(e){}}
+  throw new Error("Kata sandi (atau kode pemulihan) salah.")}
+function metaPub(){const m={salt:META.salt,iter:META.iter,wdk:META.wdk};if(META.rwdk)Object.assign(m,{rsalt:META.rsalt,riter:META.riter,rwdk:META.rwdk});return m}
+async function pushMeta(){if(!(CFG.token&&CFG.gistId))return;CFG.metaPending=true;await saveCfg();
+  const g=await gh("/gists/"+CFG.gistId);const rm=await remoteMeta(g);if(!rm||rm.app!==APPNAME)return;
+  delete rm.rsalt;delete rm.riter;delete rm.rwdk;Object.assign(rm,metaPub());rm.t=Date.now();await writeGist({[META_FILE]:{content:JSON.stringify(rm)}});CFG.metaPending=false;await saveCfg()}
+async function setPassword(pw){if(!DKRAW)throw new Error("Perangkat ini perlu kunci ulang dulu.");const salt=rnd(16);const k=await kek(pw,salt,ITER);
+  META=Object.assign({},META,{salt:b64e(salt),iter:ITER,wdk:b64e(await aesEnc(k,DKRAW))});await kvSet("meta",META);
+  try{await pushMeta();return ""}catch(e){return "Kata sandi diganti di perangkat ini; GitHub akan diperbarui otomatis saat sinkron berikutnya ("+(e.message||e)+")."}}
+async function makeRecovery(){if(!DKRAW)throw new Error("Perangkat ini perlu kunci ulang dulu.");const code=newCode();const salt=rnd(16);const k=await kek(normCode(code),salt,ITER);
+  META=Object.assign({},META,{rsalt:b64e(salt),riter:ITER,rwdk:b64e(await aesEnc(k,DKRAW))});await kvSet("meta",META);let warn="";try{await pushMeta()}catch(e){warn=e.message||String(e)}return {code,warn}}
+async function packWith(key,obj){const raw=enc.encode(JSON.stringify(obj));const z=GZ?await gz(raw):raw;const o=new Uint8Array(z.length+1);o[0]=GZ?1:0;o.set(z,1);return aesEnc(key,o)}
+let REKEY=false;
+/* Kunci ulang: buat kunci data baru + kata sandi baru, enkripsi ulang semua data (dipakai kalau kata sandi lama lupa tapi perangkat ini masih terbuka) */
+async function rekey(newpw,say){
+  if(!DK)throw new Error("Perangkat ini belum terbuka.");
+  if(CFG.token){say("🔄 Menyinkronkan data terbaru dulu…");await sync(true);if(lastErr)throw new Error("Sinkron gagal: "+lastErr+". Coba lagi saat internet stabil.")}
+  REKEY=true;
+  try{
+    const ids=Object.keys(ASSETS).filter(id=>!ASSETS[id].del);const plain={};let missing=0;
+    say("📂 Membuka "+ids.length+" file…");
+    for(const id of ids){const e=await kvGet(id,"aset");if(!e){missing++;continue}plain[id]=await aesDec(DK,e)}
+    if(missing&&!confirm(missing+" file tidak ada di perangkat ini, jadi tidak bisa ikut dikunci ulang (file itu akan hilang). Lanjutkan?"))throw new Error("Dibatalkan.");
+    const raw2=rnd(32);const DK2=await crypto.subtle.importKey("raw",raw2,{name:"AES-GCM"},true,["encrypt","decrypt"]);
+    const salt=rnd(16);const k=await kek(newpw,salt,ITER);const META2={salt:b64e(salt),iter:ITER,wdk:b64e(await aesEnc(k,raw2))};
+    const newCols={};
+    if(CFG.token&&CFG.gistId){
+      const g=await gh("/gists/"+CFG.gistId);
+      const meta={app:APPNAME,v:1,salt:META2.salt,iter:ITER,wdk:META2.wdk,cols:{},assets:{},rekeyAt:Date.now()};
+      const files={};const allCols=new Set(Object.keys(DOCS).map(colOf));allCols.add("~aset");
+      for(const name of allCols){say("🔐 Mengunci ulang "+name+"…");const obj=name==="~aset"?ASSETS:docsOfCol(name);const parts=splitStr(b64e(await packWith(DK2,obj)));
+        colFiles(name,parts.length).forEach((f,i)=>files[f]={content:parts[i]});const t=Date.now();meta.cols[name]={n:parts.length,t};newCols[name]=t}
+      for(const f in (g.files||{}))if(f.startsWith("c~")&&!(f in files))files[f]=null;
+      let ui=0;const up=ids.filter(id=>plain[id]&&ASSETS[id].size<=ASSET_SYNC_MAX);
+      for(const id of up){ui++;const parts=splitStr(b64e(await aesEnc(DK2,plain[id])));const names=astFiles(id,parts.length);let gid=null;
+        for(let x=0;x<parts.length;x+=BATCH){say("⬆️ Mengirim file "+ui+"/"+up.length+"…");const f={};for(let m=x;m<Math.min(x+BATCH,parts.length);m++)f[names[m]]={content:parts[m]};
+          if(!gid){const r=await gh("/gists",{method:"POST",body:JSON.stringify({description:ASSET_DESC+id.slice(0,8),public:false,files:f})});gid=r.id}
+          else await gh("/gists/"+gid,{method:"PATCH",body:JSON.stringify({files:f})})}
+        meta.assets[id]={g:gid,n:parts.length,type:ASSETS[id].type,size:ASSETS[id].size,t:ASSETS[id].t}}
+      const ks=Object.keys(files);let grp={},sz=0,done=0;
+      for(const kk of ks){const v=files[kk];const n=v?v.content.length:0;if(sz&&sz+n>MAXREQ){say("⬆️ Mengirim data "+Math.round(done/ks.length*100)+"%…");await writeGist(grp);grp={};sz=0}grp[kk]=v;sz+=n;done++}
+      meta.t=Date.now();grp[META_FILE]={content:JSON.stringify(meta)};say("⬆️ Menyimpan kunci baru di GitHub…");await writeGist(grp)}
+    say("💾 Menyimpan di perangkat ini…");
+    for(const id in plain)await kvSet(id,await aesEnc(DK2,plain[id]),"aset");
+    DK=DK2;DKRAW=raw2;META=META2;await kvSet("meta",META);await kvSet("rk",DK2);
+    if(CFG.token){CFG.cols=newCols;CFG.metaPending=false}DIRTY.clear();await saveCfg();
+  }finally{REKEY=false}
+  await saveLocal();log("kunci ulang selesai")}
 async function createNew(pw,remember){const salt=rnd(16);const k=await kek(pw,salt,ITER);const raw=rnd(32);const wdk=b64e(await aesEnc(k,raw));META={salt:b64e(salt),iter:ITER,wdk};await kvSet("meta",META);await setDK(raw,remember);DOCS={};ASSETS={};await saveLocal()}
 async function unwrap(pw,meta){const k=await kek(pw,b64d(meta.salt),meta.iter);try{return await aesDec(k,b64d(meta.wdk))}catch(e){throw new Error("Kata sandi salah.")}}
-async function openWith(pw){const raw=await unwrap(pw,META);const rem=REMEMBER_BOX?REMEMBER_BOX.checked:true;await setDK(raw,rem);await loadLocal();done()}
+async function openWith(pw){const rem=REMEMBER_BOX?REMEMBER_BOX.checked:true;let r;
+  try{r=await unwrapAny(pw,META)}catch(e){
+    if(!(CFG.token&&CFG.gistId))throw e;lockUI("busy","Mencocokkan dengan data di GitHub…");
+    let rm=null;try{rm=await remoteMeta(await gh("/gists/"+CFG.gistId))}catch(x){throw e}
+    if(!rm||rm.app!==APPNAME||(rm.wdk===META.wdk&&(rm.rwdk||"")===(META.rwdk||"")))throw e;
+    r=await unwrapAny(pw,rm);META={salt:rm.salt,iter:rm.iter,wdk:rm.wdk};if(rm.rwdk)Object.assign(META,{rsalt:rm.rsalt,riter:rm.riter,rwdk:rm.rwdk});await kvSet("meta",META);
+    await setDK(r.raw,rem);try{await loadLocal()}catch(x){DOCS={};ASSETS={};CFG.cols={};await saveCfg();lockUI("busy","Mengunduh data dari GitHub…");await syncOnce({noAssets:true});await saveLocal()}
+    return r.via==="code"?lockUI("reset"):done()}
+  await setDK(r.raw,rem);await loadLocal();if(r.via==="code")lockUI("reset");else done()}
 async function loadLocal(){const s=await kvGet("snap");if(s){try{loadSnap(await unpack(s))}catch(e){throw new Error("Data lokal tidak bisa dibuka: "+e.message)}}}
 async function joinExisting(token,pw,remember){CFG={token};const u=await gh("/user");CFG.login=u.login;const id=await findGist();if(!id)throw new Error("Belum ada data planner di akun GitHub ini. Pilih \"Mulai baru\" di perangkat yang datanya paling lengkap.");
   CFG.gistId=id;const g=await gh("/gists/"+id);const rm=await remoteMeta(g);if(!rm||rm.app!==APPNAME)throw new Error("Gist planner tidak valid.");
-  const raw=await unwrap(pw,rm);META={salt:rm.salt,iter:rm.iter,wdk:rm.wdk};await kvSet("meta",META);await setDK(raw,remember);DOCS={};ASSETS={};CFG.cols={};await saveCfg();
-  lockUI("busy","Mengunduh data dari GitHub…");await syncOnce({noAssets:true});await saveLocal()}
+  const r=await unwrapAny(pw,rm);META={salt:rm.salt,iter:rm.iter,wdk:rm.wdk};if(rm.rwdk)Object.assign(META,{rsalt:rm.rsalt,riter:rm.riter,rwdk:rm.rwdk});await kvSet("meta",META);await setDK(r.raw,remember);DOCS={};ASSETS={};CFG.cols={};await saveCfg();
+  lockUI("busy","Mengunduh data dari GitHub…");await syncOnce({noAssets:true});await saveLocal();return r.via}
 
 /* ---------------- setelah terbuka ---------------- */
 async function afterUnlock(){
@@ -292,7 +373,9 @@ function openPanel(){let p=$("#pdvPanel");if(!p){p=el('<div id="pdvPanel"></div>
   <p>Pilih file <b>pindah-planner…</b>, <b>pindah-wakasek…</b>, dan <b>pindah-teacher…</b> (boleh sekaligus, termasuk file besar <b>…-file1…</b> dst.).</p>
   <input type="file" id="imp" multiple accept=".json,application/json"><div id="impMsg" class="st" style="display:none;margin-top:8px"></div>
   <h3>Cadangan</h3><p>Unduh salinan terenkripsi semua data (hanya bisa dibuka dengan kata sandi ini).</p><button class="pdvB l" id="bak">Unduh cadangan terenkripsi</button><label class="pdvB l" style="text-align:center;box-sizing:border-box">Pulihkan dari cadangan terenkripsi<input type="file" id="res" accept=".pdv,.json" hidden></label>
-  <h3>Kata sandi</h3><input type="password" id="op" placeholder="Kata sandi sekarang (kosongkan kalau lupa)"><input type="password" id="np1" placeholder="Kata sandi baru (min. 8)"><input type="password" id="np2" placeholder="Ulangi kata sandi baru"><button class="pdvB l" id="chg">Ganti kata sandi</button>
+  <h3>Kata sandi</h3>${DKRAW?`<p>Tidak ingat kata sandi lama? Kosongkan saja kolom pertama.</p><input type="password" id="op" placeholder="Kata sandi sekarang (boleh kosong)"><input type="password" id="np1" placeholder="Kata sandi baru (min. 8)"><input type="password" id="np2" placeholder="Ulangi kata sandi baru"><button class="pdvB l" id="chg">Ganti kata sandi</button>`
+   :`<p>Perangkat ini terbuka otomatis dengan kunci lama, jadi untuk membuat kata sandi baru tanpa kata sandi lama, semua data perlu <b>dikunci ulang</b> (dienkripsi ulang lalu dikirim lagi ke GitHub). Butuh internet stabil, beberapa menit. Perangkat lain nanti cukup masuk sekali dengan kata sandi baru.</p><input type="password" id="np1" placeholder="Kata sandi baru (min. 8)"><input type="password" id="np2" placeholder="Ulangi kata sandi baru"><button class="pdvB" id="rky">🔁 Kunci ulang dengan kata sandi baru</button><div id="rkyMsg" class="st" style="display:none;margin-top:8px"></div>`}
+  <h3>Kode pemulihan</h3><p>${META&&META.rwdk?"✅ Kode pemulihan sudah dibuat. Kalau lupa kata sandi, ketuk “Lupa kata sandi?” lalu masukkan kode itu.":"⚠️ Belum ada kode pemulihan. Buat sekarang dan simpan di tempat aman (catatan HP, foto, kertas). Kode ini bisa dipakai kalau lupa kata sandi."}</p>${DKRAW?`<button class="pdvB l" id="rcMk">🗝️ ${META&&META.rwdk?"Buat kode pemulihan baru":"Buat kode pemulihan"}</button>`:`<p style="font-size:12.5px">Bisa dibuat setelah kunci ulang.</p>`}
   <button class="pdvB r" id="lock" style="margin-top:16px">🔒 Kunci sekarang (lupakan di perangkat ini)</button></div>`;
   p.style.display="flex";const on=(id,f)=>{const x=p.querySelector("#"+id);if(x)x.onclick=f};
   on("cx",()=>p.style.display="none");
@@ -312,11 +395,18 @@ function openPanel(){let p=$("#pdvPanel");if(!p){p=el('<div id="pdvPanel"></div>
       DIRTY.add("~aset");await saveLocal();schedulePush(1000);alert("Cadangan dipulihkan. Halaman akan dimuat ulang.");location.reload()}catch(err){alert(err.message||err)}};
   on("chg",async()=>{const o=p.querySelector("#op").value,a=p.querySelector("#np1").value,b=p.querySelector("#np2").value;if(a.length<8)return alert("Kata sandi baru minimal 8 karakter.");if(a!==b)return alert("Kata sandi baru tidak sama.");
     if(o){try{await unwrap(o,META)}catch(e){return alert("Kata sandi sekarang salah. Kalau lupa, kosongkan saja kolom kata sandi sekarang.")}}
-    else if(!DKRAW)return alert("Perangkat ini belum terbuka.");else if(!confirm("Ganti kata sandi tanpa kata sandi lama? Ini aman karena perangkat ini sudah terbuka. Setelah diganti, semua perangkat memakai kata sandi baru."))return;
+    else if(!confirm("Ganti kata sandi tanpa kata sandi lama? Ini aman karena perangkat ini sudah terbuka. Setelah diganti, semua perangkat memakai kata sandi baru."))return;
+    {const warn=await setPassword(a);alert(warn||"Kata sandi berhasil diganti ✅. Di perangkat lain, buka dengan kata sandi baru.");openPanel();if(!(META&&META.rwdk))setTimeout(()=>{if(confirm("Mau sekalian buat kode pemulihan supaya tidak repot kalau lupa lagi?"))showCode()},300);return}
     const salt=rnd(16);const k=await kek(a,salt,ITER);META={salt:b64e(salt),iter:ITER,wdk:b64e(await aesEnc(k,DKRAW))};await kvSet("meta",META);
     if(CFG.token&&CFG.gistId){try{const g=await gh("/gists/"+CFG.gistId);const rm=await remoteMeta(g);if(rm){rm.salt=META.salt;rm.iter=META.iter;rm.wdk=META.wdk;rm.t=Date.now();await writeGist({[META_FILE]:{content:JSON.stringify(rm)}})}}catch(e){alert("Kata sandi diganti di perangkat ini, tapi gagal memperbarui GitHub: "+e.message)}}
     alert("Kata sandi berhasil diganti. Di perangkat lain, buka dengan kata sandi baru.");openPanel()});
-  on("lock",async()=>{await kvDel("rk");location.reload()});
+  on("lock",async()=>{if(!confirm("Kunci perangkat ini? Setelah ini Planner hanya bisa dibuka dengan kata sandi atau kode pemulihan."))return;await kvDel("rk");location.reload()});
+  on("rcMk",()=>showCode());
+  on("rky",async()=>{const a=p.querySelector("#np1").value,b=p.querySelector("#np2").value;if(a.length<8)return alert("Kata sandi baru minimal 8 karakter.");if(a!==b)return alert("Kata sandi baru tidak sama.");
+    if(!confirm("Kunci ulang semua data dengan kata sandi baru? Jangan tutup halaman sampai selesai."))return;
+    const m=p.querySelector("#rkyMsg");m.style.display="block";const say=t=>{m.innerHTML=esc(t);status(t)};p.querySelectorAll("button").forEach(x=>x.disabled=true);
+    try{await rekey(a,say);say("✅ Selesai! Kata sandi baru sudah berlaku.");alert("Kunci ulang selesai ✅\n\nKata sandi baru sudah berlaku. Sekarang buat kode pemulihan ya.");status();showCode()}
+    catch(e){say("⚠️ "+(e.message||e));alert("Kunci ulang belum berhasil: "+(e.message||e)+"\n\nData Ibu tetap aman dan tetap terbuka di perangkat ini.");p.querySelectorAll("button").forEach(x=>x.disabled=false)}});
 }
 
 /* ---------------- impor dari aplikasi Claude ---------------- */
@@ -341,7 +431,7 @@ async function boot(){
   try{META=await kvGet("meta");CFG=(await kvGet("cfg"))||{}}catch(e){lockUI("busy","Penyimpanan browser tidak bisa dipakai (mode penyamaran?).");return}
   if(!META){lockUI("new");return}
   const rk=await kvGet("rk").catch(()=>null);
-  if(rk){try{DK=rk;await loadLocal();done();return}catch(e){DK=null}}
+  if(rk){try{DK=rk;if(rk.extractable){try{DKRAW=new Uint8Array(await crypto.subtle.exportKey("raw",rk))}catch(e){}}await loadLocal();done();return}catch(e){DK=null;DKRAW=null}}
   lockUI("unlock")}
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
