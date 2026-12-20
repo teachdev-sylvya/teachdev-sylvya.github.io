@@ -236,7 +236,7 @@ function lockUI(mode,msg){
   else if(mode==="create")w.innerHTML=`<div class="bx">${head}<p><b>Buat kata sandi</b><br>Kata sandi ini dipakai untuk membuka planner di semua perangkat. <b>Simpan baik-baik</b>: kalau lupa, data tidak bisa dibuka.</p><input id="pw1" type="password" autocomplete="new-password" placeholder="Kata sandi (min. 8 karakter)"><input id="pw2" type="password" autocomplete="new-password" placeholder="Ulangi kata sandi"><label class="row"><input id="rem" type="checkbox" checked> Ingat di perangkat ini</label><div class="err">${esc(msg||"")}</div><button class="pdvB" id="go">Simpan & buka planner</button><button class="pdvB l" id="back">Kembali</button></div>`;
   else if(mode==="join")w.innerHTML=`<div class="bx">${head}<p><b>Sambungkan ke data yang sudah ada</b><br>Isi token GitHub (yang sama dengan di perangkat lain) dan kata sandi planner.</p><input id="tk" type="password" placeholder="Token GitHub (ghp_… / github_pat_…)"><input id="pw" type="password" placeholder="Kata sandi planner"><label class="row"><input id="rem" type="checkbox" checked> Ingat di perangkat ini</label><div class="err">${esc(msg||"")}</div><button class="pdvB" id="go">Sambungkan</button><button class="pdvB l" id="back">Kembali</button></div>`;
   else if(mode==="busy")w.innerHTML=`<div class="bx">${head}<p class="busy">${esc(msg||"Membuka…")}</p><p style="font-size:12px">Jangan tutup halaman ini.</p></div>`;
-  else if(mode==="forgot")w.innerHTML=`<div class="bx">${head}<p><b>Lupa kata sandi</b><br>Karena data dienkripsi, kata sandi tidak bisa dipulihkan. Pilihan yang ada:</p><p style="text-align:left">• Coba lagi kata sandi lain yang mungkin dipakai.<br>• Kalau di perangkat lain planner masih terbuka (tersimpan "ingat di perangkat ini"), buka di sana lalu ganti kata sandi.<br>• Atau hapus data di perangkat ini dan mulai dari awal (data di GitHub tidak ikut terhapus).</p><button class="pdvB l" id="back">Kembali</button><button class="pdvB r" id="wipe">Hapus data di perangkat ini</button></div>`;
+  else if(mode==="forgot")w.innerHTML=`<div class="bx">${head}<p><b>Lupa kata sandi?</b><br>Data dienkripsi, jadi kata sandi tidak bisa "dikirim ulang". Kata sandi GitHub juga tidak bisa dipakai untuk membukanya. Tapi masih ada jalan:</p><p style="text-align:left;font-size:13.5px">1️⃣ <b>Cari perangkat yang masih terbuka otomatis</b> (HP, tablet, atau laptop yang pernah dicentang "Ingat di perangkat ini"). Buka <b>Planner Devy</b> atau <b>Devy's Planner</b> di sana.<br>2️⃣ Kalau terbuka tanpa diminta kata sandi: ketuk tombol <b>☁️ sinkron</b> di pojok bawah → bagian <b>Kata sandi</b> → kosongkan "kata sandi sekarang", isi kata sandi baru → <b>Ganti</b>.<br>3️⃣ Setelah itu buka di perangkat ini dengan kata sandi baru.<br><br>Coba juga kata sandi yang biasa Ibu pakai, atau cek <b>Pengelola Sandi Google</b> (Chrome → ⋮ → <b>Pengelola Sandi</b>), siapa tahu tersimpan.</p><button class="pdvB l" id="back">Kembali coba lagi</button><button class="pdvB r" id="wipe">Hapus data di perangkat ini</button><p style="font-size:12px">Menghapus data di perangkat ini tidak menghapus data di GitHub, tapi tanpa kata sandi data lama tetap tidak bisa dibuka.</p></div>`;
   const on=(id,f)=>{const x=w.querySelector("#"+id);if(x)x.onclick=f};
   w.querySelectorAll("input").forEach(i=>i.addEventListener("keydown",e=>{if(e.key==="Enter"){const g=w.querySelector("#go");g&&g.click()}}));
   const f=w.querySelector("input[type=password]");if(f)setTimeout(()=>f.focus(),60);
@@ -248,6 +248,12 @@ function lockUI(mode,msg){
   if(mode==="unlock"){const r=w.querySelector("#rem");REMEMBER_BOX=r}
 }
 let REMEMBER_BOX=null;
+/* tombol 👁 lihat/sembunyikan untuk setiap kolom kata sandi */
+function addEye(inp){if(inp.dataset.eye)return;inp.dataset.eye=1;const wr=document.createElement("span");wr.style.cssText="position:relative;display:block";inp.parentNode.insertBefore(wr,inp);wr.appendChild(inp);
+  inp.style.paddingRight="46px";const b=document.createElement("button");b.type="button";b.textContent="👁";b.title="Lihat kata sandi";
+  b.style.cssText="position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:none;font-size:18px;cursor:pointer;padding:6px;line-height:1;opacity:.7";
+  b.onclick=()=>{const show=inp.type==="password";inp.type=show?"text":"password";b.textContent=show?"🙈":"👁";b.title=show?"Sembunyikan":"Lihat kata sandi";inp.focus()};wr.appendChild(b)}
+new MutationObserver(()=>document.querySelectorAll('#pdvLock input[type=password],#pdvPanel input[type=password],input#op,input#np1,input#np2,input#pw,input#pw1,input#pw2,input#tk').forEach(addEye)).observe(document.documentElement,{childList:true,subtree:true});
 function done(){const w=$("#pdvLock");if(w)w.remove();afterUnlock()}
 
 /* ---------------- alur buka/buat/sambung ---------------- */
@@ -286,7 +292,7 @@ function openPanel(){let p=$("#pdvPanel");if(!p){p=el('<div id="pdvPanel"></div>
   <p>Pilih file <b>pindah-planner…</b>, <b>pindah-wakasek…</b>, dan <b>pindah-teacher…</b> (boleh sekaligus, termasuk file besar <b>…-file1…</b> dst.).</p>
   <input type="file" id="imp" multiple accept=".json,application/json"><div id="impMsg" class="st" style="display:none;margin-top:8px"></div>
   <h3>Cadangan</h3><p>Unduh salinan terenkripsi semua data (hanya bisa dibuka dengan kata sandi ini).</p><button class="pdvB l" id="bak">Unduh cadangan terenkripsi</button><label class="pdvB l" style="text-align:center;box-sizing:border-box">Pulihkan dari cadangan terenkripsi<input type="file" id="res" accept=".pdv,.json" hidden></label>
-  <h3>Kata sandi</h3><input type="password" id="op" placeholder="Kata sandi sekarang"><input type="password" id="np1" placeholder="Kata sandi baru (min. 8)"><input type="password" id="np2" placeholder="Ulangi kata sandi baru"><button class="pdvB l" id="chg">Ganti kata sandi</button>
+  <h3>Kata sandi</h3><input type="password" id="op" placeholder="Kata sandi sekarang (kosongkan kalau lupa)"><input type="password" id="np1" placeholder="Kata sandi baru (min. 8)"><input type="password" id="np2" placeholder="Ulangi kata sandi baru"><button class="pdvB l" id="chg">Ganti kata sandi</button>
   <button class="pdvB r" id="lock" style="margin-top:16px">🔒 Kunci sekarang (lupakan di perangkat ini)</button></div>`;
   p.style.display="flex";const on=(id,f)=>{const x=p.querySelector("#"+id);if(x)x.onclick=f};
   on("cx",()=>p.style.display="none");
@@ -305,7 +311,9 @@ function openPanel(){let p=$("#pdvPanel");if(!p){p=el('<div id="pdvPanel"></div>
       for(const id in (o.assets||{})){if(!(await kvGet(id,"aset"))){await kvSet(id,b64d(o.assets[id]),"aset");ASSETS[id]=(s.assets||{})[id]||{type:"",size:0,t:Date.now()}}}
       DIRTY.add("~aset");await saveLocal();schedulePush(1000);alert("Cadangan dipulihkan. Halaman akan dimuat ulang.");location.reload()}catch(err){alert(err.message||err)}};
   on("chg",async()=>{const o=p.querySelector("#op").value,a=p.querySelector("#np1").value,b=p.querySelector("#np2").value;if(a.length<8)return alert("Kata sandi baru minimal 8 karakter.");if(a!==b)return alert("Kata sandi baru tidak sama.");
-    try{await unwrap(o,META)}catch(e){return alert("Kata sandi sekarang salah.")}const salt=rnd(16);const k=await kek(a,salt,ITER);META={salt:b64e(salt),iter:ITER,wdk:b64e(await aesEnc(k,DKRAW))};await kvSet("meta",META);
+    if(o){try{await unwrap(o,META)}catch(e){return alert("Kata sandi sekarang salah. Kalau lupa, kosongkan saja kolom kata sandi sekarang.")}}
+    else if(!DKRAW)return alert("Perangkat ini belum terbuka.");else if(!confirm("Ganti kata sandi tanpa kata sandi lama? Ini aman karena perangkat ini sudah terbuka. Setelah diganti, semua perangkat memakai kata sandi baru."))return;
+    const salt=rnd(16);const k=await kek(a,salt,ITER);META={salt:b64e(salt),iter:ITER,wdk:b64e(await aesEnc(k,DKRAW))};await kvSet("meta",META);
     if(CFG.token&&CFG.gistId){try{const g=await gh("/gists/"+CFG.gistId);const rm=await remoteMeta(g);if(rm){rm.salt=META.salt;rm.iter=META.iter;rm.wdk=META.wdk;rm.t=Date.now();await writeGist({[META_FILE]:{content:JSON.stringify(rm)}})}}catch(e){alert("Kata sandi diganti di perangkat ini, tapi gagal memperbarui GitHub: "+e.message)}}
     alert("Kata sandi berhasil diganti. Di perangkat lain, buka dengan kata sandi baru.");openPanel()});
   on("lock",async()=>{await kvDel("rk");location.reload()});
