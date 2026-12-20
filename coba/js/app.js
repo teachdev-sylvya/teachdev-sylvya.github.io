@@ -47,7 +47,7 @@ const uid=()=>"i"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const clone=x=>x==null?x:JSON.parse(JSON.stringify(x));
 const weekStart=d=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));x.setHours(0,0,0,0);return x};
 function occursOn(it,ds){
-  if(it.kind==="tugas")return it.date===ds;
+  if(it.kind==="tugas")return it.mulai&&it.mulai<it.date?(ds>=it.mulai&&ds<=it.date):it.date===ds;
   if(!it.date)return false;const r=it.repeat||"none";
   if(r==="none")return it.date===ds;
   if(ds<it.date||(it.until&&ds>it.until))return false;
@@ -114,12 +114,12 @@ async function syncMirrors(it,old){
   if(wantTd||hadTd){
     const s=await db.doc("td_app/kalender").get();const cur=s.exists?(s.data().items||[]):[];
     const id=mirId((it||old).id);let list=cur.filter(x=>x.id!==id);
-    if(wantTd)list.push({id,judul:it.title,mulai:it.date,selesai:it.endDate&&it.endDate!==it.date?it.endDate:"",jenis:"kegiatan",ket:[it.start?("Pukul "+it.start+(it.end?"–"+it.end:"")):"",it.notes||""].filter(Boolean).join(" · "),dari:"Devy's Planner"});
+    if(wantTd)list.push({id,judul:it.title,mulai:it.mulai||it.date,selesai:it.mulai?it.date:it.endDate&&it.endDate!==it.date?it.endDate:"",jenis:"kegiatan",ket:[it.start?("Pukul "+it.start+(it.end?"–"+it.end:"")):"",it.notes||""].filter(Boolean).join(" · "),dari:"Devy's Planner"});
     if(JSON.stringify(list)!==JSON.stringify(cur))await w("td_app/kalender",Object.assign({},s.exists?s.data():{},{items:list}));
   }
   // Sistem Kurikulum (wk_agenda/<id>)
   const wantWk=!!(it&&it.toWk&&(it.repeat||"none")==="none"), hadWk=!!(old&&old.toWk);
-  if(wantWk)await w("wk_agenda/"+mirId(it.id),{id:mirId(it.id),kegiatan:it.title,mulai:it.date,selesai:it.endDate&&it.endDate!==it.date?it.endDate:"",jenis:/rapat|koordinasi/i.test(it.title)?"Rapat/Koordinasi":/supervisi/i.test(it.title)?"Supervisi":/asesmen|ujian|asts|asas|asat/i.test(it.title)?"Asesmen":"Lainnya",sasaran:"",pj:"",ket:[it.start?("Pukul "+it.start+(it.end?"–"+it.end:"")):"",it.notes||""].filter(Boolean).join(" · "),dari:"Devy's Planner",diubah:Date.now()});
+  if(wantWk)await w("wk_agenda/"+mirId(it.id),{id:mirId(it.id),kegiatan:it.title,mulai:it.mulai||it.date,selesai:it.mulai?it.date:it.endDate&&it.endDate!==it.date?it.endDate:"",jenis:/rapat|koordinasi/i.test(it.title)?"Rapat/Koordinasi":/supervisi/i.test(it.title)?"Supervisi":/asesmen|ujian|asts|asas|asat/i.test(it.title)?"Asesmen":"Lainnya",sasaran:"",pj:"",ket:[it.start?("Pukul "+it.start+(it.end?"–"+it.end:"")):"",it.notes||""].filter(Boolean).join(" · "),dari:"Devy's Planner",diubah:Date.now()});
   else if(hadWk)await w("wk_agenda/"+mirId(old.id),null);
 }
 async function saveItem(it,old,label){
@@ -180,9 +180,12 @@ function itRow(it,o={}){
   const tm=it.kind==="agenda"?(it.start?it.start+(it.end?"<br>"+it.end:""):"Seharian"):(it.start||"");
   const ck=it.kind==="tugas"?`<input type="checkbox" class="ck" data-done="${esc(it.id)}" ${it.done?"checked":""}>`:`<span class="dot" style="background:${c.c}"></span>`;
   const chips=[`<span class="chip" style="background:color-mix(in srgb,${c.hex} 14%,#fff);color:${c.hex}">${c.n}</span>`];
-  if(o.drag&&it.date)chips.unshift(`<span class="chip ${late?"late":it.date===today()?"today":""}">${late?"lewat · ":it.date===today()?"hari ini · ":""}${fmtShort(it.date)}</span>`);
-  else if(o.date&&it.date)chips.push(`<span class="chip ${late?"late":it.date===today()?"today":""}">${late?"lewat · ":""}${fmtShort(it.date)}</span>`);
-  else if(late)chips.push(`<span class="chip late">lewat · ${fmtShort(it.date)}</span>`);
+  const td0=today(),run=it.kind==="tugas"&&it.mulai&&it.mulai<=td0&&it.date>td0;
+  const when=it.kind==="tugas"&&it.mulai?fmtShort(it.mulai)+" – "+fmtShort(it.date):fmtShort(it.date);
+  if(o.drag&&it.date)chips.unshift(`<span class="chip ${late?"late":it.date===td0||run?"today":""}">${late?"lewat · ":it.date===td0?(it.mulai?"berakhir hari ini · ":"hari ini · "):run?"berjalan · ":""}${when}</span>`);
+  else if(o.date&&it.date)chips.push(`<span class="chip ${late?"late":it.date===td0||run?"today":""}">${late?"lewat · ":run?"berjalan · ":""}${when}</span>`);
+  else if(late)chips.push(`<span class="chip late">lewat · ${when}</span>`);
+  else if(it.kind==="tugas"&&it.mulai)chips.push(`<span class="chip ${run?"today":""}">${run?"berjalan · ":""}${when}</span>`);
   if(it.repeat&&it.repeat!=="none")chips.push(`<span class="chip">🔁 rutin</span>`);
   if(it.toTd)chips.push(`<span class="chip sch">🔬 Teacher Dev</span>`);if(it.toWk)chips.push(`<span class="chip sch">🏫 Kurikulum</span>`);
   return `<div class="it ${it.done?"done":""}" data-id="${esc(it.id)}" ${o.drag?'draggable="true"':""}>${ck}${o.noTime||(it.kind==="tugas"&&!it.start)?"":`<span class="tm">${tm}</span>`}
@@ -198,7 +201,7 @@ function schoolOn(ds){const out=[];
 function renderHari(){
   const ds=today();
   const ag=items.filter(i=>i.kind==="agenda"&&occursOn(i,ds)).sort(byTime);
-  const tg=items.filter(i=>i.kind==="tugas"&&!i.done&&!!i.date&&i.date<=ds).sort((a,b)=>(a.done-b.done)||a.date.localeCompare(b.date)||byTime(a,b));
+  const tg=items.filter(i=>i.kind==="tugas"&&!i.done&&!!i.date&&(i.date<=ds||(!!i.mulai&&i.mulai<=ds))).sort((a,b)=>(a.done-b.done)||a.date.localeCompare(b.date)||byTime(a,b));
   const sch=schoolOn(ds);const inf={nama:dayInfo(ds).lb};
   const hb=habits.slice().sort((a,b)=>(a.order||0)-(b.order||0));
   $("#sHari").innerHTML=`<h2>🌤️ Hari Ini <span class="tag">${fmtShort(ds)}</span><span class="sp"></span><button class="mini" data-add="agenda" data-date="${ds}">＋ Agenda</button></h2>
@@ -352,7 +355,8 @@ function openForm(it,def={}){
     <div class="f">Jenis<div class="seg" id="fK"><button type="button" data-v="agenda" class="${o.kind==="agenda"?"on":""}">📅 Agenda (ada jam/acara)</button><button type="button" data-v="tugas" class="${o.kind==="tugas"?"on":""}">✅ Tugas (dicentang)</button></div></div>
     <div class="f">Kategori<div class="seg cat" id="fC">${Object.entries(CATS).map(([k,c])=>`<button type="button" data-v="${k}" class="${o.cat===k?"on":""}" style="--cc:${c.hex}">${c.n}</button>`).join("")}</div></div>
     ${o.cat==="s2"&&o.kind==="tugas"?`<label class="f">Mata kuliah<select id="fMk"><option value="">–</option>${MK.map(([k,n])=>`<option value="${k}" ${o.mk===k?"selected":""}>${n}</option>`).join("")}</select></label>`:""}
-    <div class="f2"><label class="f">${o.kind==="tugas"?"Tenggat":"Tanggal"}<input type="date" id="fD" value="${esc(o.date)}"></label>
+    ${o.kind==="tugas"?`<div class="f2"><label class="f">Mulai<input type="date" id="fTS" value="${esc(o.mulai||o.date)}"></label><label class="f">Selesai <small style="display:inline;font-weight:700">(kalau lebih dari sehari)</small><input type="date" id="fTE" value="${esc(o.mulai?o.date:"")}"></label></div>`:""}
+    <div class="f2">${o.kind==="tugas"?"":`<label class="f">Tanggal<input type="date" id="fD" value="${esc(o.date)}"></label>`}
       ${o.kind==="agenda"?`<label class="f">Ulangi<select id="fR"><option value="none" ${o.repeat==="none"?"selected":""}>Tidak</option><option value="daily" ${o.repeat==="daily"?"selected":""}>Setiap hari</option><option value="weekly" ${o.repeat==="weekly"?"selected":""}>Setiap minggu</option></select></label>`:`<label class="f">Jam (opsional)<input type="time" id="fS" value="${esc(o.start||"")}"></label>`}</div>
     ${o.kind==="agenda"?`<div class="f2"><label class="f">Mulai<input type="time" id="fS" value="${esc(o.start||"")}"></label><label class="f">Selesai<input type="time" id="fE" value="${esc(o.end||"")}"></label></div>`:""}
     ${o.kind==="agenda"&&o.repeat==="none"?`<label class="f">Sampai tanggal (kalau lebih dari sehari)<input type="date" id="fED" value="${esc(o.endDate||"")}"></label>`:""}
@@ -370,7 +374,8 @@ function openForm(it,def={}){
     const t=bg.querySelector("#fT");if(!it&&!o.title)setTimeout(()=>t.focus(),50);
   };
   const read=()=>{const g=id=>bg.querySelector(id);
-    if(g("#fT"))o.title=g("#fT").value;if(g("#fD"))o.date=g("#fD").value;if(g("#fS"))o.start=g("#fS").value;if(g("#fE"))o.end=g("#fE").value;
+    if(g("#fT"))o.title=g("#fT").value;if(g("#fD"))o.date=g("#fD").value;
+    if(g("#fTS")){const a=g("#fTS").value,b=g("#fTE").value;if(b&&a&&b>a){o.mulai=a;o.date=b}else{o.mulai="";o.date=a||b}}if(g("#fS"))o.start=g("#fS").value;if(g("#fE"))o.end=g("#fE").value;
     if(g("#fR"))o.repeat=g("#fR").value;if(g("#fU"))o.until=g("#fU").value;if(g("#fED"))o.endDate=g("#fED").value;if(g("#fMk"))o.mk=g("#fMk").value;
     if(g("#fRm"))o.remind=+g("#fRm").value;if(g("#fN"))o.notes=g("#fN").value;if(g("#iTd"))o.toTd=g("#iTd").checked;if(g("#iWk"))o.toWk=g("#iWk").checked};
   draw();
@@ -384,8 +389,8 @@ function openForm(it,def={}){
     if(b.closest("#fDays")){read();const d=+b.dataset.v;o.days=(o.days||[]).includes(d)?o.days.filter(x=>x!==d):[...(o.days||[]),d];draw();return}
     if(b.id==="fX"){close();return}
     if(b.id==="fDel"){close();await delItem(old);return}
-    if(b.id==="fOk"){read();o.title=o.title.trim();if(!o.title){bg.querySelector("#fT").focus();return}if(!o.date){bg.querySelector("#fD").focus();return}
-      if(o.kind==="agenda"){delete o.q;if(o.repeat!=="weekly")o.days=[];if(o.repeat==="none")o.until="";else{o.toTd=false;o.toWk=false;o.endDate=""}if(o.endDate&&o.endDate<=o.date)o.endDate=""}
+    if(b.id==="fOk"){read();o.title=o.title.trim();if(!o.title){bg.querySelector("#fT").focus();return}if(!o.date){const f=bg.querySelector("#fD")||bg.querySelector("#fTS");if(f)f.focus();return}
+      if(o.kind==="agenda"){delete o.q;delete o.mulai;if(o.repeat!=="weekly")o.days=[];if(o.repeat==="none")o.until="";else{o.toTd=false;o.toWk=false;o.endDate=""}if(o.endDate&&o.endDate<=o.date)o.endDate=""}
       else{o.end="";o.repeat="none";o.days=[];o.until="";o.endDate="";o.prio=qOf(o)===1?"tinggi":(o.prio==="tinggi"?"":o.prio||"");o.done=!!o.done}
       const now=new Date().toISOString();o.updatedAt=now;o.createdAt=o.createdAt||now;
       close();await saveItem(o,old,(it?"ubah ":"tambah ")+o.title);return}
@@ -513,7 +518,7 @@ updNotif();
 const shown=new Set(JSON.parse(sessionStorage.getItem("dp-shown")||"[]"));
 function checkRem(){const now=new Date();
   for(let k=0;k<2;k++){const ds=ymd(addDays(now,k));
-    for(const it of items){const rm=+it.remind||0;if(!rm||!occursOn(it,ds)||(it.kind==="tugas"&&it.done))continue;
+    for(const it of items){const rm=+it.remind||0;if(!rm||!(it.kind==="tugas"?it.date===ds:occursOn(it,ds))||(it.kind==="tugas"&&it.done))continue;
       const [h,m]=(it.start||(it.kind==="tugas"?"23:59":"07:00")).split(":").map(Number);const at=parseD(ds);at.setHours(h,m,0,0);
       const key=it.id+"|"+ds;if(shown.has(key))continue;
       if(now>=new Date(at-rm*60000)&&now<at){shown.add(key);sessionStorage.setItem("dp-shown",JSON.stringify([...shown]));
