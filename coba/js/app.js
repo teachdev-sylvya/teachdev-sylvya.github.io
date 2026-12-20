@@ -51,6 +51,7 @@ function occursOn(it,ds){
   if(!it.date)return false;const r=it.repeat||"none";
   if(r==="none")return it.date===ds;
   if(ds<it.date||(it.until&&ds>it.until))return false;
+  if(normCat(it.cat)==="ipa"&&typeof dayInfo==="function"&&dayInfo(ds).noTeach)return false; // jadwal mengajar rutin libur
   if(r==="daily")return true;
   return (it.days||[]).includes(parseD(ds).getDay());
 }
@@ -78,7 +79,9 @@ function dayInfo(ds){
   const lb=[];if(h)lb.push((nas?"🔴 ":"🟢 ")+h.nama.join(", ")+(h.jenis==="cuti"?"":""));
   R.forEach(r=>lb.push(RJ[r.jenis].i+" "+r.nama+(r.jenis==="sekolah"?" (guru tetap masuk)":"")));
   if(wk&&!nas)lb.push("Akhir pekan · libur sekolah");if(kul)lb.push("🎓 Hari kuliah S2");
-  return {cls,lb,libur:nas||wk||lpen||cuti};
+  const noTeach=nas||lpen||sek||cuti;
+  if(noTeach&&!wk&&items.some(it=>it.kind==="agenda"&&(it.repeat||"none")!=="none"&&normCat(it.cat)==="ipa"))lb.push("🔕 Jadwal mengajar rutin libur hari ini");
+  return {cls,lb,libur:nas||wk||lpen||cuti,noTeach};
 }
 let ready={p:0,t:0,h:0};
 const S={tab:"hari",sel:today(),view:null,tMonth:today().slice(0,7)};
