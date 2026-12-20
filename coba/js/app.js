@@ -195,15 +195,15 @@ function schoolOn(ds){const out=[];
 function renderHari(){
   const ds=today();
   const ag=items.filter(i=>i.kind==="agenda"&&occursOn(i,ds)).sort(byTime);
-  const tg=items.filter(i=>i.kind==="tugas"&&(i.date===ds||(!i.done&&!!i.date&&i.date<ds))).sort((a,b)=>(a.done-b.done)||a.date.localeCompare(b.date)||byTime(a,b));
+  const tg=items.filter(i=>i.kind==="tugas"&&!i.done&&!!i.date&&i.date<=ds).sort((a,b)=>(a.done-b.done)||a.date.localeCompare(b.date)||byTime(a,b));
   const sch=schoolOn(ds);const inf={nama:dayInfo(ds).lb};
   const hb=habits.slice().sort((a,b)=>(a.order||0)-(b.order||0));
   $("#sHari").innerHTML=`<h2>🌤️ Hari Ini <span class="tag">${fmtShort(ds)}</span><span class="sp"></span><button class="mini" data-add="agenda" data-date="${ds}">＋ Agenda</button></h2>
-   ${inf&&inf.nama.length?`<div class="dayinfo">${inf.nama.map(esc).join("<br>")}</div>`:""}
+   <div class="scr">${inf&&inf.nama.length?`<div class="dayinfo">${inf.nama.map(esc).join("<br>")}</div>`:""}
    <div class="sec-h">Agenda</div>${ag.length?ag.map(i=>itRow(i)).join(""):`<div class="empty">Tidak ada agenda hari ini.</div>`}
    ${sch.length?`<div class="sec-h">Kalender sekolah</div>`+sch.map(schRow).join(""):""}
    <div class="sec-h">Tugas (hari ini & terlambat)</div>${tg.length?tg.map(i=>itRow(i,{noTime:false})).join(""):`<div class="empty">Tidak ada tugas untuk hari ini. 🌈</div>`}
-   ${hb.length?`<div class="sec-h">Kebiasaan hari ini</div><div class="hchips">${hb.map(h=>`<button class="hchip ${h.log&&h.log[ds]?"on":""}" data-htog="${esc(h.id)}" data-d="${ds}">${h.log&&h.log[ds]?"✓ ":""}${esc(h.emoji||"⭐")} ${esc(h.name)}</button>`).join("")}</div>`:""}
+   ${hb.length?`<div class="sec-h">Kebiasaan hari ini</div><div class="hchips">${hb.map(h=>`<button class="hchip ${h.log&&h.log[ds]?"on":""}" data-htog="${esc(h.id)}" data-d="${ds}">${h.log&&h.log[ds]?"✓ ":""}${esc(h.emoji||"⭐")} ${esc(h.name)}</button>`).join("")}</div>`:""}</div>
    <div class="pomo" id="pomo"></div>`;
   renderPomo();
 }
@@ -215,11 +215,11 @@ function renderKal(){
   let h=["Sen","Sel","Rab","Kam","Jum","Sab","Min"].map((x,i)=>`<div class="h ${i>4?"red":""}">${x}</div>`).join("");
   for(let i=0;i<42;i++){const d=addDays(st,i);const ds=ymd(d);if(i>=35&&d.getMonth()!==m)break;
     const inf=dayInfo(ds);
-    const its=items.filter(it=>occursOn(it,ds));const cats=[...new Set(its.map(it=>catOf(it).hex))].slice(0,4);
+    const its=items.filter(it=>occursOn(it,ds)&&!(it.kind==="tugas"&&it.done));const cats=[...new Set(its.map(it=>catOf(it).hex))].slice(0,4);
     const sc=schoolOn(ds).length;
     h+=`<div class="d ${d.getMonth()!==m?"out":""} ${inf.cls.join(" ")} ${ds===td?"today":""} ${ds===S.sel?"sel":""}" data-day="${ds}" title="${esc(inf.lb.join(" · "))}"><span class="num">${d.getDate()}</span>
       <span class="dots">${cats.map(c=>`<i style="background:${c}"></i>`).join("")}${sc?`<i style="background:#5aa4e0"></i>`:""}</span></div>`}
-  const ds=S.sel;const its=items.filter(it=>occursOn(it,ds)).sort((a,b)=>(a.kind==="tugas")-(b.kind==="tugas")||byTime(a,b));
+  const ds=S.sel;const its=items.filter(it=>occursOn(it,ds)&&!(it.kind==="tugas"&&it.done)).sort((a,b)=>(a.kind==="tugas")-(b.kind==="tugas")||byTime(a,b));
   const inf={nama:dayInfo(ds).lb};const sch=schoolOn(ds);
   $("#sKal").innerHTML=`<h2>📅 Kalender<span class="sp"></span><button class="mini" data-kalset>⚙️ Atur libur & cuti</button></h2>
    <div class="calnav"><button data-cnav="-1">‹</button><b>${BULAN[m]} ${y}</b><button data-cnav="0">Hari ini</button><button data-cnav="1">›</button></div>
@@ -227,21 +227,21 @@ function renderKal(){
    <div class="legend lg2"><span><i class="sw bg-red"></i>Libur / cuti bersama / Sabtu–Minggu</span><span><i class="sw bg-sek"></i>Libur sekolah (tetap masuk)</span><span><i class="sw bg-cuti"></i>Cuti saya</span><span><i class="sw bg-hb"></i>Hari besar / peringatan</span><span><i class="sw kul"></i>Hari kuliah</span></div>
    <div class="legend">${Object.values(CATS).map(c=>`<span><i class="dot" style="background:${c.hex};margin:0"></i>${c.n}</span>`).join("")}<span><i class="dot" style="background:#5aa4e0;margin:0"></i>Sekolah</span></div>
    <div class="sec-h" style="display:flex;align-items:center;gap:6px">${fmtLong(ds)}<span style="flex:1"></span><button class="mini" style="border:2px solid var(--line);background:#fff;border-radius:99px;padding:2px 9px;font:800 12px Nunito" data-add="agenda" data-date="${ds}">＋ Tambah</button></div>
-   ${inf&&inf.nama.length?`<div class="dayinfo">${inf.nama.map(esc).join("<br>")}</div>`:""}
-   ${its.map(i=>itRow(i)).join("")}${sch.map(schRow).join("")}${!its.length&&!sch.length?`<div class="empty">Belum ada apa-apa. Ketuk ＋ Tambah.</div>`:""}`;
+   <div class="scr">${inf&&inf.nama.length?`<div class="dayinfo">${inf.nama.map(esc).join("<br>")}</div>`:""}
+   ${its.map(i=>itRow(i)).join("")}${sch.map(schRow).join("")}${!its.length&&!sch.length?`<div class="empty">Belum ada apa-apa. Ketuk ＋ Tambah.</div>`:""}</div>`;
 }
 
 /* ---------------- TO-DO 4 KUADRAN ---------------- */
 function renderTodo(){
   const open=items.filter(i=>i.kind==="tugas"&&!i.done);
   const ws=ymd(weekStart(new Date()));const doneW=items.filter(i=>i.kind==="tugas"&&i.done&&(i.doneAt||i.date)>=ws).length;
-  $("#sTodo").innerHTML=`<h2>✅ To-Do 4 Kuadran <span class="tag">${open.length} belum</span><span class="sp"></span><button class="mini" data-add="tugas">＋ Tugas</button></h2>
+  $("#sTodo").innerHTML=`<h2>✅ To-Do 4 Kuadran <span class="tag">${open.length} belum</span><span class="sp"></span><button class="mini" data-arsip>🗃️ Arsip</button><button class="mini" data-add="tugas">＋ Tugas</button></h2>
    <div class="quads">${QUADS.map(q=>{const td0=today();const rk=i=>!i.date?3:i.date<td0?0:i.date===td0?1:2;
      const L=open.filter(i=>qOf(i)===q.id).sort((a,b)=>rk(a)-rk(b)||(a.date||"9").localeCompare(b.date||"9")||byTime(a,b));
      return `<div class="quad" data-q="${q.id}" style="--qb:${q.b};--qd:${q.d};--qt:${q.x}"><h3>${q.t}<span class="qn">${L.length}</span></h3><div class="qs">${q.s}</div>
        <div class="ql">${L.map(i=>itRow(i,{date:true,noTime:true,drag:true})).join("")||`<div class="empty" style="padding:14px 4px">Belum ada tugas ✿</div>`}</div>
        ${L.length>3?`<div class="qmore">⇣ geser untuk ${L.length-3} lainnya</div>`:""}<button class="qadd" data-add="tugas" data-q="${q.id}">＋ tambah</button></div>`}).join("")}</div>
-   <div class="empty" style="margin-top:6px">✓ ${doneW} tugas selesai minggu ini · seret kartu ke kuadran lain untuk memindah</div>`;
+   <div class="empty" style="margin-top:6px">✓ ${doneW} tugas selesai minggu ini · <button class="lnk" data-arsip>lihat arsip tugas</button> · seret kartu ke kuadran lain untuk memindah</div>`;
 }
 
 /* ---------------- REKAP MINGGU INI ---------------- */
@@ -309,7 +309,7 @@ function renderPomo(){const el=$("#pomo");if(!el)return;const l=pomoLeft();
 setInterval(()=>{if(!P.run)return;const l=pomoLeft();if(l<=0){P.run=false;if(P.mode==="fokus"){P.n++;P.mode="rehat";P.left=5*60;notify("🍅 Sesi fokus selesai","Waktunya istirahat 5 menit.")}else{P.mode="fokus";P.left=25*60;notify("🍅 Istirahat selesai","Yuk lanjut fokus lagi.")}savePomo()}renderPomo()},1000);
 
 /* ---------------- render semua ---------------- */
-function renderAll(){if(!ready.p)return;renderHari();renderKal();renderTodo();renderRekap();renderTarget();renderHabit();updUndo()}
+function renderAll(){if(!ready.p)return;renderHari();renderKal();renderTodo();renderRekap();renderTarget();renderHabit();updUndo();if(arsipDraw)arsipDraw()}
 let rT=null;const soon=()=>{clearTimeout(rT);rT=setTimeout(()=>{const a=document.activeElement;if(a&&a.matches(".row-add input"))return soon();renderAll();if($("#q").value)search()},60)};
 
 /* ---------------- FORM agenda/tugas ---------------- */
@@ -365,6 +365,25 @@ function openForm(it,def={}){
       const now=new Date().toISOString();o.updatedAt=now;o.createdAt=o.createdAt||now;
       close();await saveItem(o,old,(it?"ubah ":"tambah ")+o.title);return}
   });
+}
+
+/* ---------------- ARSIP TUGAS ---------------- */
+let arsipDraw=null;
+function openArsip(){
+  const bg=document.createElement("div");bg.className="bg";document.body.appendChild(bg);let q="";
+  bg.innerHTML=`<div class="sheet"><h2>🗃️ Arsip tugas selesai</h2>
+    <input type="search" id="aQ" class="aq" placeholder="Cari tugas yang sudah selesai…" autocomplete="off">
+    <div class="results" id="aL"></div>
+    <div class="empty" style="font-size:12px">Urut dari tanggal selesai terbaru. Hapus centang untuk mengembalikan tugas ke To-Do.</div>
+    <div class="acts"><span class="sp"></span><button type="button" class="btn l" id="aX">Tutup</button></div></div>`;
+  arsipDraw=()=>{const L=items.filter(i=>i.kind==="tugas"&&i.done&&(!q||String(i.title).toLowerCase().includes(q)||catOf(i).n.toLowerCase().includes(q)))
+      .sort((a,b)=>(b.doneAt||b.date||"").localeCompare(a.doneAt||a.date||"")||byTime(a,b));
+    let h="",last=null;
+    for(const i of L){const d=i.doneAt||i.date||"";if(d!==last){h+=`<div class="sec-h">${d?"Selesai "+fmtLong(d):"Tanpa tanggal"}</div>`;last=d}h+=itRow(i,{date:true,noTime:true})}
+    bg.querySelector("#aL").innerHTML=h||`<div class="empty">${q?"Tidak ditemukan.":"Belum ada tugas yang selesai."}</div>`};
+  arsipDraw();
+  bg.querySelector("#aQ").addEventListener("input",e=>{q=e.target.value.trim().toLowerCase();arsipDraw()});
+  bg.addEventListener("click",e=>{if(e.target===bg||e.target.id==="aX"){bg.remove();arsipDraw=null}});
 }
 
 /* ---------------- ATUR LIBUR & CUTI ---------------- */
@@ -425,6 +444,7 @@ document.addEventListener("click",async e=>{
   const t=e.target;
   if(t.closest("[data-sclose]")){$("#q").value="";search();return}
   if(t.closest("[data-kalset]")){openKal();return}
+  if(t.closest("[data-arsip]")){openArsip();return}
   if(t.matches("[data-done]")){e.stopPropagation();await toggleDone(t.dataset.done,t.checked);return}
   const ad=t.closest("[data-add]");if(ad){openForm(null,{kind:ad.dataset.add,date:ad.dataset.date||(ad.dataset.add==="tugas"?today():S.sel),q:+ad.dataset.q||2});return}
   const day=t.closest("[data-day]");if(day){S.sel=day.dataset.day;const d=parseD(S.sel);S.view={y:d.getFullYear(),m:d.getMonth()};renderKal();return}

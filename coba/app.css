@@ -211,6 +211,20 @@ button{cursor:pointer}
 /* ---------- hasil cari ---------- */
 .results{max-height:60vh;overflow:auto}
 
+/* ---------- baris atas sama tinggi (Hari Ini, Kalender, To-Do) ---------- */
+.lnk{border:none;background:none;padding:0;font:inherit;color:var(--lilacD);text-decoration:underline;cursor:pointer}
+.aq{width:100%;border:2px solid var(--line);border-radius:14px;padding:9px 12px;font-size:16px;background:#fff;margin-bottom:6px}
+@media (min-width:821px){
+  .grid{align-items:stretch}
+  .s-rekap,.s-target,.s-habit,.s-apps{align-self:start}
+  .s-hari,.s-kal,.s-todo{display:flex;flex-direction:column;min-height:720px}
+  .s-hari>h2,.s-kal>h2,.s-todo>h2{flex:none}
+  .scr{flex:1 1 0;min-height:140px;overflow-y:auto;contain:size;overscroll-behavior:contain;margin:0 -4px;padding:0 4px;scrollbar-width:thin;scrollbar-color:var(--lilac) transparent}
+  .s-hari .pomo{flex:none}
+  .s-todo .quads{flex:1 1 0;min-height:0;grid-template-rows:1fr 1fr}
+  .s-todo .quad{min-height:0}
+  .s-todo .quad .ql{height:auto;flex:1 1 0;min-height:60px;contain:size}
+}
 /* ---------- tab bawah (HP) ---------- */
 .tabs{display:none}
 #pdvCloud{left:auto!important;right:16px!important;bottom:14px!important;top:auto!important;background:var(--cream)!important;border:2px solid #fff!important;color:var(--ink)!important;box-shadow:var(--sh)!important}
