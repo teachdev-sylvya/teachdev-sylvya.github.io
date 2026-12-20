@@ -258,12 +258,33 @@ function renderRekap(){
   const openW=T.filter(i=>!i.done).sort((a,b)=>a.date.localeCompare(b.date));
   const per=Object.entries(CATS).map(([k,c])=>{const t=T.filter(i=>normCat(i.cat)===k);return {c,t:t.length,d:t.filter(i=>i.done).length}}).filter(x=>x.t);
   $("#sRekap").innerHTML=`<h2>📊 Rekap Minggu Ini <span class="tag">${fmtShort(a)} – ${fmtShort(b)}</span></h2>
-   <div class="rk"><div class="ring" style="--p:${pct}">${pct}%</div><div class="bars">
+   <div class="rk"><button class="ring" style="--p:${pct}" data-rekap title="Lihat tugas selesai & belum selesai">${pct}%<small>rincian</small></button><div class="bars">
    ${per.length?per.map(x=>`<div class="bar"><div class="lb"><span style="color:${x.c.hex}">${x.c.n}</span><span>${x.d}/${x.t}</span></div><div class="tr"><i style="width:${Math.round(x.d/x.t*100)}%;background:${x.c.hex}"></i></div></div>`).join(""):`<div class="empty">Belum ada tugas bertenggat minggu ini.</div>`}</div></div>
    <div class="stats"><div class="stat"><b>${dn}/${T.length}</b><span>tugas selesai</span></div><div class="stat"><b>${agN}</b><span>agenda</span></div><div class="stat"><b>${hTot?Math.round(hOn/hTot*100)+"%":"–"}</b><span>kebiasaan</span></div></div>
-   <div class="scr">${openW.length?`<div class="sec-h">Belum selesai minggu ini (${openW.length})</div>`+openW.map(i=>itRow(i,{date:true,noTime:true})).join(""):`<div class="empty" style="margin-top:8px">Semua tugas minggu ini sudah selesai 🎉</div>`}
-   ${lateL.filter(i=>i.date<a).length?`<div class="sec-h" style="color:#c0303f">⚠️ Lewat tenggat dari minggu sebelumnya (${lateL.filter(i=>i.date<a).length})</div>`+lateL.filter(i=>i.date<a).map(i=>itRow(i,{date:true,noTime:true})).join(""):""}
-   </div><div class="empty" style="font-size:12px">Centang kalau sudah selesai, atau ketuk tugasnya untuk ganti tanggal / hapus.</div>`;
+   <div class="scr"><div class="rkp">
+     <button data-rekap="done"><b>${dn}</b><span>selesai</span></button>
+     <button data-rekap="open" class="${openW.length?"o":""}"><b>${openW.length}</b><span>belum selesai</span></button>
+     <button data-rekap="late" class="${lateL.filter(i=>i.date<a).length?"l":""}"><b>${lateL.filter(i=>i.date<a).length}</b><span>lewat tenggat</span></button></div>
+     <div class="empty" style="margin-top:6px">${openW.length?"Masih ada tugas minggu ini yang belum selesai.":T.length?"Semua tugas minggu ini sudah selesai 🎉":"Belum ada tugas bertenggat minggu ini."}</div></div>
+   <div class="empty" style="font-size:12px">Ketuk donat untuk melihat tugas yang selesai dan yang belum.</div>`;
+}
+/* ---------------- RINCIAN REKAP (popup dari donat) ---------------- */
+let rekapDraw=null;
+function openRekap(focus){
+  const bg=document.createElement("div");bg.className="bg";document.body.appendChild(bg);
+  rekapDraw=()=>{const ws=weekStart(new Date()),a=ymd(ws),b=ymd(addDays(ws,6)),tdn=today();
+    const T=items.filter(i=>i.kind==="tugas"&&i.date>=a&&i.date<=b);
+    const D=T.filter(i=>i.done).sort((x,y)=>(y.doneAt||y.date).localeCompare(x.doneAt||x.date));
+    const O=T.filter(i=>!i.done).sort((x,y)=>x.date.localeCompare(y.date)||byTime(x,y));
+    const Lt=items.filter(i=>i.kind==="tugas"&&!i.done&&!!i.date&&i.date<a).sort((x,y)=>x.date.localeCompare(y.date));
+    const sec=(id,t,L,em,cls)=>`<div class="sec-h ${cls||""}" id="rk-${id}">${t} (${L.length})</div>`+(L.map(i=>itRow(i,{date:true,noTime:true})).join("")||`<div class="empty">${em}</div>`);
+    bg.innerHTML=`<div class="sheet"><h2>📊 Tugas minggu ini <span style="font:800 13px Nunito;color:var(--muted)">${fmtShort(a)} – ${fmtShort(b)}</span></h2>
+      <div class="results">${sec("open","⏳ Belum selesai",O,"Tidak ada. Semua beres 🎉")}${Lt.length?sec("late","⚠️ Lewat tenggat dari minggu sebelumnya",Lt,"","late"):""}${sec("done","✅ Sudah selesai",D,"Belum ada tugas yang selesai minggu ini.")}</div>
+      <div class="empty" style="font-size:12px">Centang atau hapus centang untuk mengubah status. Ketuk tugas untuk ganti tanggal atau hapus.</div>
+      <div class="acts"><span class="sp"></span><button type="button" class="btn l" data-rkx>Tutup</button></div></div>`};
+  rekapDraw();
+  if(focus){const el=bg.querySelector("#rk-"+focus);if(el)el.scrollIntoView({block:"start"})}
+  bg.addEventListener("click",e=>{if(e.target===bg||e.target.closest("[data-rkx]")){bg.remove();rekapDraw=null}});
 }
 
 /* ---------------- TARGET BULAN ---------------- */
@@ -313,7 +334,7 @@ setInterval(()=>{if(!P.run)return;const l=pomoLeft();if(l<=0){P.run=false;if(P.m
 
 /* ---------------- render semua ---------------- */
 if(!window.__kasLoaded){window.__kasLoaded=1;const ks=document.createElement("script");ks.src="js/kas.js?v="+(window.PDV_V||1);document.body.appendChild(ks)}
-function renderAll(){if(!ready.p)return;renderHari();renderKal();renderTodo();renderRekap();renderTarget();renderHabit();updUndo();if(arsipDraw)arsipDraw()}
+function renderAll(){if(!ready.p)return;renderHari();renderKal();renderTodo();renderRekap();renderTarget();renderHabit();updUndo();if(arsipDraw)arsipDraw();if(rekapDraw)rekapDraw()}
 let rT=null;const soon=()=>{clearTimeout(rT);rT=setTimeout(()=>{const a=document.activeElement;if(a&&a.matches(".row-add input"))return soon();renderAll();if($("#q").value)search()},60)};
 
 /* ---------------- FORM agenda/tugas ---------------- */
@@ -449,6 +470,7 @@ document.addEventListener("click",async e=>{
   if(t.closest("[data-sclose]")){$("#q").value="";search();return}
   if(t.closest("[data-kalset]")){openKal();return}
   if(t.closest("[data-arsip]")){openArsip();return}
+  {const rk=t.closest("[data-rekap]");if(rk){openRekap(rk.dataset.rekap);return}}
   if(t.matches("[data-done]")){e.stopPropagation();await toggleDone(t.dataset.done,t.checked);return}
   const ad=t.closest("[data-add]");if(ad){openForm(null,{kind:ad.dataset.add,date:ad.dataset.date||(ad.dataset.add==="tugas"?today():S.sel),q:+ad.dataset.q||2});return}
   const day=t.closest("[data-day]");if(day){S.sel=day.dataset.day;const d=parseD(S.sel);S.view={y:d.getFullYear(),m:d.getMonth()};renderKal();return}

@@ -73,21 +73,32 @@ function drawGraf(){const el=$("#sKasG");if(!el)return;
   el.innerHTML=`<h2>📈 Keuangan Bulan Ini<span class="sp"></span></h2>
    <div class="calnav kasnav"><button data-knav="-1" aria-label="Bulan sebelumnya">‹</button><b>${BULAN[view.m]} ${view.y}</b><button data-knav="1" aria-label="Bulan berikutnya">›</button></div>
    <div class="kstat"><div class="in"><span>Masuk</span><b>${rpS(tin)}</b></div><div class="out"><span>Keluar</span><b>${rpS(tout)}</b></div><div class="${tin-tout<0?"neg":""}"><span>Selisih</span><b>${rpS(tin-tout)}</b></div></div>
-   <div class="kgraf" id="kGraf" role="img" aria-label="Grafik kumulatif pemasukan dan pengeluaran ${BULAN[view.m]}"></div>
-   <div class="klegend"><span><i style="background:#3f9a62"></i>Pemasukan</span><span><i style="background:#d9577a"></i>Pengeluaran</span><span class="mut">kumulatif per tanggal</span></div>
-   ${top.length?`<div class="ktop">${top.map(([k,v])=>`<span class="chip" style="background:#fde6ef;color:#b9406e">${esc(k)} · ${rpS(v)}</span>`).join("")}</div>`:""}`;
+   <button class="kgraf" id="kGraf" data-krinci aria-label="Diagram donat pemasukan dan pengeluaran ${BULAN[view.m]}, ketuk untuk rincian"></button>
+   <div class="klegend"><span><i style="background:#3f9a62"></i>Pemasukan</span><span><i style="background:#d9577a"></i>Pengeluaran</span><span class="mut">ketuk donat untuk rincian</span></div>`;
   plot(L);}
-function plot(L){const box=$("#kGraf");if(!box)return;const W=box.clientWidth||300,H=box.clientHeight||150;
-  const dim=new Date(view.y,view.m+1,0).getDate();const td=new Date();const last=(td.getFullYear()===view.y&&td.getMonth()===view.m)?td.getDate():dim;
-  const ci=[],co=[];let a=0,b=0;for(let d=1;d<=dim;d++){const ds=mKey()+"-"+pad(d);L.forEach(t=>{if(t.d===ds){if(t.t==="in")a+=t.n;else b+=t.n}});ci.push(a);co.push(b)}
-  const mx=Math.max(1,a,b),px=12,py=10,x=d=>px+(W-2*px)*(d-1)/Math.max(1,dim-1),y=v=>H-py-(H-2*py)*v/mx;
-  const path=arr=>arr.slice(0,last).map((v,i)=>(i?"L":"M")+x(i+1).toFixed(1)+" "+y(v).toFixed(1)).join(" ");
-  const grid=[0,.5,1].map(f=>`<line x1="${px}" x2="${W-px}" y1="${y(mx*f)}" y2="${y(mx*f)}" stroke="#eadff7" stroke-dasharray="4 4"/><text x="${px}" y="${y(mx*f)-3}" font-size="10" fill="#857a9c">${f?rpS(mx*f):""}</text>`).join("");
-  const ticks=[1,10,20,dim].map(d=>`<text x="${x(d)}" y="${H-1}" font-size="10" fill="#857a9c" text-anchor="middle">${d}</text>`).join("");
-  box.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${grid}${ticks}
-    <path d="${path(ci)}" fill="none" stroke="#3f9a62" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-    <path d="${path(co)}" fill="none" stroke="#d9577a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-    <circle cx="${x(last)}" cy="${y(ci[last-1]||0)}" r="4" fill="#3f9a62"/><circle cx="${x(last)}" cy="${y(co[last-1]||0)}" r="4" fill="#d9577a"/></svg>`}
+/* donat: pemasukan vs pengeluaran, tengah = selisih */
+function plot(L){const box=$("#kGraf");if(!box)return;const W=box.clientWidth||260,H=box.clientHeight||170;
+  const tin=L.filter(t=>t.t==="in").reduce((s,t)=>s+t.n,0),tout=L.filter(t=>t.t==="out").reduce((s,t)=>s+t.n,0),tot=tin+tout;
+  const D=Math.max(120,Math.min(W,H)-14),sw=Math.max(16,Math.min(34,D*.12)),R=D/2-sw/2-2,cx=W/2,cy=H/2,C=2*Math.PI*R;
+  const fin=tot?C*tin/tot:0;const sel=tin-tout;
+  box.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+    <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#f2ecfa" stroke-width="${sw}"/>
+    ${tot?`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#d9577a" stroke-width="${sw}" stroke-dasharray="${C} 0" transform="rotate(-90 ${cx} ${cy})"/>
+    <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#3f9a62" stroke-width="${sw}" stroke-dasharray="${fin} ${C}" transform="rotate(-90 ${cx} ${cy})"/>`:""}
+    <text x="${cx}" y="${cy-8}" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="12" fill="#857a9c">${tot?"Selisih":"Belum ada catatan"}</text>
+    ${tot?`<text x="${cx}" y="${cy+16}" text-anchor="middle" font-family="Fredoka" font-weight="600" font-size="${Math.max(16,Math.min(24,R/3.2))}" fill="${sel<0?"#d9577a":"#3f9a62"}">${esc(rpS(sel))}</text>
+    ${R>=80?"":"<!--"}<text x="${cx}" y="${cy+34}" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="11" fill="#857a9c">${Math.round(tout/Math.max(1,tin)*100)}% dari pemasukan terpakai</text>${R>=80?"":"-->"}`:""}</svg>`}
+/* rincian per kategori (popup) */
+function openRinci(){const mk=mKey(),L=(K.tx[mk]||[]).filter(t=>t.t==="in"||t.t==="out");
+  const grp=t=>{const o={};L.filter(x=>x.t===t).forEach(x=>{const k=x.k||"Lainnya";(o[k]||=[]).push(x)});return Object.entries(o).map(([k,a])=>[k,a.reduce((s,x)=>s+x.n,0),a.sort((p,q)=>q.d.localeCompare(p.d))]).sort((p,q)=>q[1]-p[1])};
+  const sec=(t,ttl,col)=>{const G=grp(t),T=G.reduce((s,x)=>s+x[1],0);
+    return `<div class="sec-h" style="color:${col}">${ttl} · ${rp(T)}</div>`+(G.map(([k,v,a])=>`<details class="krc"><summary><span class="nm">${esc(k)}</span><span class="v">${rp(v)} <em>${T?Math.round(v/T*100):0}%</em></span><span class="tr"><i style="width:${G[0][1]?v/G[0][1]*100:0}%;background:${col}"></i></span></summary>
+      ${a.map(x=>`<div class="krt"><span>${esc(x.d.slice(8))}/${esc(x.d.slice(5,7))}</span><span class="c">${esc(x.c||x.k)}<small>${esc((K.akun.find(z=>z.id===x.a)||{}).nm||"")}</small></span><b>${rp(x.n)}</b></div>`).join("")}</details>`).join("")||`<div class="empty">Belum ada.</div>`)};
+  const bg=document.createElement("div");bg.className="bg";document.body.appendChild(bg);
+  bg.innerHTML=`<div class="sheet"><h2>📈 Rincian ${BULAN[view.m]} ${view.y}</h2><div class="results">${sec("in","Pemasukan","#3f9a62")}${sec("out","Pengeluaran","#d9577a")}</div>
+    <div class="empty" style="font-size:12px">Ketuk kategori untuk melihat daftar transaksinya. Ubah atau hapus transaksi lewat Buku Kas.</div>
+    <div class="acts"><a class="btn l" href="../BukuKas/#laporan" style="text-decoration:none">Buka laporan Buku Kas ↗</a><span class="sp"></span><button type="button" class="btn l" data-krx>Tutup</button></div></div>`;
+  bg.addEventListener("click",e=>{if(e.target===bg||e.target.closest("[data-krx]"))bg.remove()})}
 function drawAset(){const el=$("#sKasA");if(!el)return;
   const AA=allAset(),as=AA.filter(a=>a.j!=="hutang"),hu=K.aset.filter(a=>a.j==="hutang");
   const TD=totSaldo(),TA=as.reduce((s,a)=>s+aVal(a),0)+TD,TH=hu.reduce((s,a)=>s+aVal(a),0);
@@ -134,6 +145,7 @@ const num=s=>+String(s||"").replace(/[^\d]/g,"")||0;
 
 /* ---------- aksi ---------- */
 document.addEventListener("click",async e=>{const t=e.target;
+  if(t.closest("[data-krinci]")){openRinci();return}
   const kn=t.closest("[data-knav]");if(kn){view.m+=+kn.dataset.knav;if(view.m<0){view.m=11;view.y--}if(view.m>11){view.m=0;view.y++}drawGraf();return}
   const kt=t.closest("[data-kt]");if(kt){fT=kt.dataset.kt;fK="";fKman=false;fA=fT==="in"?(K.akun.find(a=>a.j==="bank")||K.akun[0]).id:(K.set.lastA||fA);drawCatat();return}
   const kd=t.closest("[data-kdel]");if(kd&&!busy){const id=kd.dataset.kdel;let gone=[];busy=true;
