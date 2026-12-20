@@ -119,7 +119,15 @@ button{cursor:pointer}
 
 /* ---------- 4 kuadran ---------- */
 .quads{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.quad{border-radius:18px;padding:9px;background:var(--qb);border:2px solid #fff;box-shadow:0 0 0 2px var(--qd) inset;min-height:110px}
+.quads{grid-auto-rows:1fr}
+.quad{border-radius:18px;padding:9px;background:var(--qb);border:2px solid #fff;box-shadow:0 0 0 2px var(--qd) inset;display:flex;flex-direction:column;min-width:0}
+.quad h3{display:flex;align-items:flex-start;gap:6px}
+.quad .qn{margin-left:auto;background:#fff;border-radius:99px;min-width:24px;padding:1px 7px;text-align:center;font:800 12px Nunito;color:var(--qt);flex:none}
+.quad .ql{height:236px;overflow-y:auto;overscroll-behavior:contain;margin:0 -3px;padding:0 3px;scrollbar-width:thin;scrollbar-color:var(--qd) transparent}
+.quad .ql .tt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px}
+.quad .ql .mt{display:flex;flex-wrap:wrap;gap:3px 0}
+.qmore{font:800 11px Nunito;color:var(--qt);text-align:center;margin:3px 0 4px;opacity:.8}
+.quad .qadd{margin-top:auto}
 .quad h3{margin:0 0 2px;font:600 14px Fredoka;color:var(--qt)}
 .quad .qs{font:800 10.5px Nunito;color:var(--qt);opacity:.8;margin-bottom:4px}
 .quad .it{margin:5px 0;padding:6px 7px}

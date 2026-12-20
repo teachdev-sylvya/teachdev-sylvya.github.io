@@ -177,12 +177,13 @@ function itRow(it,o={}){
   const tm=it.kind==="agenda"?(it.start?it.start+(it.end?"<br>"+it.end:""):"Seharian"):(it.start||"");
   const ck=it.kind==="tugas"?`<input type="checkbox" class="ck" data-done="${esc(it.id)}" ${it.done?"checked":""}>`:`<span class="dot" style="background:${c.c}"></span>`;
   const chips=[`<span class="chip" style="background:color-mix(in srgb,${c.hex} 14%,#fff);color:${c.hex}">${c.n}</span>`];
-  if(o.date&&it.date)chips.push(`<span class="chip ${late?"late":it.date===today()?"today":""}">${late?"lewat · ":""}${fmtShort(it.date)}</span>`);
+  if(o.drag&&it.date)chips.unshift(`<span class="chip ${late?"late":it.date===today()?"today":""}">${late?"lewat · ":it.date===today()?"hari ini · ":""}${fmtShort(it.date)}</span>`);
+  else if(o.date&&it.date)chips.push(`<span class="chip ${late?"late":it.date===today()?"today":""}">${late?"lewat · ":""}${fmtShort(it.date)}</span>`);
   else if(late)chips.push(`<span class="chip late">lewat · ${fmtShort(it.date)}</span>`);
   if(it.repeat&&it.repeat!=="none")chips.push(`<span class="chip">🔁 rutin</span>`);
   if(it.toTd)chips.push(`<span class="chip sch">🔬 Teacher Dev</span>`);if(it.toWk)chips.push(`<span class="chip sch">🏫 Kurikulum</span>`);
   return `<div class="it ${it.done?"done":""}" data-id="${esc(it.id)}" ${o.drag?'draggable="true"':""}>${ck}${o.noTime||(it.kind==="tugas"&&!it.start)?"":`<span class="tm">${tm}</span>`}
-    <div class="bd"><div class="tt">${esc(it.title)}</div><div class="mt">${chips.join("")}${it.notes?" "+esc(it.notes).slice(0,80):""}</div></div></div>`;
+    <div class="bd"><div class="tt">${esc(it.title)}</div><div class="mt">${chips.join("")}${it.notes&&!o.drag?" "+esc(it.notes).slice(0,80):""}</div></div></div>`;
 }
 const schRow=e=>`<div class="it sch"><span class="dot" style="background:#5aa4e0"></span><div class="bd"><div class="tt">${esc(e.t)}</div><div class="mt"><span class="chip sch">${e.src}</span>${e.end&&e.end!==e.start?"s.d. "+fmtShort(e.end):""}</div></div></div>`;
 function schoolOn(ds){const out=[];
@@ -235,9 +236,11 @@ function renderTodo(){
   const open=items.filter(i=>i.kind==="tugas"&&!i.done);
   const ws=ymd(weekStart(new Date()));const doneW=items.filter(i=>i.kind==="tugas"&&i.done&&(i.doneAt||i.date)>=ws).length;
   $("#sTodo").innerHTML=`<h2>✅ To-Do 4 Kuadran <span class="tag">${open.length} belum</span><span class="sp"></span><button class="mini" data-add="tugas">＋ Tugas</button></h2>
-   <div class="quads">${QUADS.map(q=>{const L=open.filter(i=>qOf(i)===q.id).sort((a,b)=>(a.date||"9").localeCompare(b.date||"9"));
-     return `<div class="quad" data-q="${q.id}" style="--qb:${q.b};--qd:${q.d};--qt:${q.x}"><h3>${q.t}</h3><div class="qs">${q.s}</div>
-       ${L.map(i=>itRow(i,{date:true,noTime:true,drag:true})).join("")}<button class="qadd" data-add="tugas" data-q="${q.id}">＋ tambah</button></div>`}).join("")}</div>
+   <div class="quads">${QUADS.map(q=>{const td0=today();const rk=i=>!i.date?3:i.date<td0?0:i.date===td0?1:2;
+     const L=open.filter(i=>qOf(i)===q.id).sort((a,b)=>rk(a)-rk(b)||(a.date||"9").localeCompare(b.date||"9")||byTime(a,b));
+     return `<div class="quad" data-q="${q.id}" style="--qb:${q.b};--qd:${q.d};--qt:${q.x}"><h3>${q.t}<span class="qn">${L.length}</span></h3><div class="qs">${q.s}</div>
+       <div class="ql">${L.map(i=>itRow(i,{date:true,noTime:true,drag:true})).join("")||`<div class="empty" style="padding:14px 4px">Belum ada tugas ✿</div>`}</div>
+       ${L.length>3?`<div class="qmore">⇣ geser untuk ${L.length-3} lainnya</div>`:""}<button class="qadd" data-add="tugas" data-q="${q.id}">＋ tambah</button></div>`}).join("")}</div>
    <div class="empty" style="margin-top:6px">✓ ${doneW} tugas selesai minggu ini · seret kartu ke kuadran lain untuk memindah</div>`;
 }
 
