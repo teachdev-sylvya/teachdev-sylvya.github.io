@@ -149,7 +149,7 @@ function toast(msg,canUndo){let t=$(".toast");if(t)t.remove();t=document.createE
 
 /* ---------------- baris item ---------------- */
 function itRow(it,o={}){
-  const c=catOf(it);const late=it.kind==="tugas"&&!it.done&&it.date<today();
+  const c=catOf(it);const late=it.kind==="tugas"&&!it.done&&!!it.date&&it.date<today();
   const tm=it.kind==="agenda"?(it.start?it.start+(it.end?"<br>"+it.end:""):"Seharian"):(it.start||"");
   const ck=it.kind==="tugas"?`<input type="checkbox" class="ck" data-done="${esc(it.id)}" ${it.done?"checked":""}>`:`<span class="dot" style="background:${c.c}"></span>`;
   const chips=[`<span class="chip" style="background:color-mix(in srgb,${c.hex} 14%,#fff);color:${c.hex}">${c.n}</span>`];
@@ -170,7 +170,7 @@ function schoolOn(ds){const out=[];
 function renderHari(){
   const ds=today();
   const ag=items.filter(i=>i.kind==="agenda"&&occursOn(i,ds)).sort(byTime);
-  const tg=items.filter(i=>i.kind==="tugas"&&(i.date===ds||(!i.done&&i.date<ds))).sort((a,b)=>(a.done-b.done)||a.date.localeCompare(b.date)||byTime(a,b));
+  const tg=items.filter(i=>i.kind==="tugas"&&(i.date===ds||(!i.done&&!!i.date&&i.date<ds))).sort((a,b)=>(a.done-b.done)||a.date.localeCompare(b.date)||byTime(a,b));
   const sch=schoolOn(ds);const inf=window.DPL?DPL.infoHari(ds):null;
   const hb=habits.slice().sort((a,b)=>(a.order||0)-(b.order||0));
   $("#sHari").innerHTML=`<h2>🌤️ Hari Ini <span class="tag">${fmtShort(ds)}</span><span class="sp"></span><button class="mini" data-add="agenda" data-date="${ds}">＋ Agenda</button></h2>
@@ -223,13 +223,16 @@ function renderRekap(){
   const pct=T.length?Math.round(dn/T.length*100):0;
   let agN=0;for(let i=0;i<7;i++){const ds=ymd(addDays(ws,i));agN+=items.filter(it=>it.kind==="agenda"&&occursOn(it,ds)).length}
   let hTot=0,hOn=0;const tdn=today();for(let i=0;i<7;i++){const ds=ymd(addDays(ws,i));if(ds>tdn)break;habits.forEach(h=>{hTot++;if(h.log&&h.log[ds])hOn++})}
-  const late=items.filter(i=>i.kind==="tugas"&&!i.done&&i.date<tdn).length;
+  const lateL=items.filter(i=>i.kind==="tugas"&&!i.done&&!!i.date&&i.date<tdn).sort((a,b)=>a.date.localeCompare(b.date));const late=lateL.length;
+  const openW=T.filter(i=>!i.done).sort((a,b)=>a.date.localeCompare(b.date));
   const per=Object.entries(CATS).map(([k,c])=>{const t=T.filter(i=>normCat(i.cat)===k);return {c,t:t.length,d:t.filter(i=>i.done).length}}).filter(x=>x.t);
   $("#sRekap").innerHTML=`<h2>📊 Rekap Minggu Ini <span class="tag">${fmtShort(a)} – ${fmtShort(b)}</span></h2>
    <div class="rk"><div class="ring" style="--p:${pct}">${pct}%</div><div class="bars">
    ${per.length?per.map(x=>`<div class="bar"><div class="lb"><span style="color:${x.c.hex}">${x.c.n}</span><span>${x.d}/${x.t}</span></div><div class="tr"><i style="width:${Math.round(x.d/x.t*100)}%;background:${x.c.hex}"></i></div></div>`).join(""):`<div class="empty">Belum ada tugas bertenggat minggu ini.</div>`}</div></div>
    <div class="stats"><div class="stat"><b>${dn}/${T.length}</b><span>tugas selesai</span></div><div class="stat"><b>${agN}</b><span>agenda</span></div><div class="stat"><b>${hTot?Math.round(hOn/hTot*100)+"%":"–"}</b><span>kebiasaan</span></div></div>
-   ${late?`<div class="dayinfo" style="margin-top:10px">⚠️ ${late} tugas lewat tenggat. Cek di Hari Ini atau To-Do.</div>`:""}`;
+   ${openW.length?`<div class="sec-h">Belum selesai minggu ini (${openW.length})</div>`+openW.map(i=>itRow(i,{date:true,noTime:true})).join(""):`<div class="empty" style="margin-top:8px">Semua tugas minggu ini sudah selesai 🎉</div>`}
+   ${lateL.filter(i=>i.date<a).length?`<div class="sec-h" style="color:#c0303f">⚠️ Lewat tenggat dari minggu sebelumnya (${lateL.filter(i=>i.date<a).length})</div>`+lateL.filter(i=>i.date<a).map(i=>itRow(i,{date:true,noTime:true})).join(""):""}
+   <div class="empty" style="font-size:12px">Centang kalau sudah selesai, atau ketuk tugasnya untuk ganti tanggal / hapus.</div>`;
 }
 
 /* ---------------- TARGET BULAN ---------------- */
