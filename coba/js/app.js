@@ -151,11 +151,14 @@ $("#app").innerHTML=`
   <section class="card lilac s-rekap" id="sRekap"></section>
   <section class="card yellow s-target" id="sTarget"></section>
   <section class="card peach s-habit" id="sHabit"></section>
+  <section class="card lilac s-kas" id="sKasG"></section>
+  <section class="card mint s-kas" id="sKasA"></section>
+  <section class="card pink s-kas" id="sKasC"></section>
   <section class="card sky s-apps" id="sApps"></section>
 </main>
 <nav class="tabs" id="tabs">
   <button data-tab="hari"><span>🌤️</span>Hari Ini</button><button data-tab="kal"><span>📅</span>Kalender</button>
-  <button data-tab="todo"><span>✅</span>To-Do</button><button data-tab="lain"><span>🎯</span>Lainnya</button></nav>`;
+  <button data-tab="todo"><span>✅</span>To-Do</button><button data-tab="kas"><span>💰</span>Kas</button><button data-tab="lain"><span>🎯</span>Lainnya</button></nav>`;
 const setTab=t=>{S.tab=t;document.body.dataset.tab=t;saveUI();document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));window.scrollTo(0,0)};
 setTab(S.tab||"hari");
 $("#tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b)setTab(b.dataset.tab)};
@@ -309,6 +312,7 @@ function renderPomo(){const el=$("#pomo");if(!el)return;const l=pomoLeft();
 setInterval(()=>{if(!P.run)return;const l=pomoLeft();if(l<=0){P.run=false;if(P.mode==="fokus"){P.n++;P.mode="rehat";P.left=5*60;notify("🍅 Sesi fokus selesai","Waktunya istirahat 5 menit.")}else{P.mode="fokus";P.left=25*60;notify("🍅 Istirahat selesai","Yuk lanjut fokus lagi.")}savePomo()}renderPomo()},1000);
 
 /* ---------------- render semua ---------------- */
+if(!window.__kasLoaded){window.__kasLoaded=1;const ks=document.createElement("script");ks.src="js/kas.js?v="+(window.PDV_V||1);document.body.appendChild(ks)}
 function renderAll(){if(!ready.p)return;renderHari();renderKal();renderTodo();renderRekap();renderTarget();renderHabit();updUndo();if(arsipDraw)arsipDraw()}
 let rT=null;const soon=()=>{clearTimeout(rT);rT=setTimeout(()=>{const a=document.activeElement;if(a&&a.matches(".row-add input"))return soon();renderAll();if($("#q").value)search()},60)};
 

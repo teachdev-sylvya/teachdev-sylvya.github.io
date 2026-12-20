@@ -55,8 +55,9 @@ button{cursor:pointer}
 .grid{display:grid;gap:16px;grid-template-columns:repeat(12,minmax(0,1fr));align-items:start}
 .s-hari{grid-column:span 4}.s-kal{grid-column:span 4}.s-todo{grid-column:span 4}
 .s-rekap{grid-column:span 4}.s-target{grid-column:span 4}.s-habit{grid-column:span 4}
-.s-apps{grid-column:span 12}
+.s-apps{grid-column:span 12}.s-kas{grid-column:span 4}
 @media (max-width:1180px){.s-hari,.s-kal,.s-todo,.s-rekap,.s-target,.s-habit{grid-column:span 6}}
+@media (max-width:1000px){.s-kas{grid-column:span 12}}
 .card{background:var(--cream);border:3px solid #fff;border-radius:var(--r);box-shadow:var(--sh);padding:14px 14px 12px;position:relative;
   background-image:repeating-linear-gradient(transparent 0 29px,rgba(201,176,239,.18) 29px 30px)}
 .card h2{font:600 19px Fredoka,sans-serif;margin:0 0 10px;display:flex;align-items:center;gap:8px;color:var(--ink)}
@@ -225,6 +226,42 @@ button{cursor:pointer}
   .s-todo .quad{min-height:0}
   .s-todo .quad .ql{height:auto;flex:1 1 0;min-height:60px;contain:size}
 }
+/* ---------- Buku Kas (3 kartu sama tinggi) ---------- */
+.s-kas{display:flex;flex-direction:column}
+@media (min-width:1001px){.s-kas{min-height:470px;align-self:stretch}}
+.s-kas h2 a.lk{font:800 12px Nunito;color:var(--lilacD);text-decoration:none;border:2px solid var(--line);background:#fff;border-radius:99px;padding:3px 10px}
+.kasnav{margin-bottom:6px}
+.kstat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.kstat div{background:#fff;border:2px solid var(--line);border-radius:14px;padding:6px 8px}
+.kstat span{display:block;font:800 11px Nunito;color:var(--muted)}
+.kstat b{font:600 17px Fredoka;color:var(--ink);white-space:nowrap}
+.kstat .in b{color:#3f9a62}.kstat .out b{color:#d9577a}.kstat .neg b,.kwal .neg{color:#d9577a}
+.kgraf{flex:1 1 0;min-height:150px;margin:8px 0 2px;background:#fff;border:2px solid var(--line);border-radius:14px;overflow:hidden;contain:size}
+.kgraf svg{display:block}
+.klegend{display:flex;flex-wrap:wrap;gap:4px 12px;font:800 11.5px Nunito;color:var(--ink)}
+.klegend i{display:inline-block;width:12px;height:4px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.klegend .mut{color:var(--muted)}
+.ktop{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 0}
+.kbig{background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px 12px;text-align:center}
+.kbig b{display:block;font:600 30px/1.1 Fredoka;color:var(--mintD)}
+.kbig span{font:700 12.5px Nunito;color:var(--muted)}.kbig strong{color:var(--ink)}
+.kbars{margin-top:8px;flex:1 1 auto}
+.kbars .bar{margin:6px 0}.kbars .lb{display:flex;justify-content:space-between;gap:8px;font:800 12px Nunito}
+.kbars .tr{height:9px;border-radius:99px;background:#f2ecfa;overflow:hidden;margin-top:2px}.kbars .tr i{display:block;height:100%;border-radius:99px}
+.kwal{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.kwal span{background:#fff;border:2px solid var(--line);border-radius:12px;padding:5px 8px;display:flex;justify-content:space-between;gap:6px;font-size:12.5px}
+.kwal em{font-style:normal;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kfoot{font-size:11.5px;margin-top:auto;padding-bottom:0}
+.kseg{margin:0 0 2px}.kseg button{flex:1}
+.kseg button[data-kt="in"].on{background:#3f9a62;border-color:#3f9a62}.kseg button[data-kt="out"].on{background:#d9577a;border-color:#d9577a}
+#sKasC .f{margin:6px 0}
+#sKasC .kgo{width:100%;margin-top:4px}
+.kwarn{font:700 12px Nunito;color:#b06a00;background:#fff5dc;border-radius:10px;padding:6px 8px;margin-top:6px}
+.kcon{margin-top:6px;font-size:12.5px}.kcon summary{cursor:pointer;font:800 12.5px Nunito;color:var(--lilacD)}
+.kcon p{margin:4px 0;color:var(--muted)}.krow{display:flex;gap:6px}.krow input{flex:1;min-width:0;padding:8px 10px;border-radius:12px;border:2px solid var(--line);font-size:16px}
+.kamt{font:600 14px Fredoka;min-width:74px;padding-top:1px}.kamt.in{color:#3f9a62}.kamt.out{color:#d9577a}
+#sKasC .kl{min-height:90px}
+@media (max-width:1000px){.kgraf{flex:none;height:170px;contain:none}#sKasC .kl{contain:none;flex:none;max-height:260px}}
 /* ---------- tab bawah (HP) ---------- */
 .tabs{display:none}
 #pdvCloud{left:auto!important;right:16px!important;bottom:14px!important;top:auto!important;background:var(--cream)!important;border:2px solid #fff!important;color:var(--ink)!important;box-shadow:var(--sh)!important}
@@ -233,7 +270,7 @@ button{cursor:pointer}
   .grid{display:block}
   .grid>section{display:none;margin-bottom:14px}
   body[data-tab="hari"] .s-hari,body[data-tab="kal"] .s-kal,body[data-tab="todo"] .s-todo,
-  body[data-tab="lain"] .s-rekap,body[data-tab="lain"] .s-target,body[data-tab="lain"] .s-habit,body[data-tab="lain"] .s-apps{display:block}
+  body[data-tab="lain"] .s-rekap,body[data-tab="lain"] .s-target,body[data-tab="lain"] .s-habit,body[data-tab="lain"] .s-apps,body[data-tab="kas"] .s-kas{display:block}
   .tabs{display:flex;position:fixed;left:10px;right:10px;bottom:10px;z-index:800;background:var(--cream);border:3px solid #fff;border-radius:24px;box-shadow:0 8px 24px rgba(75,58,107,.2);padding:5px}
   .tabs button{flex:1;border:none;background:none;border-radius:18px;padding:7px 2px;font:800 11.5px Nunito;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:1px}
   .tabs button span{font-size:20px}
