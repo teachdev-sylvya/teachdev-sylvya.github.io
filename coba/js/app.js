@@ -137,36 +137,46 @@ async function toggleDone(id,v){
 /* ---------------- tampilan dasar ---------------- */
 document.body.dataset.tab=S.tab;
 $("#app").innerHTML=`
-<header class="top">
-  <div class="brand"><img src="icon-192.png" alt=""><div><h1 class="ttl">Devy's <b>Planner</b></h1><div class="sub" id="greet"></div></div></div>
-  <div class="tools"><div class="search"><input id="q" type="search" placeholder="Cari agenda, tugas, target…" autocomplete="off"></div>
-    <button class="ib" id="undoBtn" disabled title="Urungkan">↶</button><button class="ib" id="notifBtn" title="Notifikasi pengingat">🔔</button></div>
-  <div class="clock" id="clock"></div>
+<header class="hero">
+  <img class="flL" src="img/flL.jpg" alt=""><img class="flR" src="img/flR.jpg" alt="">
+  <div class="hl"><img class="htitle" src="img/title.jpg" alt="Devy's Planner"><div class="greet" id="greet"></div><div class="hijri" id="hijri"></div></div>
+  <img class="hchar" src="img/char.jpg" alt="">
+  <div class="hr"><div class="clock" id="clock"></div><div class="hdate" id="hdate"></div>
+    <div class="htools"><button class="ib" id="srchBtn" title="Cari">🔍</button><button class="ib" id="undoBtn" disabled title="Urungkan">↶</button><button class="ib" id="notifBtn" title="Notifikasi pengingat">🔔</button></div>
+    <button class="addbig" id="addBig">＋ Tambah</button></div>
 </header>
-<form class="quick" id="quick"><input id="qi" placeholder="Tulis agenda atau tugas, lalu tekan Tambah… (mis. Rapat MGMP)" autocomplete="off"><button class="go">＋ Tambah</button></form>
-<main class="grid">
-  <section class="card pink s-hari" id="sHari"></section>
-  <section class="card sky s-kal" id="sKal"></section>
-  <section class="card mint s-todo" id="sTodo"></section>
-  <section class="card lilac s-rekap" id="sRekap"></section>
-  <section class="card yellow s-target" id="sTarget"></section>
-  <section class="card peach s-habit" id="sHabit"></section>
-  <section class="card lilac s-kas" id="sKasG"></section>
-  <section class="card mint s-kas" id="sKasA"></section>
-  <section class="card pink s-kas" id="sKasC"></section>
-  <section class="card sky s-apps" id="sApps"></section>
-</main>
+<div class="search" id="srchBox" hidden><input id="q" type="search" placeholder="Cari agenda, tugas, target…" autocomplete="off"></div>
 <nav class="tabs" id="tabs">
-  <button data-tab="hari"><span>🌤️</span>Hari Ini</button><button data-tab="kal"><span>📅</span>Kalender</button>
-  <button data-tab="todo"><span>✅</span>To-Do</button><button data-tab="kas"><span>💰</span>Kas</button><button data-tab="lain"><span>🎯</span>Lainnya</button></nav>`;
-const setTab=t=>{S.tab=t;document.body.dataset.tab=t;saveUI();document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));window.scrollTo(0,0)};
-setTab(S.tab||"hari");
+  <button data-tab="hari">${'<img class="hi" src="img/i_hari.png" alt="">'}<span>Hari Ini</span></button><button data-tab="akad">${'<img class="hi" src="img/i_akad.png" alt="">'}<span>Akademik</span></button>
+  <button data-tab="ibadah">${'<img class="hi" src="img/i_ibadah.png" alt="">'}<span>Ibadah</span></button><button data-tab="habit">${'<img class="hi" src="img/i_habit.png" alt="">'}<span>Kebiasaan</span></button>
+  <button data-tab="kas">${'<img class="hi" src="img/i_kas.png" alt="">'}<span>Keuangan</span></button><button data-tab="apps">${'<img class="hi" src="img/i_apps.png" alt="">'}<span>Aplikasi</span></button></nav>
+<main class="grid">
+  <section class="card t-hari s-hari" id="sHari"></section>
+  <section class="card t-hari s-kal" id="sKal"></section>
+  <section class="card t-hari s-prio" id="sPrio"></section>
+  <section class="card t-hari s-fokus" id="sFokus"><h2>${'<img class="hi" src="img/i_tomat.png" alt="">'}<span class="ht">Waktu Fokus</span></h2><div class="pomo" id="pomo"></div></section>
+  <section class="card t-hari t-ibadah s-ibadah" id="sIbadah"></section>
+  <section class="card t-hari s-tw" id="sTW"></section>
+  <section class="card t-akad s-todo" id="sTodo"></section>
+  <section class="card t-akad s-rekap" id="sRekap"></section>
+  <section class="card t-akad s-target" id="sTarget"></section>
+  <section class="card t-habit s-habit" id="sHabit"></section>
+  <section class="card t-kas s-kas" id="sKasG"></section>
+  <section class="card t-kas s-kas" id="sKasA"></section>
+  <section class="card t-kas s-kas" id="sKasC"></section>
+  <section class="card t-apps s-apps" id="sApps"></section>
+</main>
+<img class="flB" src="img/flB.jpg" alt="">`;
+const setTab=t=>{S.tab=t;document.body.dataset.tab=t;saveUI();document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));window.scrollTo(0,0);if(ready.p&&typeof renderIbadah==="function")renderIbadah();if(window.__kasResize)window.__kasResize()};
+setTab(["hari","akad","ibadah","habit","kas","apps"].includes(S.tab)?S.tab:"hari");
+$("#addBig").onclick=()=>openForm(null,{kind:"agenda",date:today()});
+$("#srchBtn").onclick=()=>{const b=$("#srchBox");b.hidden=!b.hidden;if(!b.hidden)$("#q").focus();else{$("#q").value="";search()}};
 $("#tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b)setTab(b.dataset.tab)};
 $("#undoBtn").onclick=undo;
 
-function tick(){const n=new Date();$("#clock").innerHTML=pad(n.getHours())+":"+pad(n.getMinutes())+`<small>${HARI[n.getDay()]}, ${n.getDate()} ${BULAN[n.getMonth()]}</small>`;
+function tick(){const n=new Date();$("#clock").textContent=pad(n.getHours())+"."+pad(n.getMinutes());$("#hdate").textContent=`${HARI[n.getDay()]}, ${n.getDate()} ${BULAN[n.getMonth()]} ${n.getFullYear()}`;
   const h=n.getHours();const sal=h<11?"Selamat pagi":h<15?"Selamat siang":h<18?"Selamat sore":"Selamat malam";
-  const hj=window.DPL&&DPL.hijri(n);$("#greet").textContent=`Assalamu'alaikum, ${sal} Ibu Devy 🌸`+(hj?` · ${hj.d} ${BLN_H[hj.m-1]} ${hj.y} H`:"")}
+  const hj=window.DPL&&DPL.hijri(n);$("#greet").textContent=`${sal}, Ibu Devy!`;$("#hijri").textContent=hj?`${hj.d} ${BLN_H[hj.m-1]} ${hj.y} H`:""}
 tick();setInterval(tick,15000);
 
 let toastT=null;
@@ -204,14 +214,19 @@ function renderHari(){
   const tg=items.filter(i=>i.kind==="tugas"&&!i.done&&!!i.date&&(i.date<=ds||(!!i.mulai&&i.mulai<=ds))).sort((a,b)=>(a.done-b.done)||a.date.localeCompare(b.date)||byTime(a,b));
   const sch=schoolOn(ds);const inf={nama:dayInfo(ds).lb};
   const hb=habits.slice().sort((a,b)=>(a.order||0)-(b.order||0));
-  $("#sHari").innerHTML=`<h2>🌤️ Hari Ini <span class="tag">${fmtShort(ds)}</span><span class="sp"></span><button class="mini" data-obat title="Daftar obat">💊</button><button class="mini" data-add="agenda" data-date="${ds}">＋ Agenda</button></h2>
+  $("#sHari").innerHTML=`<h2><img class="hi" src="img/i_sun.png" alt=""><span class="ht">Agenda Hari Ini</span><span class="sp"></span><button class="mini" data-obat title="Daftar obat">💊</button><button class="mini" data-add="agenda" data-date="${ds}">＋</button></h2>
    <div class="scr">${inf&&inf.nama.length?`<div class="dayinfo">${inf.nama.map(esc).join("<br>")}</div>`:""}
-   <div class="sec-h">Agenda</div>${ag.length?ag.map(i=>itRow(i)).join(""):`<div class="empty">Tidak ada agenda hari ini.</div>`}
+   <div class="tl">${ag.length?ag.map(i=>itRow(i)).join(""):`<div class="empty">Tidak ada agenda hari ini.</div>`}</div>
    ${sch.length?`<div class="sec-h">Kalender sekolah</div>`+sch.map(schRow).join(""):""}
-   <div class="sec-h">Tugas (hari ini & terlambat)</div>${tg.length?tg.map(i=>itRow(i,{noTime:false})).join(""):`<div class="empty">Tidak ada tugas untuk hari ini. 🌈</div>`}
-   ${hb.length?`<div class="sec-h">Kebiasaan hari ini</div><div class="hchips">${hb.map(h=>`<button class="hchip ${h.log&&h.log[ds]?"on":""}" data-htog="${esc(h.id)}" data-d="${ds}">${h.log&&h.log[ds]?"✓ ":""}${esc(h.emoji||"⭐")} ${esc(h.name)}</button>`).join("")}</div>`:""}${obatHari(ds)}${sehatHari(ds)}</div>
-   <div class="pomo" id="pomo"></div>`;
+   ${obatHari(ds)}${sehatHari(ds)}</div>`;
   renderPomo();
+  /* Prioritas hari ini */
+  const q1=items.filter(i=>i.kind==="tugas"&&!i.done&&qOf(i)===1&&!tg.includes(i)).sort((a,b)=>(a.date||"9").localeCompare(b.date||"9")).slice(0,3);
+  const doneT=items.filter(i=>i.kind==="tugas"&&i.done&&i.doneAt===ds);
+  $("#sPrio").innerHTML=`<h2><img class="hi" src="img/i_target.png" alt=""><span class="ht">Prioritas Hari Ini</span><span class="sp"></span><button class="mini" data-gotab="akad">4 kuadran ›</button></h2>
+   <div class="scr prio">${[...tg,...q1].map(i=>itRow(i,{date:true,noTime:true})).join("")}${doneT.map(i=>itRow(i,{noTime:true})).join("")}${!tg.length&&!q1.length&&!doneT.length?`<div class="empty">Tidak ada tugas mendesak hari ini 🌸</div>`:""}</div>
+   <button class="addline" data-add="tugas" data-q="1">＋ Tambah tugas</button>`;
+  renderIbadah();renderTW();
 }
 
 /* ---------------- KALENDER ---------------- */
@@ -227,11 +242,11 @@ function renderKal(){
       <span class="dots">${cats.map(c=>`<i style="background:${c}"></i>`).join("")}${sc?`<i style="background:#5aa4e0"></i>`:""}</span></div>`}
   const ds=S.sel;const its=items.filter(it=>occursOn(it,ds)&&!(it.kind==="tugas"&&it.done)).sort((a,b)=>(a.kind==="tugas")-(b.kind==="tugas")||byTime(a,b));
   const inf={nama:dayInfo(ds).lb};const sch=schoolOn(ds);
-  $("#sKal").innerHTML=`<h2>📅 Kalender<span class="sp"></span><button class="mini" data-kalset>⚙️ Atur libur & cuti</button></h2>
+  $("#sKal").innerHTML=`<h2><span class="ht">Kalender</span><span class="sp"></span><button class="mini" data-kalset>⚙️ Atur libur & cuti</button></h2>
    <div class="calnav"><button data-cnav="-1">‹</button><b>${BULAN[m]} ${y}</b><button data-cnav="0">Hari ini</button><button data-cnav="1">›</button></div>
    <div class="cal">${h}</div>
-   <div class="legend lg2"><span><i class="sw bg-red"></i>Libur / cuti bersama / Sabtu–Minggu</span><span><i class="sw bg-sek"></i>Libur sekolah (tetap masuk)</span><span><i class="sw bg-cuti"></i>Cuti saya</span><span><i class="sw bg-hb"></i>Hari besar / peringatan</span><span><i class="sw kul"></i>Hari kuliah</span></div>
-   <div class="legend">${Object.values(CATS).map(c=>`<span><i class="dot" style="background:${c.hex};margin:0"></i>${c.n}</span>`).join("")}<span><i class="dot" style="background:#5aa4e0;margin:0"></i>Sekolah</span></div>
+   <details class="lgd"><summary>Keterangan warna</summary><div class="legend lg2"><span><i class="sw bg-red"></i>Libur / cuti bersama / Sabtu–Minggu</span><span><i class="sw bg-sek"></i>Libur sekolah (tetap masuk)</span><span><i class="sw bg-cuti"></i>Cuti saya</span><span><i class="sw bg-hb"></i>Hari besar / peringatan</span><span><i class="sw kul"></i>Hari kuliah</span></div>
+   <div class="legend">${Object.values(CATS).map(c=>`<span><i class="dot" style="background:${c.hex};margin:0"></i>${c.n}</span>`).join("")}<span><i class="dot" style="background:#5aa4e0;margin:0"></i>Sekolah</span></div></details>
    <div class="sec-h" style="display:flex;align-items:center;gap:6px">${fmtLong(ds)}<span style="flex:1"></span><button class="mini" style="border:2px solid var(--line);background:#fff;border-radius:99px;padding:2px 9px;font:800 12px Nunito" data-add="agenda" data-date="${ds}">＋ Tambah</button></div>
    <div class="scr">${inf&&inf.nama.length?`<div class="dayinfo">${inf.nama.map(esc).join("<br>")}</div>`:""}
    ${its.map(i=>itRow(i)).join("")}${sch.map(schRow).join("")}${!its.length&&!sch.length?`<div class="empty">Belum ada apa-apa. Ketuk ＋ Tambah.</div>`:""}</div>`;
@@ -241,7 +256,7 @@ function renderKal(){
 function renderTodo(){
   const open=items.filter(i=>i.kind==="tugas"&&!i.done);
   const ws=ymd(weekStart(new Date()));const doneW=items.filter(i=>i.kind==="tugas"&&i.done&&(i.doneAt||i.date)>=ws).length;
-  $("#sTodo").innerHTML=`<h2>✅ To-Do 4 Kuadran <span class="tag">${open.length} belum</span><span class="sp"></span><button class="mini" data-arsip>🗃️ Arsip</button><button class="mini" data-add="tugas">＋ Tugas</button></h2>
+  $("#sTodo").innerHTML=`<h2><img class="hi" src="img/i_habit.png" alt=""><span class="ht">To-Do 4 Kuadran</span> <span class="tag">${open.length} belum</span><span class="sp"></span><button class="mini" data-arsip>🗃️ Arsip</button><button class="mini" data-add="tugas">＋ Tugas</button></h2>
    <div class="quads">${QUADS.map(q=>{const td0=today();const rk=i=>!i.date?3:i.date<td0?0:i.date===td0?1:2;
      const L=open.filter(i=>qOf(i)===q.id).sort((a,b)=>rk(a)-rk(b)||(a.date||"9").localeCompare(b.date||"9")||byTime(a,b));
      return `<div class="quad" data-q="${q.id}" style="--qb:${q.b};--qd:${q.d};--qt:${q.x}"><h3>${q.t}<span class="qn">${L.length}</span></h3><div class="qs">${q.s}</div>
@@ -260,7 +275,7 @@ function renderRekap(){
   const lateL=items.filter(i=>i.kind==="tugas"&&!i.done&&!!i.date&&i.date<tdn).sort((a,b)=>a.date.localeCompare(b.date));const late=lateL.length;
   const openW=T.filter(i=>!i.done).sort((a,b)=>a.date.localeCompare(b.date));
   const per=Object.entries(CATS).map(([k,c])=>{const t=T.filter(i=>normCat(i.cat)===k);return {c,t:t.length,d:t.filter(i=>i.done).length}}).filter(x=>x.t);
-  $("#sRekap").innerHTML=`<h2>📊 Rekap Minggu Ini <span class="tag">${fmtShort(a)} – ${fmtShort(b)}</span></h2>
+  $("#sRekap").innerHTML=`<h2><img class="hi" src="img/i_flag.png" alt=""><span class="ht">Rekap Minggu Ini</span> <span class="tag">${fmtShort(a)} – ${fmtShort(b)}</span></h2>
    <div class="rk"><button class="ring" style="--p:${pct}" data-rekap title="Lihat tugas selesai & belum selesai">${pct}%<small>rincian</small></button><div class="bars">
    ${per.length?per.map(x=>`<div class="bar"><div class="lb"><span style="color:${x.c.hex}">${x.c.n}</span><span>${x.d}/${x.t}</span></div><div class="tr"><i style="width:${Math.round(x.d/x.t*100)}%;background:${x.c.hex}"></i></div></div>`).join(""):`<div class="empty">Belum ada tugas bertenggat minggu ini.</div>`}</div></div>
    <div class="stats"><div class="stat"><b>${dn}/${T.length}</b><span>tugas selesai</span></div><div class="stat"><b>${agN}</b><span>agenda</span></div><div class="stat"><b>${hTot?Math.round(hOn/hTot*100)+"%":"–"}</b><span>kebiasaan</span></div></div>
@@ -295,7 +310,7 @@ function renderTarget(){
   const mo=S.tMonth;const [y,m]=mo.split("-").map(Number);
   const L=targets.filter(t=>t.month===mo).sort((a,b)=>(a.done-b.done)||(a.createdAt||"").localeCompare(b.createdAt||""));
   const dn=L.filter(t=>t.done).length,pct=L.length?Math.round(dn/L.length*100):0;
-  $("#sTarget").innerHTML=`<h2>🎯 Target Bulan Ini</h2>
+  $("#sTarget").innerHTML=`<h2><img class="hi" src="img/i_target.png" alt=""><span class="ht">Target Bulan Ini</span></h2>
    <div class="calnav"><button data-tnav="-1">‹</button><b>${BULAN[m-1]} ${y}</b><button data-tnav="1">›</button></div>
    <div style="display:flex;justify-content:space-between;font:800 12.5px Nunito;color:var(--muted)"><span>${dn} dari ${L.length} tercapai</span><span>${pct}%</span></div>
    <div class="prog"><i style="width:${pct}%"></i></div>
@@ -309,19 +324,40 @@ function renderTarget(){
 function streak(h){let n=0;let d=new Date();if(!(h.log&&h.log[ymd(d)]))d=addDays(d,-1);while(h.log&&h.log[ymd(d)]){n++;d=addDays(d,-1)}return n}
 function renderHabit(){
   const ws=weekStart(new Date());const days=[...Array(7)].map((_,i)=>ymd(addDays(ws,i)));const td=today();
-  const L=habits.slice().sort((a,b)=>(a.order||0)-(b.order||0));
-  $("#sHabit").innerHTML=`<h2>🌱 Kebiasaan <span class="tag">minggu ini</span></h2>
+  const L=habits.filter(h=>!isIbadah(h)).sort((a,b)=>(a.order||0)-(b.order||0));
+  $("#sHabit").innerHTML=`<h2><img class="hi" src="img/i_habit.png" alt=""><span class="ht">Kebiasaan</span> <span class="tag">minggu ini</span></h2>
    <div class="scr">${L.map(h=>`<div class="hb"><div class="nm" data-hedit="${esc(h.id)}">${esc(h.emoji||"⭐")} ${esc(h.name)}<small>🔥 ${streak(h)} hari berturut-turut</small></div>
      <div class="hd">${days.map((ds,i)=>`<button class="${h.log&&h.log[ds]?"on":""} ${ds===td?"td":""}" data-htog="${esc(h.id)}" data-d="${ds}" ${ds>td?"disabled style='opacity:.35'":""} title="${fmtShort(ds)}">${HR[(i+1)%7].slice(0,2)}</button>`).join("")}</div>
      <button class="x" data-hdel="${esc(h.id)}" title="Hapus">✕</button></div>`).join("")||`<div class="empty">Belum ada kebiasaan. Contoh: 💧 Minum 8 gelas, 📖 Baca buku 15 menit, 🚶 Jalan kaki.</div>`}</div>
    <form class="row-add" id="hAdd"><input id="hEm" placeholder="🙂" style="flex:0 0 52px;text-align:center"><input id="hIn" placeholder="Kebiasaan baru…"><button>＋</button></form>
-   <div class="empty" style="font-size:12px">Ibadah harian lengkap tetap dicatat di Planner Devy (halaman Ibadah).</div>`;
+   <div class="empty" style="font-size:12px">Ibadah harian (dzikir, tilawah, sholat sunnah) ada di tab <button class="lnk" data-gotab="ibadah">Ibadah</button>.</div>`;
 }
+
+/* ---------------- IBADAH ---------------- */
+const IB_RX=/dzikir|zikir|tilawah|qur.?an|ngaji|mengaji|sholat|shalat|salat|tahajud|dhuha|duha|rawatib|witir|puasa|murojaah|muraja|hafalan|sedekah|infaq|kajian|tahsin|doa|istighfar|almatsurat|al-ma.?tsurat/i;
+const isIbadah=h=>h.jenis?h.jenis==="ibadah":IB_RX.test(h.name||"");
+const IB_SARAN=[["📿","Dzikir pagi"],["📖","Tilawah"],["🌙","Dzikir petang"],["☀️","Sholat Dhuha"],["🤲","Sholat Tahajud"],["🕋","Murojaah hafalan"]];
+function renderIbadah(){const ds=today();const L=habits.filter(isIbadah).sort((a,b)=>(a.order||0)-(b.order||0));
+  const ag=items.filter(i=>normCat(i.cat)==="religi"&&occursOn(i,ds)&&!(i.kind==="tugas"&&i.done)).sort(byTime);
+  const ws=weekStart(new Date());const days=[...Array(7)].map((_,i)=>ymd(addDays(ws,i)));const full=S.tab==="ibadah";
+  const sar=IB_SARAN.filter(([e,n])=>!L.some(h=>h.name.toLowerCase()===n.toLowerCase()));
+  $("#sIbadah").innerHTML=`<h2><img class="hi" src="img/i_quran.png" alt=""><span class="ht">Ibadah</span><span class="sp"></span><a class="mini" href="../Hapalan/" title="Jejak Hijrah Dev">Jejak Hijrah ↗</a></h2>
+   <div class="scr">${L.map(h=>{const on=h.log&&h.log[ds];return `<div class="ibr ${on?"on":""}"><input type="checkbox" class="ck" data-htog="${esc(h.id)}" data-d="${ds}" ${on?"checked":""}><span class="nm">${esc(h.name)}</span>${full?`<span class="hd">${days.map((d,i)=>`<button class="${h.log&&h.log[d]?"on":""} ${d===ds?"td":""}" data-htog="${esc(h.id)}" data-d="${d}" ${d>ds?"disabled style='opacity:.35'":""} title="${fmtShort(d)}">${HR[(i+1)%7].slice(0,2)}</button>`).join("")}</span><button class="x" data-hdel="${esc(h.id)}" title="Hapus">✕</button>`:`<small>🔥 ${streak(h)}</small>`}</div>`}).join("")}
+   ${ag.length?`<div class="sec-h">Agenda ibadah hari ini</div>`+ag.map(i=>itRow(i)).join(""):""}
+   ${!L.length?`<div class="empty">Belum ada daftar ibadah harian. Ketuk saran di bawah untuk menambah.</div>`:""}
+   ${sar.length&&(full||!L.length)?`<div class="hchips" style="margin-top:6px">${sar.map(([e,n])=>`<button class="hchip" data-ibadd="${esc(n)}" data-em="${e}">＋ ${esc(n)}</button>`).join("")}</div>`:""}</div>
+   ${full?`<form class="row-add" id="ibAdd"><input id="ibIn" placeholder="Ibadah lain… (mis. Sedekah subuh)"><button>＋</button></form>`:""}`}
+function renderTW(){const ws=weekStart(new Date()),a=ymd(ws),b=ymd(addDays(ws,6));
+  const T=items.filter(i=>i.kind==="tugas"&&i.date>=a&&i.date<=b);const dn=T.filter(i=>i.done).length;const pct=T.length?Math.round(dn/T.length*100):0;
+  const mo=today().slice(0,7);const TM=targets.filter(t=>t.month===mo);const tdn=TM.filter(t=>t.done).length;
+  $("#sTW").innerHTML=`<h2><img class="hi" src="img/i_flag.png" alt=""><span class="ht">Target Mingguan</span><span class="sp"></span><button class="mini" data-gotab="akad">rincian ›</button></h2>
+   <div class="twb"><div class="prog"><i style="width:${pct}%"></i></div><b>${dn} dari ${T.length} selesai</b></div>
+   <div class="twb sm"><div class="prog y"><i style="width:${TM.length?Math.round(tdn/TM.length*100):0}%"></i></div><span>Target bulan ini: ${tdn} dari ${TM.length} tercapai</span></div>`}
 
 /* ---------------- APLIKASI ---------------- */
 function renderApps(){
   const L=(window.DPA?DPA.load():[]).filter(a=>!/\/coba\/?$/.test(a.url||""));
-  $("#sApps").innerHTML=`<h2>🧩 Aplikasi Ku <span class="sp"></span><a class="mini" href="../" style="font:800 12.5px Nunito;color:var(--lilacD)">Dashboard lama ↗</a></h2>
+  $("#sApps").innerHTML=`<h2><img class="hi" src="img/i_apps.png" alt=""><span class="ht">Aplikasi Ku</span><span class="sp"></span><a class="mini" href="../" style="font:800 12.5px Nunito;color:var(--lilacD)">Dashboard lama ↗</a></h2>
    <div class="apps">${L.map(a=>`<a class="app" href="${esc(a.url)}"><span class="ic">${a.img?`<img src="${esc(a.img)}" alt="" loading="lazy">`:esc(a.icon||"🔗")}</span><span>${esc(a.name)}</span></a>`).join("")}</div>`;
 }
 
@@ -462,7 +498,7 @@ $("#q").addEventListener("input",search);
 $("#q").addEventListener("keydown",e=>{if(e.key==="Escape"){e.target.value="";search()}});
 
 /* ---------------- event global ---------------- */
-$("#quick").onsubmit=e=>{e.preventDefault();const t=$("#qi").value.trim();$("#qi").value="";
+if($("#quick"))$("#quick").onsubmit=e=>{e.preventDefault();const t=$("#qi").value.trim();$("#qi").value="";
   let kind="agenda";if(/^(tugas|todo|to-do|kerjakan|buat|kirim|siapkan|selesaikan)\b/i.test(t))kind="tugas";
   let cat="pribadi";if(/\b(ipa|9h|9i|9j|kelas 9|mengajar|lkpd|modul|siswa)\b/i.test(t))cat="ipa";else if(/\b(rapat|kurikulum|wakasek|mgmp|guru|asesmen|asts|asas|sk|supervisi|jadwal pelajaran)\b/i.test(t))cat="wakasek";
   else if(/\b(kuliah|s2|tesis|makalah|dosen|uhamka|presentasi)\b/i.test(t))cat="s2";else if(/\b(gym|zumba|pt|olahraga|lari|senam)\b/i.test(t))cat="sport";
@@ -474,6 +510,8 @@ document.addEventListener("click",async e=>{
   const t=e.target;
   if(t.closest("[data-sclose]")){$("#q").value="";search();return}
   if(t.closest("[data-kalset]")){openKal();return}
+  const gt=t.closest("[data-gotab]");if(gt){setTab(gt.dataset.gotab);renderIbadah();return}
+  const ia=t.closest("[data-ibadd]");if(ia){const id=uid();await tx("tambah ibadah "+ia.dataset.ibadd,()=>w("dp_habit/"+id,{name:ia.dataset.ibadd,emoji:ia.dataset.em||"🤲",jenis:"ibadah",log:{},order:Date.now(),createdAt:new Date().toISOString()}));return}
   if(t.closest("[data-arsip]")){openArsip();return}
   if(t.closest("[data-obat]")){openObat();return}
   {const sh=t.closest("[data-sehat]");if(sh){openSehat(sh.dataset.sehat||null);return}}
@@ -499,8 +537,9 @@ const strip=x=>{const {id,...b}=x;return b};
 document.addEventListener("submit",async e=>{
   if(e.target.id==="tAdd"){e.preventDefault();const v=$("#tIn").value.trim();if(!v)return;const cat=$("#tCat").value;const id=uid();
     await tx("tambah target "+v,()=>w("dp_target/"+id,{title:v,month:S.tMonth,cat,done:false,createdAt:new Date().toISOString()}));setTimeout(()=>{const i=$("#tIn");if(i)i.focus()},120)}
+  if(e.target.id==="ibAdd"){e.preventDefault();const v=$("#ibIn").value.trim();if(!v)return;const id=uid();await tx("tambah ibadah "+v,()=>w("dp_habit/"+id,{name:v,emoji:"🤲",jenis:"ibadah",log:{},order:Date.now(),createdAt:new Date().toISOString()}))}
   if(e.target.id==="hAdd"){e.preventDefault();const v=$("#hIn").value.trim();if(!v)return;const em=$("#hEm").value.trim()||"⭐";const id=uid();
-    await tx("tambah kebiasaan "+v,()=>w("dp_habit/"+id,{name:v,emoji:em,log:{},order:Date.now(),createdAt:new Date().toISOString()}))}
+    await tx("tambah kebiasaan "+v,()=>w("dp_habit/"+id,{name:v,emoji:em,jenis:"umum",log:{},order:Date.now(),createdAt:new Date().toISOString()}))}
 });
 /* seret antar kuadran */
 let dragId=null;
