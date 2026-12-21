@@ -742,9 +742,32 @@ function openSehat(focusId){const bg=document.createElement("div");bg.className=
     if(b.dataset.shapus){const s=sehat.find(x=>x.id===b.dataset.shapus);if(s){open=null;await tx("hapus keluhan "+s.judul,()=>w("dp_sehat/"+s.id,null))}draw();return}});
 }
 db.collection("dp_sehat").onSnapshot(s=>{sehat=rows(s);sehatReady=1;sehatSeed();soon();if(sehatDraw)sehatDraw()});
+
+/* ---------------- jadwal kuliah S2 semester II (gasal 2026/2027) — dimasukkan sekali ---------------- */
+const KUL2={
+  jumat:{dates:[["2026-09-25",1],["2026-10-02",1],["2026-10-09",1],["2026-10-16",1],["2026-10-23",0],["2026-10-30",0],["2026-11-06",0],["2026-11-20",1],["2026-11-27",1],["2026-12-04",1],["2026-12-11",1],["2026-12-18",0],["2026-12-25",0],["2027-01-01",1]],
+    mk:[["mp","Manajemen Pendidikan","Dr. Ir. Hamid Al Jufri, M.M., M.Kom.","13:30","16:00",2],["mpk","Manajemen Pengembangan Kurikulum","Dr. Hj. Ihsana El Khuluqo, M.Pd.","16:00","18:30",3]]},
+  sabtu:{dates:[["2026-09-26",0],["2026-10-03",0],["2026-10-10",0],["2026-10-17",0],["2026-10-24",1],["2026-10-31",1],["2026-11-07",0],["2026-11-21",1],["2026-11-28",0],["2026-12-05",0],["2026-12-12",0],["2026-12-19",0],["2026-12-26",1],["2027-01-02",1]],
+    mk:[["fst","Filsafat Sains dan Teknologi","Dr. Musringudin, M.Pd.","09:00","10:40",2],["aik","Filsafat Kemuhammadiyahan","LPP AIK","11:00","12:40",2],["epp","Evaluasi Program Pendidikan","Dr. H. Dwi Priyono, M.Ed. & Dr. Rismita, M.Pd.","13:00","15:30",3],["msdm","Manajemen Sumber Daya Manusia Pendidikan","Dr. H. Moh. Suryadi Syarief, M.M.","16:00","18:30",3]]},
+  ujian:[["2026-11-13","ETS (Ujian Tengah Semester) — kuliah Jumat"],["2026-11-14","ETS (Ujian Tengah Semester) — kuliah Sabtu"],["2027-01-08","EAS (Ujian Akhir Semester) — kuliah Jumat"],["2027-01-09","EAS (Ujian Akhir Semester) — kuliah Sabtu"]]};
+async function seedKuliah2(){
+  const mk=await db.doc("dp_seed/kuliah-2026-gasal").get();if(mk.exists)return;
+  const now=new Date().toISOString();let n=0;
+  await tx("jadwal kuliah semester II",async()=>{
+    for(const hari of ["jumat","sabtu"]){const H=KUL2[hari];
+      for(const [d,daring] of H.dates)for(const [k,nm,dos,a,b,sks] of H.mk){const id="k2-"+k+"-"+d;const ex=await db.doc("planner/"+id).get();if(ex.exists)continue;
+        const merah=d==="2026-12-25"||d==="2027-01-01";
+        await w("planner/"+id,{kind:"agenda",title:(daring?"💻 ":"🏫 ")+nm,cat:"s2",mk:k,date:d,start:a,end:b,repeat:"none",days:[],until:"",remind:d>=today()?60:0,
+          notes:(daring?"Daring (online)":"Luring · Kampus Buncit, Ruang SB")+" · "+dos+" · "+sks+" SKS"+(merah?" · tanggal merah, pastikan lagi ke kelas":""),dari:"jadwal kuliah",createdAt:now,updatedAt:now});n++}}
+    for(const [d,t] of KUL2.ujian){const id="k2-ujian-"+d;const ex=await db.doc("planner/"+id).get();if(ex.exists)continue;
+      await w("planner/"+id,{kind:"agenda",title:"📝 "+t,cat:"s2",date:d,start:"",end:"",repeat:"none",days:[],until:"",remind:0,notes:"Jadwal ujian diumumkan bersama oleh kampus",dari:"jadwal kuliah",createdAt:now,updatedAt:now});n++}
+    await w("dp_seed/kuliah-2026-gasal",{n,at:now});
+  });
+  if(n)setTimeout(()=>toast(n+" jadwal kuliah semester II sudah masuk kalender",true),800);
+}
 /* ---------------- dengarkan data ---------------- */
 db.collection("planner").onSnapshot(s=>{items=rows(s).filter(i=>i&&i.title&&(i.kind==="tugas"||i.kind==="agenda"));const first=!ready.p;ready.p=1;
-  if(first){renderApps();migrateOld();checkRem()}soon()});
+  if(first){setTimeout(()=>seedKuliah2().catch(e=>console.warn("kuliah",e)),8000);renderApps();migrateOld();checkRem()}soon()});
 db.collection("dp_target").onSnapshot(s=>{targets=rows(s);ready.t=1;soon()});
 db.collection("dp_habit").onSnapshot(s=>{habits=rows(s);ready.h=1;soon()});
 db.doc("dp_kal/aturan").onSnapshot(async s=>{if(s.exists){kal=s.data();soon()}else if(!kal){kal=clone(KAL_DEF);await db.doc("dp_kal/aturan").set(kal);}});
