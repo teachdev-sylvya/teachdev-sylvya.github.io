@@ -357,7 +357,7 @@ function renderTW(){const ws=weekStart(new Date()),a=ymd(ws),b=ymd(addDays(ws,6)
 /* ---------------- APLIKASI ---------------- */
 function renderApps(){
   const L=(window.DPA?DPA.load():[]).filter(a=>!/\/coba\/?$/.test(a.url||""));
-  $("#sApps").innerHTML=`<h2><img class="hi" src="img/i_apps.png" alt=""><span class="ht">Aplikasi Ku</span><span class="sp"></span><a class="mini" href="../" style="font:800 12.5px Nunito;color:var(--lilacD)">Dashboard lama ↗</a></h2>
+  $("#sApps").innerHTML=`<h2><img class="hi" src="img/i_apps.png" alt=""><span class="ht">Aplikasi Ku</span><span class="sp"></span><a class="mini" href="../lama/" style="font:800 12.5px Nunito;color:var(--lilacD)">Dashboard lama ↗</a></h2>
    <div class="apps">${L.map(a=>`<a class="app" href="${esc(a.url)}"><span class="ic">${a.img?`<img src="${esc(a.img)}" alt="" loading="lazy">`:esc(a.icon||"🔗")}</span><span>${esc(a.name)}</span></a>`).join("")}</div>`;
 }
 
