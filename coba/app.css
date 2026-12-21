@@ -487,3 +487,20 @@ body[data-tab="akad"] .s-kantong{grid-column:1/-1}
 .kt-l button{border:1.5px dashed #ecc3cf;background:#fff;border-radius:10px;padding:4px 10px;font:800 12.5px Nunito;color:var(--ink);cursor:pointer}
 .kt-l button.on{border-style:solid;background:#e4f2e3;border-color:#9ccf9e;color:#2f6e45}
 .kt-p{display:flex;align-items:center;gap:8px}.kt-p .prog{flex:1;margin:0;height:11px}.kt-p b{font:800 13px Nunito;color:var(--roseD);min-width:38px;text-align:right}
+/* ---------- pindah aplikasi tanpa keluar ---------- */
+.appv{position:fixed;inset:0;z-index:5000;display:none;flex-direction:column;background:var(--paper)}
+.appv-bar{display:flex;align-items:center;gap:6px;padding:5px 8px;background:rgba(255,250,246,.97);border-bottom:1.5px solid var(--line);box-shadow:0 2px 10px rgba(201,84,122,.08);flex:none}
+.appv-home{display:flex;align-items:center;gap:6px;border:none;background:linear-gradient(180deg,#ec8aa6,#c9547a);color:#fff;border-radius:14px;padding:4px 12px 4px 4px;font:800 13px Nunito;cursor:pointer;flex:none}
+.appv-home img{width:30px;height:30px;border-radius:10px}
+.appv-list{flex:1;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.appv-list::-webkit-scrollbar{display:none}
+.appv-list button{flex:none;display:flex;align-items:center;gap:6px;border:1.5px solid transparent;background:none;border-radius:12px;padding:3px 10px 3px 3px;font:800 12.5px Nunito;color:var(--ink);cursor:pointer;white-space:nowrap}
+.appv-list button img,.appv-list button>span:first-child{width:30px;height:30px;border-radius:9px;object-fit:cover;display:grid;place-content:center;font-size:18px;background:var(--roseL);flex:none}
+.appv-list button.on{background:var(--roseL);border-color:#f0c2cf;color:var(--roseD)}
+.appv-x{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:12px;width:38px;height:38px;font-size:16px;cursor:pointer}
+.appv-body{flex:1;position:relative;min-height:0}
+.appv-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+body.appv-on{overflow:hidden}
+body.appv-on #pdvCloud{display:none!important}
+@media (max-width:700px){.appv-list button span:last-child{display:none}.appv-list button{padding:3px}.appv-home span{display:none}.appv-home{padding:4px}}
+@media (max-width:700px){.appv-list button.on span:last-child{display:inline}.appv-list button.on{padding:3px 10px 3px 3px}}

@@ -360,8 +360,36 @@ function renderTW(){const ws=weekStart(new Date()),a=ymd(ws),b=ymd(addDays(ws,6)
 function renderApps(){
   const L=(window.DPA?DPA.load():[]).filter(a=>!/\/coba\/?$/.test(a.url||""));
   $("#sApps").innerHTML=`<h2><img class="hi" src="img/i_apps.png" alt=""><span class="ht">Aplikasi Ku</span><span class="sp"></span><a class="mini" href="../lama/" style="font:800 12.5px Nunito;color:var(--lilacD)">Dashboard lama ↗</a></h2>
-   <div class="apps">${L.map(a=>`<a class="app" href="${esc(a.url)}"><span class="ic">${a.img?`<img src="${esc(a.img)}" alt="" loading="lazy">`:esc(a.icon||"🔗")}</span><span>${esc(a.name)}</span></a>`).join("")}</div>`;
+   <div class="apps">${L.map(a=>`<a class="app" href="${esc(a.url)}" data-app="${esc(a.url)}"><span class="ic">${a.img?`<img src="${esc(a.img)}" alt="" loading="lazy">`:esc(a.icon||"🔗")}</span><span>${esc(a.name)}</span></a>`).join("")}</div>`;
 }
+
+/* ---------------- PINDAH APLIKASI (tanpa keluar) ---------------- */
+const AV={el:null,frames:new Map(),cur:null};
+const appList=()=>(window.DPA?DPA.load():[]).filter(a=>a.url&&!/\/coba\/?$/.test(a.url));
+const sameOrigin=u=>{try{return new URL(u,location.href).origin===location.origin}catch(e){return false}};
+function appIc(a){return a.img?`<img src="${esc(a.img)}" alt="">`:`<span>${esc(a.icon||"🔗")}</span>`}
+function openApp(url,push=true){
+  const L=appList();const a=L.find(x=>x.url===url)||{name:url,url};
+  if(!sameOrigin(url)){window.open(url,"_blank","noopener");return}
+  if(!AV.el){AV.el=document.createElement("div");AV.el.className="appv";AV.el.innerHTML=`<div class="appv-bar"><button class="appv-home" data-avhome title="Kembali ke Devy's Planner"><img src="icon-192.png?v=2" alt=""><span>Planner</span></button><div class="appv-list" id="avList"></div><button class="appv-x" data-avnew title="Buka di tab baru">↗</button></div><div class="appv-body" id="avBody"></div>`;document.body.appendChild(AV.el)}
+  $("#avList").innerHTML=L.map(x=>`<button class="${x.url===url?"on":""}" data-avgo="${esc(x.url)}" title="${esc(x.name)}">${appIc(x)}<span>${esc(x.name)}</span></button>`).join("");
+  let f=AV.frames.get(url);
+  if(!f){f=document.createElement("iframe");f.src=url;f.setAttribute("allow","clipboard-read; clipboard-write; fullscreen; microphone; camera");$("#avBody").appendChild(f);AV.frames.set(url,f);
+    if(AV.frames.size>5){const [k,v]=AV.frames.entries().next().value;if(k!==url){v.remove();AV.frames.delete(k)}}}
+  AV.frames.forEach((v,k)=>v.style.display=k===url?"block":"none");
+  AV.cur=url;AV.el.style.display="flex";document.body.classList.add("appv-on");
+  const on=$("#avList .on");if(on)on.scrollIntoView({block:"nearest",inline:"center"});
+  if(push){try{history.pushState({app:url},"","#app")}catch(e){}}
+}
+function closeApp(back=true){if(!AV.el||AV.el.style.display==="none")return;AV.el.style.display="none";document.body.classList.remove("appv-on");AV.cur=null;if(back&&history.state&&history.state.app){try{history.back()}catch(e){}}}
+window.go=window.go||(o=>closeApp()); /* tombol "beranda" Teacher Dev & Kurikulum */
+window.addEventListener("popstate",e=>{if(e.state&&e.state.app)openApp(e.state.app,false);else closeApp(false)});
+document.addEventListener("click",e=>{const t=e.target;
+  const ap=t.closest&&t.closest("a[data-app]");if(ap&&!e.ctrlKey&&!e.metaKey){e.preventDefault();openApp(ap.dataset.app);return}
+  const go=t.closest&&t.closest("[data-avgo]");if(go){openApp(go.dataset.avgo,false);try{history.replaceState({app:go.dataset.avgo},"","#app")}catch(x){}return}
+  if(t.closest&&t.closest("[data-avhome]")){closeApp();return}
+  if(t.closest&&t.closest("[data-avnew]")){if(AV.cur)window.open(AV.cur,"_blank","noopener");return}
+},true);
 
 /* ---------------- POMODORO ---------------- */
 const P={mode:"fokus",left:25*60,run:false,end:0,n:0};
