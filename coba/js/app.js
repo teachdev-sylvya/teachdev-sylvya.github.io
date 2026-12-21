@@ -158,6 +158,7 @@ $("#app").innerHTML=`
   <section class="card t-hari t-ibadah s-ibadah" id="sIbadah"></section>
   <section class="card t-hari s-tw" id="sTW"></section>
   <section class="card t-akad s-kul" id="sKul"></section>
+  <section class="card t-akad s-kantong" id="sKantong"></section>
   <section class="card t-akad s-todo" id="sTodo"></section>
   <section class="card t-akad s-rekap" id="sRekap"></section>
   <section class="card t-akad s-target" id="sTarget"></section>
@@ -374,7 +375,7 @@ setInterval(()=>{if(!P.run)return;const l=pomoLeft();if(l<=0){P.run=false;if(P.m
 
 /* ---------------- render semua ---------------- */
 if(!window.__kasLoaded){window.__kasLoaded=1;const ks=document.createElement("script");ks.src="js/kas.js?v="+(window.PDV_V||1);document.body.appendChild(ks)}
-function renderAll(){if(!ready.p)return;renderKuliah();renderHari();renderKal();renderTodo();renderRekap();renderTarget();renderHabit();updUndo();if(arsipDraw)arsipDraw();if(rekapDraw)rekapDraw()}
+function renderAll(){if(!ready.p)return;renderKuliah();renderKantong();renderHari();renderKal();renderTodo();renderRekap();renderTarget();renderHabit();updUndo();if(arsipDraw)arsipDraw();if(rekapDraw)rekapDraw()}
 let rT=null;const soon=()=>{clearTimeout(rT);rT=setTimeout(()=>{const a=document.activeElement;if(a&&a.matches(".row-add input"))return soon();renderAll();if($("#q").value)search()},60)};
 
 /* ---------------- FORM agenda/tugas ---------------- */
@@ -511,6 +512,11 @@ document.addEventListener("click",async e=>{
   const t=e.target;
   if(t.closest("[data-sclose]")){$("#q").value="";search();return}
   if(t.closest("[data-kalset]")){openKal();return}
+  if(t.closest("[data-s2new]")){openS2(null);return}
+  const s2e=t.closest("[data-s2edit]");if(s2e){const it=items.find(x=>x.id===s2e.dataset.s2edit);if(it)openS2(it);return}
+  const s2m=t.closest("[data-s2mk]");if(s2m){S2F.mk=s2m.dataset.s2mk;renderKantong();return}
+  const lu=t.closest("[data-luar]");if(lu){const it=items.find(x=>x.id===lu.dataset.luar);if(!it)return;const j=+lu.dataset.j;const L=(it.luaran||[]).map((x,k)=>k===j?{...x,d:!x.d}:x);const done=L.every(x=>x.d);
+    await saveItem({...it,luaran:L,done,doneAt:done?(it.doneAt||today()):""},it,(L[j].d?"✓ ":"batal ")+L[j].n+" · "+it.title);return}
   const gt=t.closest("[data-gotab]");if(gt){setTab(gt.dataset.gotab);renderIbadah();return}
   const ia=t.closest("[data-ibadd]");if(ia){const id=uid();await tx("tambah ibadah "+ia.dataset.ibadd,()=>w("dp_habit/"+id,{name:ia.dataset.ibadd,emoji:ia.dataset.em||"🤲",jenis:"ibadah",log:{},order:Date.now(),createdAt:new Date().toISOString()}));return}
   if(t.closest("[data-arsip]")){openArsip();return}
@@ -535,6 +541,7 @@ document.addEventListener("click",async e=>{
   const row=t.closest(".it[data-id]");if(row&&!t.closest("input")){const it=items.find(x=>x.id===row.dataset.id);if(it){if(sBg){$("#q").value="";search()}openForm(it)}}
 });
 const strip=x=>{const {id,...b}=x;return b};
+document.addEventListener("change",e=>{if(e.target.id==="s2st"){S2F.st=e.target.value;renderKantong()}});
 document.addEventListener("submit",async e=>{
   if(e.target.id==="tAdd"){e.preventDefault();const v=$("#tIn").value.trim();if(!v)return;const cat=$("#tCat").value;const id=uid();
     await tx("tambah target "+v,()=>w("dp_target/"+id,{title:v,month:S.tMonth,cat,done:false,createdAt:new Date().toISOString()}));setTimeout(()=>{const i=$("#tIn");if(i)i.focus()},120)}
@@ -777,7 +784,58 @@ function renderKuliah(){const el=$("#sKul");if(!el)return;const td=today();
    <div class="kgrid"><div class="kt"><table class="ktab"><thead><tr><th>Hari</th><th>Waktu</th><th>Mata kuliah & dosen</th><th>SKS</th><th>Kemajuan</th></tr></thead><tbody>
      ${KUL2.jumat.mk.map((m,i)=>mkRow(i?"":"Jumat",m)).join("")}${KUL2.sabtu.mk.map((m,i)=>mkRow(i?"":"Sabtu",m)).join("")}</tbody></table>
      <div class="empty" style="text-align:left;font-size:12px">🏫 luring = Kampus Buncit, Ruang SB · 💻 daring · Program Studi Magister Administrasi Pendidikan, Kelas 2A Angkatan 55</div></div>
-   <div class="kn"><div class="sec-h">Pertemuan berikutnya</div>${days.length?days.map(d=>`<div class="kday ${d===td?"td":""}"><div class="kd">${d===td?"Hari ini · ":""}${fmtLong(d)}</div>${grp[d].map(i=>itRow(i)).join("")}</div>`).join(""):`<div class="empty">Tidak ada jadwal kuliah lagi semester ini 🎓</div>`}</div></div>`}
+   <div class="kn"><div class="kn-in"><div class="sec-h">Pertemuan berikutnya</div>${days.length?days.map(d=>`<div class="kday ${d===td?"td":""}"><div class="kd">${d===td?"Hari ini · ":""}${fmtLong(d)}</div>${grp[d].map(i=>itRow(i)).join("")}</div>`).join(""):`<div class="empty">Tidak ada jadwal kuliah lagi semester ini 🎓</div>`}</div></div></div>`}
+
+/* ---------------- KANTONG TUGAS KULIAH (tab Akademik) ---------------- */
+const LUAR_OPS=["Makalah","PPT","Kartu baca","Presentasi","Submit jurnal"];
+const MKN=k=>(MK.find(x=>x[0]===k)||[,""])[1];
+const JNS={individu:"👤 Individu",kelompok:"👥 Kelompok",akhir:"🎓 Tugas akhir"};
+const S2F={mk:"all",st:"jalan"};
+const progT=i=>{const L=i.luaran||[];if(!L.length)return i.done?100:0;return Math.round(L.filter(x=>x.d).length/L.length*100)};
+function renderKantong(){const el=$("#sKantong");if(!el)return;const td=today();
+  const all=items.filter(i=>i.kind==="tugas"&&normCat(i.cat)==="s2");
+  const L=all.filter(i=>(S2F.mk==="all"||i.mk===S2F.mk)&&(S2F.st==="semua"||(S2F.st==="jalan"?!i.done:i.done))).sort((a,b)=>(a.done-b.done)||(a.date||"9").localeCompare(b.date||"9"));
+  const cnt=k=>all.filter(i=>!i.done&&(k==="all"||i.mk===k)).length;
+  const card=i=>{const p=progT(i),late=!i.done&&i.date&&i.date<td,ang=(i.anggota||"").split(/\n|,|;/).map(x=>x.trim()).filter(Boolean);
+    return `<div class="kt-c ${i.done?"done":""}"><div class="kt-h"><div class="kt-t" data-s2edit="${esc(i.id)}">${esc(i.title)}</div><span class="chip ${late?"late":i.date===td?"today":""}">${late?"lewat · ":i.date===td?"hari ini · ":""}${i.date?fmtShort(i.date):"tanpa tenggat"}</span></div>
+      <div class="kt-m">${i.mk?`<span class="chip" style="background:#e2ebf8;color:#2f6fa7">${esc(MKN(i.mk)||i.mk)}</span>`:""}<span class="chip">${JNS[i.jenis]||JNS.individu}</span></div>
+      ${ang.length?`<div class="kt-a">👥 ${ang.map(a=>`<span>${esc(a)}</span>`).join("")}</div>`:""}
+      <div class="kt-l">${(i.luaran||[]).map((x,j)=>`<button class="${x.d?"on":""}" data-luar="${esc(i.id)}" data-j="${j}">${x.d?"✓ ":""}${esc(x.n)}</button>`).join("")||`<span class="empty" style="padding:0">Belum ada luaran — ketuk judul untuk menambah</span>`}</div>
+      <div class="kt-p"><div class="prog"><i style="width:${p}%"></i></div><b>${p}%</b></div></div>`};
+  el.innerHTML=`<h2><img class="hi" src="img/i_target.png" alt=""><span class="ht">Kantong Tugas Kuliah</span> <span class="tag">${cnt("all")} berjalan</span><span class="sp"></span><button class="mini" data-s2new>＋ Tugas kuliah</button></h2>
+   <div class="kt-f"><button class="${S2F.mk==="all"?"on":""}" data-s2mk="all">Semua <b>${cnt("all")}</b></button>${MK.map(([k,n])=>`<button class="${S2F.mk===k?"on":""}" data-s2mk="${k}">${esc(n)} <b>${cnt(k)}</b></button>`).join("")}
+     <span class="sp"></span><select id="s2st"><option value="jalan" ${S2F.st==="jalan"?"selected":""}>Sedang berjalan</option><option value="selesai" ${S2F.st==="selesai"?"selected":""}>Sudah selesai</option><option value="semua" ${S2F.st==="semua"?"selected":""}>Semua</option></select></div>
+   <div class="kt-g">${L.map(card).join("")||`<div class="empty">Belum ada tugas kuliah${S2F.mk!=="all"?" untuk mata kuliah ini":""}. Ketuk ＋ Tugas kuliah.</div>`}</div>`}
+function openS2(it){const old=it?clone(it):null;
+  const o=it?clone(it):{id:uid(),kind:"tugas",cat:"s2",title:"",mk:S2F.mk!=="all"?S2F.mk:"",jenis:"individu",anggota:"",luaran:[],date:today(),start:"",remind:1440,notes:"",q:2,prio:"",done:false};
+  let sel=(o.luaran||[]).map(x=>x.n);
+  const bg=document.createElement("div");bg.className="bg";document.body.appendChild(bg);
+  const draw=()=>{const extra=sel.filter(n=>!LUAR_OPS.includes(n));
+    bg.innerHTML=`<div class="sheet"><h2>${it?"Ubah":"Tambah"} tugas kuliah</h2>
+    <label class="f">Judul tugas<input id="sT" value="${esc(o.title)}" placeholder="mis. Makalah Pengembangan Kurikulum Merdeka"></label>
+    <label class="f">Mata kuliah<select id="sMk"><option value="">–</option>${MK.map(([k,n])=>`<option value="${k}" ${o.mk===k?"selected":""}>${n}</option>`).join("")}</select></label>
+    <div class="f">Jenis<div class="seg" id="sJ">${Object.entries(JNS).map(([k,n])=>`<button type="button" data-v="${k}" class="${o.jenis===k?"on":""}">${n}</button>`).join("")}</div></div>
+    ${o.jenis==="kelompok"?`<label class="f">Anggota kelompok (satu nama per baris)<textarea id="sA" rows="3" placeholder="Devy Sylvya&#10;Monalisa">${esc(o.anggota||"")}</textarea></label>`:""}
+    <div class="f">Yang harus dibuat / dikumpulkan<div class="seg" id="sL">${[...LUAR_OPS,...extra].map(n=>`<button type="button" data-v="${esc(n)}" class="${sel.includes(n)?"on":""}">${esc(n)}</button>`).join("")}</div>
+      <div class="row-add" style="margin-top:6px"><input id="sLx" placeholder="Lainnya… (mis. Video, Poster)"><button type="button" id="sLadd">＋</button></div></div>
+    <div class="f2"><label class="f">Tenggat<input type="date" id="sD" value="${esc(o.date||"")}"></label><label class="f">Jam (opsional)<input type="time" id="sH" value="${esc(o.start||"")}"></label></div>
+    <label class="f">Pengingat<select id="sR">${[[0,"Tidak ada"],[60,"1 jam sebelum"],[1440,"1 hari sebelum"],[4320,"3 hari sebelum"]].map(([v,l])=>`<option value="${v}" ${+o.remind===v?"selected":""}>${l}</option>`).join("")}</select></label>
+    <label class="f">Catatan<textarea id="sN" rows="2">${esc(o.notes||"")}</textarea></label>
+    <div class="acts">${it?`<button type="button" class="btn r" id="sDel">🗑 Hapus</button>`:""}<span class="sp"></span><button type="button" class="btn l" id="sX">Batal</button><button type="button" class="btn" id="sOk">Simpan</button></div></div>`};
+  const read=()=>{const g=x=>bg.querySelector(x);o.title=g("#sT").value;o.mk=g("#sMk").value;if(g("#sA"))o.anggota=g("#sA").value;o.date=g("#sD").value;o.start=g("#sH").value;o.remind=+g("#sR").value;o.notes=g("#sN").value};
+  draw();
+  bg.addEventListener("click",async e=>{if(e.target===bg){bg.remove();return}const b=e.target.closest("button");if(!b)return;
+    if(b.closest("#sJ")){read();o.jenis=b.dataset.v;draw();return}
+    if(b.closest("#sL")){read();const n=b.dataset.v;sel=sel.includes(n)?sel.filter(x=>x!==n):[...sel,n];draw();return}
+    if(b.id==="sLadd"){read();const v=bg.querySelector("#sLx").value.trim();if(v&&!sel.includes(v))sel.push(v);draw();return}
+    if(b.id==="sX"){bg.remove();return}
+    if(b.id==="sDel"){bg.remove();await delItem(old);return}
+    if(b.id==="sOk"){read();o.title=o.title.trim();if(!o.title){bg.querySelector("#sT").focus();return}
+      const prev=o.luaran||[];o.luaran=sel.map(n=>({n,d:!!(prev.find(x=>x.n===n)||{}).d}));if(o.jenis!=="kelompok")o.anggota="";
+      o.done=o.luaran.length?o.luaran.every(x=>x.d):!!o.done;o.doneAt=o.done?(o.doneAt||today()):"";o.q=o.q||2;
+      const now=new Date().toISOString();o.updatedAt=now;o.createdAt=o.createdAt||now;bg.remove();await saveItem(o,old,(it?"ubah ":"tambah ")+o.title)}});
+  bg.addEventListener("keydown",e=>{if(e.target.id==="sLx"&&e.key==="Enter"){e.preventDefault();bg.querySelector("#sLadd").click()}});
+}
 
 /* ---------------- dengarkan data ---------------- */
 db.collection("planner").onSnapshot(s=>{items=rows(s).filter(i=>i&&i.title&&(i.kind==="tugas"||i.kind==="agenda"));const first=!ready.p;ready.p=1;
