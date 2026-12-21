@@ -157,6 +157,7 @@ $("#app").innerHTML=`
   <section class="card t-hari s-fokus" id="sFokus"><h2>${'<img class="hi" src="img/i_tomat.png" alt="">'}<span class="ht">Waktu Fokus</span></h2><div class="pomo" id="pomo"></div></section>
   <section class="card t-hari t-ibadah s-ibadah" id="sIbadah"></section>
   <section class="card t-hari s-tw" id="sTW"></section>
+  <section class="card t-akad s-kul" id="sKul"></section>
   <section class="card t-akad s-todo" id="sTodo"></section>
   <section class="card t-akad s-rekap" id="sRekap"></section>
   <section class="card t-akad s-target" id="sTarget"></section>
@@ -199,7 +200,7 @@ function itRow(it,o={}){
   if(it.repeat&&it.repeat!=="none")chips.push(`<span class="chip">🔁 rutin</span>`);
   if(it.toTd)chips.push(`<span class="chip sch">🔬 Teacher Dev</span>`);if(it.toWk)chips.push(`<span class="chip sch">🏫 Kurikulum</span>`);
   return `<div class="it ${it.done?"done":""}" data-id="${esc(it.id)}" ${o.drag?'draggable="true"':""}>${ck}${o.noTime||(it.kind==="tugas"&&!it.start)?"":`<span class="tm">${tm}</span>`}
-    <div class="bd"><div class="tt">${esc(it.title)}</div><div class="mt">${chips.join("")}${it.notes&&!o.drag?" "+esc(it.notes).slice(0,80):""}</div></div></div>`;
+    <div class="bd"><div class="tt">${esc(it.title)}</div><div class="mt">${chips.join("")}${it.notes&&!o.drag?" "+esc(it.notes).slice(0,130):""}</div></div></div>`;
 }
 const schRow=e=>`<div class="it sch"><span class="dot" style="background:#5aa4e0"></span><div class="bd"><div class="tt">${esc(e.t)}</div><div class="mt"><span class="chip sch">${e.src}</span>${e.end&&e.end!==e.start?"s.d. "+fmtShort(e.end):""}</div></div></div>`;
 function schoolOn(ds){const out=[];
@@ -373,7 +374,7 @@ setInterval(()=>{if(!P.run)return;const l=pomoLeft();if(l<=0){P.run=false;if(P.m
 
 /* ---------------- render semua ---------------- */
 if(!window.__kasLoaded){window.__kasLoaded=1;const ks=document.createElement("script");ks.src="js/kas.js?v="+(window.PDV_V||1);document.body.appendChild(ks)}
-function renderAll(){if(!ready.p)return;renderHari();renderKal();renderTodo();renderRekap();renderTarget();renderHabit();updUndo();if(arsipDraw)arsipDraw();if(rekapDraw)rekapDraw()}
+function renderAll(){if(!ready.p)return;renderKuliah();renderHari();renderKal();renderTodo();renderRekap();renderTarget();renderHabit();updUndo();if(arsipDraw)arsipDraw();if(rekapDraw)rekapDraw()}
 let rT=null;const soon=()=>{clearTimeout(rT);rT=setTimeout(()=>{const a=document.activeElement;if(a&&a.matches(".row-add input"))return soon();renderAll();if($("#q").value)search()},60)};
 
 /* ---------------- FORM agenda/tugas ---------------- */
@@ -519,7 +520,7 @@ document.addEventListener("click",async e=>{
    const op=t.closest("[data-operlu]");if(op){await obatPerlu(op.dataset.operlu,op.dataset.d);return}}
   {const rk=t.closest("[data-rekap]");if(rk){openRekap(rk.dataset.rekap);return}}
   if(t.matches("[data-done]")){e.stopPropagation();await toggleDone(t.dataset.done,t.checked);return}
-  const ad=t.closest("[data-add]");if(ad){openForm(null,{kind:ad.dataset.add,date:ad.dataset.date||(ad.dataset.add==="tugas"?today():S.sel),q:+ad.dataset.q||2});return}
+  const ad=t.closest("[data-add]");if(ad){openForm(null,{cat:ad.dataset.cat||undefined,kind:ad.dataset.add,date:ad.dataset.date||(ad.dataset.add==="tugas"?today():S.sel),q:+ad.dataset.q||2});return}
   const day=t.closest("[data-day]");if(day){S.sel=day.dataset.day;const d=parseD(S.sel);S.view={y:d.getFullYear(),m:d.getMonth()};renderKal();return}
   const cn=t.closest("[data-cnav]");if(cn){const n=+cn.dataset.cnav;if(!n){const d=new Date();S.view={y:d.getFullYear(),m:d.getMonth()};S.sel=today()}else{let {y,m}=S.view;m+=n;if(m<0){m=11;y--}if(m>11){m=0;y++}S.view={y,m}}renderKal();return}
   const tn=t.closest("[data-tnav]");if(tn){const [y,m]=S.tMonth.split("-").map(Number);const d=new Date(y,m-1+(+tn.dataset.tnav),1);S.tMonth=d.getFullYear()+"-"+pad(d.getMonth()+1);renderTarget();return}
@@ -765,6 +766,19 @@ async function seedKuliah2(){
   });
   if(n)setTimeout(()=>toast(n+" jadwal kuliah semester II sudah masuk kalender",true),800);
 }
+/* ---------------- JADWAL KULIAH (tab Akademik) ---------------- */
+function renderKuliah(){const el=$("#sKul");if(!el)return;const td=today();
+  const K=items.filter(i=>i.kind==="agenda"&&normCat(i.cat)==="s2"&&(i.dari==="jadwal kuliah"||String(i.id).startsWith("k2-"))).sort((a,b)=>a.date.localeCompare(b.date)||byTime(a,b));
+  const next=K.filter(i=>i.date>=td);const nd=next.length?next[0].date:null;
+  const grp={};next.slice(0,40).forEach(i=>{(grp[i.date]=grp[i.date]||[]).push(i)});const days=Object.keys(grp).slice(0,4);
+  const mkRow=(hari,[k,nm,dos,a,b,sks])=>{const all=K.filter(i=>i.mk===k),sel=all.filter(i=>i.date<td).length;
+    return `<tr><td class="kh">${hari}</td><td class="kj">${a.replace(":",".")}–${b.replace(":",".")}</td><td><b>${esc(nm)}</b><small>${esc(dos)}</small></td><td class="ks">${sks}</td><td class="kp"><div class="prog"><i style="width:${all.length?Math.round(sel/all.length*100):0}%"></i></div><small>${sel}/${all.length} pertemuan</small></td></tr>`};
+  el.innerHTML=`<h2><img class="hi" src="img/i_akad.png" alt=""><span class="ht">Jadwal Kuliah S2</span> <span class="tag">Semester II · Gasal 2026/2027</span><span class="sp"></span><button class="mini" data-add="agenda" data-cat="s2">＋ Agenda kuliah</button></h2>
+   <div class="kgrid"><div class="kt"><table class="ktab"><thead><tr><th>Hari</th><th>Waktu</th><th>Mata kuliah & dosen</th><th>SKS</th><th>Kemajuan</th></tr></thead><tbody>
+     ${KUL2.jumat.mk.map((m,i)=>mkRow(i?"":"Jumat",m)).join("")}${KUL2.sabtu.mk.map((m,i)=>mkRow(i?"":"Sabtu",m)).join("")}</tbody></table>
+     <div class="empty" style="text-align:left;font-size:12px">🏫 luring = Kampus Buncit, Ruang SB · 💻 daring · Program Studi Magister Administrasi Pendidikan, Kelas 2A Angkatan 55</div></div>
+   <div class="kn"><div class="sec-h">Pertemuan berikutnya</div>${days.length?days.map(d=>`<div class="kday ${d===td?"td":""}"><div class="kd">${d===td?"Hari ini · ":""}${fmtLong(d)}</div>${grp[d].map(i=>itRow(i)).join("")}</div>`).join(""):`<div class="empty">Tidak ada jadwal kuliah lagi semester ini 🎓</div>`}</div></div>`}
+
 /* ---------------- dengarkan data ---------------- */
 db.collection("planner").onSnapshot(s=>{items=rows(s).filter(i=>i&&i.title&&(i.kind==="tugas"||i.kind==="agenda"));const first=!ready.p;ready.p=1;
   if(first){setTimeout(()=>seedKuliah2().catch(e=>console.warn("kuliah",e)),8000);renderApps();migrateOld();checkRem()}soon()});
