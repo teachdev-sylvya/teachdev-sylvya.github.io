@@ -504,3 +504,11 @@ body.appv-on{overflow:hidden}
 body.appv-on #pdvCloud{display:none!important}
 @media (max-width:700px){.appv-list button span:last-child{display:none}.appv-list button{padding:3px}.appv-home span{display:none}.appv-home{padding:4px}}
 @media (max-width:700px){.appv-list button.on span:last-child{display:inline}.appv-list button.on{padding:3px 10px 3px 3px}}
+/* Banner ujian di kartu Jadwal Kuliah */
+.kujian{display:flex;align-items:center;gap:10px;background:var(--pinkL);border:1.5px solid var(--pink);border-radius:14px;padding:9px 12px;margin-bottom:10px}
+.kujian .ku-ic{font-size:22px}
+.kujian .ku-tx{flex:1;min-width:0}
+.kujian .ku-tx b{display:block;font-size:13.5px;color:var(--ink)}
+.kujian .ku-tx span{display:block;font-size:12px;color:var(--muted)}
+.kujian .ku-d{font:700 20px/1 Fredoka,system-ui,sans-serif;color:var(--pinkD);text-align:center}
+.kujian .ku-d small{display:block;font:600 10.5px Nunito,system-ui,sans-serif;color:var(--muted);margin-top:2px}

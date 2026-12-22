@@ -812,7 +812,9 @@ function renderKuliah(){const el=$("#sKul");if(!el)return;const td=today();
    <div class="kgrid"><div class="kt"><table class="ktab"><thead><tr><th>Hari</th><th>Waktu</th><th>Mata kuliah & dosen</th><th>SKS</th><th>Kemajuan</th></tr></thead><tbody>
      ${KUL2.jumat.mk.map((m,i)=>mkRow(i?"":"Jumat",m)).join("")}${KUL2.sabtu.mk.map((m,i)=>mkRow(i?"":"Sabtu",m)).join("")}</tbody></table>
      <div class="empty" style="text-align:left;font-size:12px">🏫 luring = Kampus Buncit, Ruang SB · 💻 daring · Program Studi Magister Administrasi Pendidikan, Kelas 2A Angkatan 55</div></div>
-   <div class="kn"><div class="kn-in"><div class="sec-h">Pertemuan berikutnya</div>${days.length?days.map(d=>`<div class="kday ${d===td?"td":""}"><div class="kd">${d===td?"Hari ini · ":""}${fmtLong(d)}</div>${grp[d].map(i=>itRow(i)).join("")}</div>`).join(""):`<div class="empty">Tidak ada jadwal kuliah lagi semester ini 🎓</div>`}</div></div></div>`}
+   <div class="kn"><div class="kn-in">${(()=>{const U=next.filter(i=>String(i.id).startsWith("k2-ujian"));if(!U.length)return"";
+      const lagi=Math.round((new Date(U[0].date+"T00:00")-new Date(td+"T00:00"))/864e5),nama=/EAS/.test(U[0].title)?"EAS · Ujian Akhir Semester":"ETS · Ujian Tengah Semester";
+      return `<div class="kujian"><div class="ku-ic">📝</div><div class="ku-tx"><b>${nama}</b><span>${U.slice(0,2).map(i=>fmtLong(i.date)).join(" & ")}</span></div><div class="ku-d">${lagi<=0?"Hari ini":lagi+"<small>hari lagi</small>"}</div></div>`})()}<div class="sec-h">Pertemuan berikutnya</div>${days.length?days.map(d=>`<div class="kday ${d===td?"td":""}"><div class="kd">${d===td?"Hari ini · ":""}${fmtLong(d)}</div>${grp[d].map(i=>itRow(i)).join("")}</div>`).join(""):`<div class="empty">Tidak ada jadwal kuliah lagi semester ini 🎓</div>`}</div></div></div>`}
 
 /* ---------------- KANTONG TUGAS KULIAH (tab Akademik) ---------------- */
 const LUAR_OPS=["Makalah","PPT","Kartu baca","Presentasi","Submit jurnal"];
