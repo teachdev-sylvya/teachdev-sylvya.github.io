@@ -59,11 +59,12 @@ const byTime=(a,b)=>(a.start||"99").localeCompare(b.start||"99")||String(a.title
 const qOf=it=>it.q||(it.prio==="tinggi"?1:2);
 
 /* ---------------- data ---------------- */
-let items=[],targets=[],habits=[],wkAg=[],tdEv=[],kal=null;
+let items=[],targets=[],habits=[],wkAg=[],tdEv=[],kal=null,sems=[];
+const MKL=()=>[...MK,...sems.flatMap(x=>(x.mk||[]).map(m=>[m.k,m.nm]))];
 const KAL_DEF={kuliah:[5,6],ranges:[
   {id:"r1",nama:"Libur semester ganjil",mulai:"2026-12-21",sampai:"2026-12-31",jenis:"sekolah"},
   {id:"r2",nama:"Cuti Ibu Devy",mulai:"2026-12-28",sampai:"2026-12-31",jenis:"cuti"}]};
-const RJ={sekolah:{n:"Libur sekolah (guru tetap masuk)",i:"📚"},cuti:{n:"Cuti saya",i:"🏖️"},libur:{n:"Libur penuh",i:"🔴"},penting:{n:"Hari penting / acara",i:"🟢"}};
+const RJ={kuliah:{n:"Libur kuliah S2",i:"🎓"},sekolah:{n:"Libur sekolah (guru tetap masuk)",i:"📚"},cuti:{n:"Cuti saya",i:"🏖️"},libur:{n:"Libur penuh",i:"🔴"},penting:{n:"Hari penting / acara",i:"🟢"}};
 /* aturan warna kalender */
 function dayInfo(ds){
   const d=parseD(ds),dow=d.getDay(),K=kal||KAL_DEF;
@@ -72,7 +73,8 @@ function dayInfo(ds){
   const nas=!!h&&(h.jenis==="libur"||h.jenis==="cuti"),wk=dow===0||dow===6;
   const cuti=R.some(r=>r.jenis==="cuti"),lpen=R.some(r=>r.jenis==="libur"),sek=R.some(r=>r.jenis==="sekolah"),pent=R.some(r=>r.jenis==="penting");
   const peringatan=!!h&&h.jenis==="peringatan";
-  const kul=(K.kuliah||[]).includes(dow)&&!nas;
+  const lkul=R.some(r=>r.jenis==="kuliah");
+  const kul=(K.kuliah||[]).includes(dow)&&!nas&&!lkul;
   const cls=[];const hb=(peringatan||pent)&&!nas;
   if(nas||lpen||wk)cls.push("bg-red");else if(cuti)cls.push("bg-cuti");else if(hb)cls.push("bg-hb");else if(sek)cls.push("bg-sek");
   if(sek||cuti)cls.push("ul-sek");if(hb&&(nas||wk))cls.push("hbs");if(kul)cls.push("kul");
@@ -420,7 +422,7 @@ function openForm(it,def={}){
     <label class="f">Judul<input id="fT" value="${esc(o.title)}" placeholder="mis. Rapat MGMP IPA"></label>
     <div class="f">Jenis<div class="seg" id="fK"><button type="button" data-v="agenda" class="${o.kind==="agenda"?"on":""}">📅 Agenda (ada jam/acara)</button><button type="button" data-v="tugas" class="${o.kind==="tugas"?"on":""}">✅ Tugas (dicentang)</button></div></div>
     <div class="f">Kategori<div class="seg cat" id="fC">${Object.entries(CATS).map(([k,c])=>`<button type="button" data-v="${k}" class="${o.cat===k?"on":""}" style="--cc:${c.hex}">${c.n}</button>`).join("")}</div></div>
-    ${o.cat==="s2"&&o.kind==="tugas"?`<label class="f">Mata kuliah<select id="fMk"><option value="">–</option>${MK.map(([k,n])=>`<option value="${k}" ${o.mk===k?"selected":""}>${n}</option>`).join("")}</select></label>`:""}
+    ${o.cat==="s2"&&o.kind==="tugas"?`<label class="f">Mata kuliah<select id="fMk"><option value="">–</option>${MKL().map(([k,n])=>`<option value="${k}" ${o.mk===k?"selected":""}>${n}</option>`).join("")}</select></label>`:""}
     ${o.kind==="tugas"?`<div class="f2"><label class="f">Mulai<input type="date" id="fTS" value="${esc(o.mulai||o.date)}"></label><label class="f">Selesai <small style="display:inline;font-weight:700">(kalau lebih dari sehari)</small><input type="date" id="fTE" value="${esc(o.mulai?o.date:"")}"></label></div>`:""}
     <div class="f2">${o.kind==="tugas"?"":`<label class="f">Tanggal<input type="date" id="fD" value="${esc(o.date)}"></label>`}
       ${o.kind==="agenda"?`<label class="f">Ulangi<select id="fR"><option value="none" ${o.repeat==="none"?"selected":""}>Tidak</option><option value="daily" ${o.repeat==="daily"?"selected":""}>Setiap hari</option><option value="weekly" ${o.repeat==="weekly"?"selected":""}>Setiap minggu</option></select></label>`:`<label class="f">Jam (opsional)<input type="time" id="fS" value="${esc(o.start||"")}"></label>`}</div>
@@ -541,6 +543,8 @@ document.addEventListener("click",async e=>{
   if(t.closest("[data-sclose]")){$("#q").value="";search();return}
   if(t.closest("[data-kalset]")){openKal();return}
   if(t.closest("[data-s2new]")){openS2(null);return}
+  if(t.closest("[data-semnew]")){openSem(null);return}
+  {const se=t.closest("[data-semedit]");if(se){openSem(se.dataset.semedit);return}}
   const s2e=t.closest("[data-s2edit]");if(s2e){const it=items.find(x=>x.id===s2e.dataset.s2edit);if(it)openS2(it);return}
   const s2m=t.closest("[data-s2mk]");if(s2m){S2F.mk=s2m.dataset.s2mk;renderKantong();return}
   const lu=t.closest("[data-luar]");if(lu){const it=items.find(x=>x.id===lu.dataset.luar);if(!it)return;const j=+lu.dataset.j;const L=(it.luaran||[]).map((x,k)=>k===j?{...x,d:!x.d}:x);const done=L.every(x=>x.d);
@@ -802,23 +806,112 @@ async function seedKuliah2(){
   if(n)setTimeout(()=>toast(n+" jadwal kuliah semester II sudah masuk kalender",true),800);
 }
 /* ---------------- JADWAL KULIAH (tab Akademik) ---------------- */
+/* daftar semester: semester II bawaan + semester yang diinput sendiri (dp_kuliah) */
+const SEM_BAWAAN={id:"2026-gasal",nama:"Semester II · Gasal 2026/2027",bawaan:true,mulai:"2026-09-25",akhir:"2027-01-09",
+  mk:[...KUL2.jumat.mk.map(m=>({k:m[0],hari:5,nm:m[1],dos:m[2],a:m[3],b:m[4],sks:m[5]})),...KUL2.sabtu.mk.map(m=>({k:m[0],hari:6,nm:m[1],dos:m[2],a:m[3],b:m[4],sks:m[5]}))]};
+const semItems=sm=>items.filter(i=>i.kind==="agenda"&&(sm.bawaan?(!i.sem&&normCat(i.cat)==="s2"&&(i.dari==="jadwal kuliah"||String(i.id).startsWith("k2-"))):i.sem===sm.id));
+function semList(){const L=[SEM_BAWAAN,...sems.map(x=>{const I=items.filter(i=>i.sem===x.id).map(i=>i.date).sort();return {...x,akhir:I.length?I[I.length-1]:x.mulai}})];
+  return L.sort((a,b)=>a.mulai.localeCompare(b.mulai))}
+function semAktif(){const L=semList(),td=today();if(S.sem){const f=L.find(x=>x.id===S.sem);if(f)return f}
+  return L.find(x=>x.akhir>=td)||L[L.length-1]}
 function renderKuliah(){const el=$("#sKul");if(!el)return;const td=today();
-  const K=items.filter(i=>i.kind==="agenda"&&normCat(i.cat)==="s2"&&(i.dari==="jadwal kuliah"||String(i.id).startsWith("k2-"))).sort((a,b)=>a.date.localeCompare(b.date)||byTime(a,b));
-  const next=K.filter(i=>i.date>=td);const nd=next.length?next[0].date:null;
+  const SL=semList(),SM=semAktif();
+  const K=semItems(SM).sort((a,b)=>a.date.localeCompare(b.date)||byTime(a,b));
+  const next=K.filter(i=>i.date>=td);
   const grp={};next.slice(0,40).forEach(i=>{(grp[i.date]=grp[i.date]||[]).push(i)});const days=Object.keys(grp).slice(0,4);
-  const mkRow=(hari,[k,nm,dos,a,b,sks])=>{const all=K.filter(i=>i.mk===k),sel=all.filter(i=>i.date<td).length;
-    return `<tr><td class="kh">${hari}</td><td class="kj">${a.replace(":",".")}–${b.replace(":",".")}</td><td><b>${esc(nm)}</b><small>${esc(dos)}</small></td><td class="ks">${sks}</td><td class="kp"><div class="prog"><i style="width:${all.length?Math.round(sel/all.length*100):0}%"></i></div><small>${sel}/${all.length} pertemuan</small></td></tr>`};
-  el.innerHTML=`<h2><img class="hi" src="img/i_akad.png" alt=""><span class="ht">Jadwal Kuliah S2</span> <span class="tag">Semester II · Gasal 2026/2027</span><span class="sp"></span><button class="mini" data-add="agenda" data-cat="s2">＋ Agenda kuliah</button></h2>
+  const rowsMk=SM.mk.slice().sort((a,b)=>((a.hari+6)%7)-((b.hari+6)%7)||a.a.localeCompare(b.a));
+  const mkRow=(m,first)=>{const all=K.filter(i=>i.mk===m.k&&!/-ujian-/.test(i.id)),sel=all.filter(i=>i.date<td).length;
+    return `<tr><td class="kh">${first?HARI[m.hari]:""}</td><td class="kj">${m.a.replace(":",".")}–${m.b.replace(":",".")}</td><td><b>${esc(m.nm)}</b><small>${esc(m.dos||"")}</small></td><td class="ks">${esc(m.sks||"")}</td><td class="kp"><div class="prog"><i style="width:${all.length?Math.round(sel/all.length*100):0}%"></i></div><small>${sel}/${all.length} pertemuan</small></td></tr>`};
+  const libKul=((kal||KAL_DEF).ranges||[]).filter(r=>r.jenis==="kuliah"&&(r.sampai||r.mulai)>=td).sort((a,b)=>a.mulai.localeCompare(b.mulai))[0];
+  const U=next.filter(i=>/-ujian-/.test(i.id));
+  const banner=U.length?(()=>{const lagi=Math.round((parseD(U[0].date)-parseD(td))/864e5),nama=/EAS/.test(U[0].title)?"EAS · Ujian Akhir Semester":"ETS · Ujian Tengah Semester";const same=U.filter(i=>/EAS/.test(i.title)===/EAS/.test(U[0].title));
+      return `<div class="kujian"><div class="ku-ic">📝</div><div class="ku-tx"><b>${nama}</b><span>${same.slice(0,2).map(i=>fmtLong(i.date)).join(" & ")}</span></div><div class="ku-d">${lagi<=0?"Hari ini":lagi+"<small>hari lagi</small>"}</div></div>`})():"";
+  const libBanner=libKul&&!next.length?`<div class="kujian kl"><div class="ku-ic">🎓</div><div class="ku-tx"><b>${esc(libKul.nama)}</b><span>${fmtLong(libKul.mulai)} – ${fmtLong(libKul.sampai||libKul.mulai)}</span></div></div>`:"";
+  el.innerHTML=`<h2><img class="hi" src="img/i_akad.png" alt=""><span class="ht">Jadwal Kuliah S2</span> ${SL.length>1?`<select class="semsel" id="semSel" aria-label="Pilih semester">${SL.map(x=>`<option value="${esc(x.id)}" ${x.id===SM.id?"selected":""}>${esc(x.nama)}</option>`).join("")}</select>`:`<span class="tag">${esc(SM.nama)}</span>`}<span class="sp"></span>
+     ${SM.bawaan?"":`<button class="mini" data-semedit="${esc(SM.id)}">✏️ Ubah jadwal</button>`}<button class="mini" data-semnew>🗓️ Input jadwal semester</button><button class="mini" data-add="agenda" data-cat="s2">＋ Agenda kuliah</button></h2>
    <div class="kgrid"><div class="kt"><table class="ktab"><thead><tr><th>Hari</th><th>Waktu</th><th>Mata kuliah & dosen</th><th>SKS</th><th>Kemajuan</th></tr></thead><tbody>
-     ${KUL2.jumat.mk.map((m,i)=>mkRow(i?"":"Jumat",m)).join("")}${KUL2.sabtu.mk.map((m,i)=>mkRow(i?"":"Sabtu",m)).join("")}</tbody></table>
-     <div class="empty" style="text-align:left;font-size:12px">🏫 luring = Kampus Buncit, Ruang SB · 💻 daring · Program Studi Magister Administrasi Pendidikan, Kelas 2A Angkatan 55</div></div>
-   <div class="kn"><div class="kn-in">${(()=>{const U=next.filter(i=>String(i.id).startsWith("k2-ujian"));if(!U.length)return"";
-      const lagi=Math.round((new Date(U[0].date+"T00:00")-new Date(td+"T00:00"))/864e5),nama=/EAS/.test(U[0].title)?"EAS · Ujian Akhir Semester":"ETS · Ujian Tengah Semester";
-      return `<div class="kujian"><div class="ku-ic">📝</div><div class="ku-tx"><b>${nama}</b><span>${U.slice(0,2).map(i=>fmtLong(i.date)).join(" & ")}</span></div><div class="ku-d">${lagi<=0?"Hari ini":lagi+"<small>hari lagi</small>"}</div></div>`})()}<div class="sec-h">Pertemuan berikutnya</div>${days.length?days.map(d=>`<div class="kday ${d===td?"td":""}"><div class="kd">${d===td?"Hari ini · ":""}${fmtLong(d)}</div>${grp[d].map(i=>itRow(i)).join("")}</div>`).join(""):`<div class="empty">Tidak ada jadwal kuliah lagi semester ini 🎓</div>`}</div></div></div>`}
+     ${rowsMk.map((m,i)=>mkRow(m,!i||rowsMk[i-1].hari!==m.hari)).join("")||`<tr><td colspan="5" class="empty">Belum ada mata kuliah.</td></tr>`}</tbody></table>
+     <div class="empty" style="text-align:left;font-size:12px">🏫 luring${SM.tempat?" = "+esc(SM.tempat):SM.bawaan?" = Kampus Buncit, Ruang SB":""} · 💻 daring${SM.bawaan?" · Program Studi Magister Administrasi Pendidikan, Kelas 2A Angkatan 55":""}</div></div>
+   <div class="kn"><div class="kn-in">${banner}${libBanner}<div class="sec-h">Pertemuan berikutnya</div>${days.length?days.map(d=>`<div class="kday ${d===td?"td":""}"><div class="kd">${d===td?"Hari ini · ":""}${fmtLong(d)}</div>${grp[d].map(i=>itRow(i)).join("")}</div>`).join(""):`<div class="empty">Tidak ada jadwal kuliah lagi semester ini 🎓${libKul?"":"<br>Ketuk 🗓️ Input jadwal semester untuk semester berikutnya."}</div>`}</div></div></div>`;
+  const ss=el.querySelector("#semSel");if(ss)ss.onchange=()=>{S.sem=ss.value;renderKuliah()};
+}
+
+/* ---------------- INPUT JADWAL SEMESTER ---------------- */
+function kulLibur(ds,sm){const d=parseD(ds),h=window.DPL?DPL.hariKhusus(d.getFullYear())[pad(d.getMonth()+1)+"-"+pad(d.getDate())]:null;
+  if(h&&(h.jenis==="libur"||h.jenis==="cuti"))return true;
+  if(((kal||KAL_DEF).ranges||[]).some(r=>(r.jenis==="kuliah"||r.jenis==="libur")&&r.mulai<=ds&&(r.sampai||r.mulai)>=ds))return true;
+  return [...(sm.ets||[]),...(sm.eas||[])].includes(ds)}
+function rencana(sm){const out=[],now=new Date().toISOString(),td=today();
+  for(const m of sm.mk){let d=parseD(sm.mulai);while(d.getDay()!==+m.hari)d=addDays(d,1);let n=0,guard=0;
+    while(n<sm.n&&guard++<80){const ds=ymd(d);if(!(sm.skip&&kulLibur(ds,sm))){n++;const daring=m.mode==="daring";
+      out.push(["planner/ks-"+sm.id+"-"+m.k+"-"+ds,{kind:"agenda",title:(daring?"💻 ":"🏫 ")+m.nm,cat:"s2",mk:m.k,sem:sm.id,date:ds,start:m.a,end:m.b,repeat:"none",days:[],until:"",remind:ds>=td?60:0,
+        notes:[daring?"Daring (online)":"Luring"+(sm.tempat?" · "+sm.tempat:""),m.dos,m.sks?m.sks+" SKS":"","pertemuan "+n].filter(Boolean).join(" · "),dari:"jadwal kuliah",createdAt:now,updatedAt:now}])}
+      d=addDays(d,7)}}
+  for(const [arr,nm] of [[sm.ets,"ETS (Ujian Tengah Semester)"],[sm.eas,"EAS (Ujian Akhir Semester)"]])(arr||[]).filter(Boolean).forEach(ds=>
+    out.push(["planner/ks-"+sm.id+"-ujian-"+ds,{kind:"agenda",title:"📝 "+nm,cat:"s2",sem:sm.id,date:ds,start:"",end:"",repeat:"none",days:[],until:"",remind:ds>=td?1440:0,notes:sm.nama,dari:"jadwal kuliah",createdAt:now,updatedAt:now}]));
+  return out}
+function openSem(semId){
+  const old=semId?sems.find(x=>x.id===semId):null;
+  const o=old?clone(old):{id:"s"+Date.now().toString(36),nama:"Semester III · Genap 2026/2027",mulai:"2027-03-05",n:14,skip:true,tempat:"Kampus Buncit",ets:["",""],eas:["",""],
+    mk:[{k:"",hari:5,nm:"",dos:"",a:"13:30",b:"16:00",sks:2,mode:"luring"}]};
+  o.ets=[...(o.ets||[]),"",""].slice(0,2);o.eas=[...(o.eas||[]),"",""].slice(0,2);
+  const bg=document.createElement("div");bg.className="bg";document.body.appendChild(bg);
+  const g=x=>bg.querySelector(x);
+  const read=()=>{o.nama=g("#jN").value.trim();o.mulai=g("#jM").value;o.n=Math.max(1,Math.min(30,+g("#jC").value||14));o.skip=g("#jS").checked;o.tempat=g("#jT").value.trim();
+    o.ets=[g("#jE1").value,g("#jE2").value];o.eas=[g("#jA1").value,g("#jA2").value];
+    bg.querySelectorAll(".jmk").forEach((r,i)=>{const m=o.mk[i];m.hari=+r.querySelector(".mH").value;m.nm=r.querySelector(".mN").value.trim();m.dos=r.querySelector(".mD").value.trim();
+      m.a=r.querySelector(".mA").value;m.b=r.querySelector(".mB").value;m.sks=r.querySelector(".mS").value;m.mode=r.querySelector(".mM").value})};
+  const draw=()=>{bg.innerHTML=`<div class="sheet sem-sheet"><h2>🗓️ ${old?"Ubah":"Input"} jadwal kuliah</h2>
+    <label class="f">Nama semester<input id="jN" value="${esc(o.nama)}" placeholder="mis. Semester III · Genap 2026/2027"></label>
+    <div class="f2"><label class="f">Kuliah mulai<input type="date" id="jM" value="${esc(o.mulai)}"></label><label class="f">Jumlah pertemuan / mata kuliah<input type="number" id="jC" min="1" max="30" value="${o.n}"></label></div>
+    <label class="f">Tempat kuliah luring<input id="jT" value="${esc(o.tempat||"")}" placeholder="mis. Kampus Buncit, Ruang SB"></label>
+    <label class="chk"><input type="checkbox" id="jS" ${o.skip?"checked":""}> Lewati tanggal merah, libur kuliah, dan hari ujian (pertemuan bergeser ke pekan berikutnya)</label>
+    <div class="sec-h">Mata kuliah</div>
+    ${o.mk.map((m,i)=>`<div class="jmk"><div class="jmk-h"><b>${i+1}</b><button type="button" class="x" data-mdel="${i}" aria-label="Hapus mata kuliah ${i+1}">✕</button></div>
+      <label class="f">Nama mata kuliah<input class="mN" value="${esc(m.nm)}" placeholder="mis. Metodologi Penelitian"></label>
+      <label class="f">Dosen<input class="mD" value="${esc(m.dos)}" placeholder="Nama dosen"></label>
+      <div class="f4"><label class="f">Hari<select class="mH">${[1,2,3,4,5,6,0].map(d=>`<option value="${d}" ${+m.hari===d?"selected":""}>${HARI[d]}</option>`).join("")}</select></label>
+        <label class="f">Mulai<input type="time" class="mA" value="${esc(m.a)}"></label><label class="f">Selesai<input type="time" class="mB" value="${esc(m.b)}"></label>
+        <label class="f">SKS<input type="number" class="mS" min="1" max="6" value="${esc(m.sks)}"></label></div>
+      <label class="f">Cara kuliah<select class="mM"><option value="luring" ${m.mode!=="daring"?"selected":""}>🏫 Luring (tatap muka)</option><option value="daring" ${m.mode==="daring"?"selected":""}>💻 Daring (online)</option></select></label></div>`).join("")}
+    <button type="button" class="addline" id="mAdd">＋ Tambah mata kuliah</button>
+    <div class="sec-h">Ujian (boleh dikosongkan dulu)</div>
+    <div class="f2"><label class="f">ETS hari ke-1<input type="date" id="jE1" value="${esc(o.ets[0])}"></label><label class="f">ETS hari ke-2<input type="date" id="jE2" value="${esc(o.ets[1])}"></label></div>
+    <div class="f2"><label class="f">EAS hari ke-1<input type="date" id="jA1" value="${esc(o.eas[0])}"></label><label class="f">EAS hari ke-2<input type="date" id="jA2" value="${esc(o.eas[1])}"></label></div>
+    <div class="empty" id="jInfo" style="font-size:12px;text-align:left"></div>
+    <div class="acts">${old?`<button type="button" class="btn r" id="jDel">🗑 Hapus semester</button>`:""}<span class="sp"></span><button type="button" class="btn l" id="jX">Batal</button><button type="button" class="btn" id="jOk">Simpan & buat jadwal</button></div></div>`;
+    info()};
+  const info=()=>{try{read();const ok=o.mk.filter(m=>m.nm);if(!o.mulai||!ok.length){g("#jInfo").textContent="Isi tanggal mulai dan minimal 1 mata kuliah.";return}
+    const P=rencana({...o,mk:ok}),mt=P.filter(p=>!/-ujian-/.test(p[0])).map(p=>p[1].date).sort();
+    g("#jInfo").innerHTML=`Akan dibuat <b>${mt.length} pertemuan</b> (${fmtShort(mt[0])} ${mt[0].slice(0,4)} – ${fmtShort(mt[mt.length-1])} ${mt[mt.length-1].slice(0,4)})${P.length>mt.length?" + "+(P.length-mt.length)+" hari ujian":""} di kalender & agenda.`}catch(e){}};
+  draw();
+  bg.addEventListener("input",info);bg.addEventListener("change",info);
+  bg.addEventListener("click",async e=>{if(e.target===bg){bg.remove();return}const b=e.target.closest("button");if(!b)return;
+    if(b.id==="jX"){bg.remove();return}
+    if(b.id==="mAdd"){read();const L=o.mk[o.mk.length-1]||{};o.mk.push({k:"",hari:L.hari??5,nm:"",dos:"",a:L.b||"13:30",b:"",sks:2,mode:L.mode||"luring"});draw();bg.querySelectorAll(".mN")[o.mk.length-1].focus();return}
+    if(b.dataset.mdel!=null){read();o.mk.splice(+b.dataset.mdel,1);if(!o.mk.length)o.mk.push({k:"",hari:5,nm:"",dos:"",a:"",b:"",sks:2,mode:"luring"});draw();return}
+    if(b.id==="jDel"){bg.remove();await tx("hapus jadwal "+old.nama,async()=>{for(const i of items.filter(x=>x.sem===old.id))await w("planner/"+i.id,null);await w("dp_kuliah/"+old.id,null)});S.sem=null;return}
+    if(b.id==="jOk"){read();if(!o.nama){g("#jN").focus();return}if(!o.mulai){g("#jM").focus();return}
+      o.mk=o.mk.filter(m=>m.nm);if(!o.mk.length){draw();return}
+      for(const m of o.mk){if(!m.k)m.k=o.id+"-"+uid().slice(-5);if(!m.b)m.b=m.a}
+      o.ets=o.ets.filter(Boolean);o.eas=o.eas.filter(Boolean);
+      const P=rencana(o);bg.remove();
+      await tx((old?"ubah":"buat")+" jadwal "+o.nama,async()=>{
+        const keep=new Set(P.map(p=>p[0].slice(8)));
+        for(const i of items.filter(x=>x.sem===o.id&&!keep.has(x.id)))await w("planner/"+i.id,null);
+        for(const [p,d] of P){const ex=items.find(x=>"planner/"+x.id===p);await w(p,ex?{...ex,...d,id:undefined,createdAt:ex.createdAt||d.createdAt}:d)}
+        await w("dp_kuliah/"+o.id,{...o,updatedAt:new Date().toISOString(),createdAt:o.createdAt||new Date().toISOString()})});
+      S.sem=o.id;renderKuliah();toast(P.length+" jadwal "+o.nama+" masuk kalender",true)}});
+}
+/* libur kuliah setelah EAS semester II — dimasukkan sekali */
+async function seedLiburKuliah(){const f=await db.doc("dp_seed/libur-kuliah-2627").get();if(f.exists)return;
+  const s0=await db.doc("dp_kal/aturan").get();const K=s0.exists?s0.data():clone(KAL_DEF);
+  if(!(K.ranges||[]).some(r=>r.id==="lk-s2-2627"))K.ranges=[...(K.ranges||[]),{id:"lk-s2-2627",nama:"Libur semester kuliah S2",mulai:"2027-01-10",sampai:"2027-02-28",jenis:"kuliah"}];
+  await db.doc("dp_kal/aturan").set(K);await db.doc("dp_seed/libur-kuliah-2627").set({at:new Date().toISOString()});kal=K;soon()}
 
 /* ---------------- KANTONG TUGAS KULIAH (tab Akademik) ---------------- */
 const LUAR_OPS=["Makalah","PPT","Kartu baca","Presentasi","Submit jurnal"];
-const MKN=k=>(MK.find(x=>x[0]===k)||[,""])[1];
+const MKN=k=>(MKL().find(x=>x[0]===k)||[,""])[1];
 const JNS={individu:"👤 Individu",kelompok:"👥 Kelompok",akhir:"🎓 Tugas akhir"};
 const S2F={mk:"all",st:"jalan"};
 const progT=i=>{const L=i.luaran||[];if(!L.length)return i.done?100:0;return Math.round(L.filter(x=>x.d).length/L.length*100)};
@@ -833,7 +926,7 @@ function renderKantong(){const el=$("#sKantong");if(!el)return;const td=today();
       <div class="kt-l">${(i.luaran||[]).map((x,j)=>`<button class="${x.d?"on":""}" data-luar="${esc(i.id)}" data-j="${j}">${x.d?"✓ ":""}${esc(x.n)}</button>`).join("")||`<span class="empty" style="padding:0">Belum ada luaran — ketuk judul untuk menambah</span>`}</div>
       <div class="kt-p"><div class="prog"><i style="width:${p}%"></i></div><b>${p}%</b></div></div>`};
   el.innerHTML=`<h2><img class="hi" src="img/i_target.png" alt=""><span class="ht">Kantong Tugas Kuliah</span> <span class="tag">${cnt("all")} berjalan</span><span class="sp"></span><button class="mini" data-s2new>＋ Tugas kuliah</button></h2>
-   <div class="kt-f"><button class="${S2F.mk==="all"?"on":""}" data-s2mk="all">Semua <b>${cnt("all")}</b></button>${MK.map(([k,n])=>`<button class="${S2F.mk===k?"on":""}" data-s2mk="${k}">${esc(n)} <b>${cnt(k)}</b></button>`).join("")}
+   <div class="kt-f"><button class="${S2F.mk==="all"?"on":""}" data-s2mk="all">Semua <b>${cnt("all")}</b></button>${MKL().map(([k,n])=>`<button class="${S2F.mk===k?"on":""}" data-s2mk="${k}">${esc(n)} <b>${cnt(k)}</b></button>`).join("")}
      <span class="sp"></span><select id="s2st"><option value="jalan" ${S2F.st==="jalan"?"selected":""}>Sedang berjalan</option><option value="selesai" ${S2F.st==="selesai"?"selected":""}>Sudah selesai</option><option value="semua" ${S2F.st==="semua"?"selected":""}>Semua</option></select></div>
    <div class="kt-g">${L.map(card).join("")||`<div class="empty">Belum ada tugas kuliah${S2F.mk!=="all"?" untuk mata kuliah ini":""}. Ketuk ＋ Tugas kuliah.</div>`}</div>`}
 function openS2(it){const old=it?clone(it):null;
@@ -843,7 +936,7 @@ function openS2(it){const old=it?clone(it):null;
   const draw=()=>{const extra=sel.filter(n=>!LUAR_OPS.includes(n));
     bg.innerHTML=`<div class="sheet"><h2>${it?"Ubah":"Tambah"} tugas kuliah</h2>
     <label class="f">Judul tugas<input id="sT" value="${esc(o.title)}" placeholder="mis. Makalah Pengembangan Kurikulum Merdeka"></label>
-    <label class="f">Mata kuliah<select id="sMk"><option value="">–</option>${MK.map(([k,n])=>`<option value="${k}" ${o.mk===k?"selected":""}>${n}</option>`).join("")}</select></label>
+    <label class="f">Mata kuliah<select id="sMk"><option value="">–</option>${MKL().map(([k,n])=>`<option value="${k}" ${o.mk===k?"selected":""}>${n}</option>`).join("")}</select></label>
     <div class="f">Jenis<div class="seg" id="sJ">${Object.entries(JNS).map(([k,n])=>`<button type="button" data-v="${k}" class="${o.jenis===k?"on":""}">${n}</button>`).join("")}</div></div>
     ${o.jenis==="kelompok"?`<label class="f">Anggota kelompok (satu nama per baris)<textarea id="sA" rows="3" placeholder="Devy Sylvya&#10;Monalisa">${esc(o.anggota||"")}</textarea></label>`:""}
     <div class="f">Yang harus dibuat / dikumpulkan<div class="seg" id="sL">${[...LUAR_OPS,...extra].map(n=>`<button type="button" data-v="${esc(n)}" class="${sel.includes(n)?"on":""}">${esc(n)}</button>`).join("")}</div>
@@ -869,7 +962,8 @@ function openS2(it){const old=it?clone(it):null;
 
 /* ---------------- dengarkan data ---------------- */
 db.collection("planner").onSnapshot(s=>{items=rows(s).filter(i=>i&&i.title&&(i.kind==="tugas"||i.kind==="agenda"));const first=!ready.p;ready.p=1;
-  if(first){setTimeout(()=>seedKuliah2().catch(e=>console.warn("kuliah",e)),8000);renderApps();migrateOld();checkRem()}soon()});
+  if(first){setTimeout(()=>seedKuliah2().catch(e=>console.warn("kuliah",e)),8000);setTimeout(()=>seedLiburKuliah().catch(e=>console.warn("libur kuliah",e)),9000);renderApps();migrateOld();checkRem()}soon()});
+db.collection("dp_kuliah").onSnapshot(s=>{sems=rows(s);soon()});
 db.collection("dp_target").onSnapshot(s=>{targets=rows(s);ready.t=1;soon()});
 db.collection("dp_habit").onSnapshot(s=>{habits=rows(s);ready.h=1;soon()});
 db.doc("dp_kal/aturan").onSnapshot(async s=>{if(s.exists){kal=s.data();soon()}else if(!kal){kal=clone(KAL_DEF);await db.doc("dp_kal/aturan").set(kal);}});

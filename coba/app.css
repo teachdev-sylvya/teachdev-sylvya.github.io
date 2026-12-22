@@ -512,3 +512,15 @@ body.appv-on #pdvCloud{display:none!important}
 .kujian .ku-tx span{display:block;font-size:12px;color:var(--muted)}
 .kujian .ku-d{font:700 20px/1 Fredoka,system-ui,sans-serif;color:var(--pinkD);text-align:center}
 .kujian .ku-d small{display:block;font:600 10.5px Nunito,system-ui,sans-serif;color:var(--muted);margin-top:2px}
+/* Input jadwal semester */
+.sem-sheet{width:min(620px,100%)}
+.chk{display:flex;gap:8px;align-items:flex-start;font:600 13px Nunito;color:var(--ink);margin:8px 0}
+.chk input{margin-top:2px;width:18px;height:18px;flex:none}
+.f4{display:grid;grid-template-columns:1.3fr 1fr 1fr .7fr;gap:8px}
+@media (max-width:520px){.f4{grid-template-columns:1fr 1fr}}
+.jmk{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:8px 12px 10px;margin:8px 0}
+.jmk-h{display:flex;align-items:center;justify-content:space-between}
+.jmk-h b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--pinkL);color:var(--pinkD);font:800 12px Nunito}
+.jmk-h .x{border:none;background:none;cursor:pointer;color:var(--muted);font-size:14px;padding:4px 6px;border-radius:8px}
+.semsel{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:3px 8px;font:800 12px Nunito;color:var(--ink);max-width:260px}
+.kujian.kl{background:#eef4ff;border-color:#c9d9f2}
