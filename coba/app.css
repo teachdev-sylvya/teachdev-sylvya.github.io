@@ -524,3 +524,6 @@ body.appv-on #pdvCloud{display:none!important}
 .jmk-h .x{border:none;background:none;cursor:pointer;color:var(--muted);font-size:14px;padding:4px 6px;border-radius:8px}
 .semsel{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:3px 8px;font:800 12px Nunito;color:var(--ink);max-width:260px}
 .kujian.kl{background:#eef4ff;border-color:#c9d9f2}
+/* Pertemuan kuliah: liburkan / pindah */
+.pt-card{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:10px 14px;margin-bottom:10px;display:flex;flex-direction:column;gap:4px}
+.pt-card b{font:800 15px Nunito;color:var(--ink)} .pt-card span{font:600 12.5px Nunito;color:var(--muted)} .pt-card .chip{align-self:flex-start}
