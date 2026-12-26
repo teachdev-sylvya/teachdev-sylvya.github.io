@@ -36,8 +36,8 @@ input,select{min-height:44px;width:100%;border:1.5px solid #cfc59b;border-radius
 .pot{padding:0;display:block;width:100%;line-height:1.25}.pot b{display:block;margin-top:3px}.pot small{font-size:13px;color:var(--soft)}
 .pot.on b{color:var(--accent);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px;text-decoration-color:#f0a48e}
 .tan{display:flex;align-items:flex-end;justify-content:center;height:var(--t)}
-.tan img{height:calc(var(--h)*1%);max-width:100%;object-fit:contain;object-position:50% 100%;transform-origin:50% 100%}
-.tumbuh img{animation:tumbuh 1.1s cubic-bezier(.3,1.5,.5,1)}@keyframes tumbuh{0%{transform:scale(.55)}100%{transform:none}}
+.tan i{display:block;height:100%;aspect-ratio:256/352;flex:none;background-size:500% 100%;background-repeat:no-repeat;transform-origin:50% 100%}
+.tumbuh i{animation:tumbuh 1.1s cubic-bezier(.3,1.5,.5,1)}@keyframes tumbuh{0%{transform:scale(.55)}100%{transform:none}}
 .taman{display:grid;align-items:start;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px 12px}
 .bg{grid-column:span 2;padding:0;line-height:1.25}.bg:nth-child(n+4){grid-column:span 3}
 @media(min-width:760px){.taman{grid-template-columns:repeat(5,minmax(0,1fr))}.bg,.bg:nth-child(n+4){grid-column:auto}}
@@ -98,5 +98,5 @@ nav [aria-current] i{background:var(--c);width:42px}nav [aria-current]{font-weig
 <main class="wrap" id="main"></main>
 <nav aria-label="Menu utama"><div id="nav"></div></nav>
 <div id="toast" role="status" hidden><span></span><button>Urungkan</button></div>
-<script>window.PDV_V=3;window.PDV_NAMA="Resolusi 2027";</script>
+<script>window.PDV_V=4;window.PDV_NAMA="Resolusi 2027";</script>
 <script src="/coba/js/store.js?v=16"></script></body></html>
