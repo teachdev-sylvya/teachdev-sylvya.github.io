@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<title>Resolusi 2027</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#fff8ec"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Playfair+Display:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light;--paper:#fff8ec;--ink:#3b3a22;--soft:#6a6247;--line:#e4d9ba;--accent:#56611c;--judul:#49541a;
+--umroh:#f1cd8c;--tesis:#c6b7e4;--ibadah:#bdcd93;--sehat:#f4b8a6;--kerja:#b3cbd2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:92px}
+h1,h2,h3{font-family:"Playfair Display",Georgia,serif;line-height:1.12;margin:0;color:var(--judul)}
+h2{font-size:27px}h3{font-size:20px}p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;min-height:44px}
+input,select{min-height:44px;width:100%;border:1.5px solid #cfc59b;border-radius:12px;background:#fff;padding:8px 12px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1040px;margin:auto;padding:0 max(16px,4vw)}
+.small{font-size:14px;color:var(--soft)}
+.btn{background:var(--accent);color:#fff;border-radius:14px;padding:9px 18px;font-weight:800}
+.ghost{color:var(--accent);font-weight:800;padding:8px 12px;border:1.5px solid #b9bd86;border-radius:14px;background:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sampul{display:block;width:100%;height:auto;max-width:1254px;margin:auto;object-fit:cover;aspect-ratio:1;object-position:50% 0}
+.lain .sampul{aspect-ratio:2.6;object-position:50% 45%}
+@media(min-width:700px){.sampul{aspect-ratio:2;object-position:50% 9%}.lain .sampul{aspect-ratio:4.6;object-position:50% 46%}}
+@media(min-width:1254px){.sampul{border-radius:0 0 30px 24px}}
+.bed{border-bottom:9px solid #b98b67;border-radius:0 0 12px 9px/0 0 9px 7px}
+.pal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px;margin-top:16px}
+@media(min-width:700px){.pal{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:1000px){.pal{grid-template-columns:repeat(12,minmax(0,1fr))}}
+.pot{padding:0;display:block;width:100%;line-height:1.25}.pot b{display:block;margin-top:3px}.pot small{font-size:13px;color:var(--soft)}
+.pot.on b{color:var(--accent);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px;text-decoration-color:#f0a48e}
+.tan{display:flex;align-items:flex-end;justify-content:center;height:var(--t)}
+.tan img{height:calc(var(--h)*1%);max-width:100%;object-fit:contain;object-position:50% 100%;transform-origin:50% 100%}
+.tumbuh img{animation:tumbuh 1.1s cubic-bezier(.3,1.5,.5,1)}@keyframes tumbuh{0%{transform:scale(.55)}100%{transform:none}}
+.taman{display:grid;align-items:start;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px 12px}
+.bg{grid-column:span 2;padding:0;line-height:1.25}.bg:nth-child(n+4){grid-column:span 3}
+@media(min-width:760px){.taman{grid-template-columns:repeat(5,minmax(0,1fr))}.bg,.bg:nth-child(n+4){grid-column:auto}}
+.bg b{display:block;margin-top:6px;font-size:16px}.bg span.k{font-size:14px;color:var(--soft);display:block}
+.kep{display:grid;grid-template-columns:minmax(0,1fr) 124px;gap:12px;align-items:end;margin-bottom:12px}
+#pdvCloud{position:static!important;display:block!important;margin:0 auto 96px!important;background:#fffdf8!important}main.wrap{padding-bottom:28px!important}
+#pdvLock{background:linear-gradient(180deg,#e6dcf2,#fff3dd 60%,#f7d9cb)!important}
+</style>
+<header class="hero" id="hero"><h1 class="sr">Resolusi 2027. Tumbuh, bertumbuh, bermakna.</h1>
+<img class="sampul" src="sampul.webp" width="1254" height="1254" alt="Lukisan cat air bertuliskan Resolusi 2027: buku catatan dengan tanaman yang tumbuh, taman bunga, dan perempuan berjilbab berjalan ke arah matahari terbit">
+<div class="wrap"><div class="top"><span class="small" id="stat" role="status">Menunggu dibuka…</span><span class="pills"><a class="ghost" style="display:inline-grid;place-items:center;text-decoration:none" href="/coba/">Dashboard</a><button class="ghost" id="undo" disabled>Urungkan</button></span></div>
+<p id="sub"></p><div id="atas"></div><div class="pal" id="pal"></div></div></header>
+<style>
+main.wrap{padding-top:24px}
+section{margin-bottom:34px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px;margin-bottom:12px}
+.goal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;text-align:left;padding:10px 0;border-bottom:1.5px dashed var(--line)}
+.goal b{font-size:17px}.goal strong{font-weight:800}
+.bar{grid-column:1/-1;height:16px;border-radius:9px 12px 8px 13px;background:#efe7cf;overflow:hidden}
+.bar i{display:block;height:100%;width:var(--p);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 60%,#fff),var(--c));border-radius:4px 12px 9px 4px}
+.cols{display:grid;gap:30px 44px}@media(min-width:760px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.task{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:start;border-bottom:1.5px dashed var(--line);padding:4px 0}
+.ck{width:44px;padding:0;display:grid;place-items:center}
+.ck i{width:26px;height:26px;border-radius:50% 46% 52% 48%;border:2px solid color-mix(in srgb,var(--c),#3b3a22 35%);background:#fff}
+.ck[aria-checked=true] i{background:var(--c);box-shadow:inset 0 0 0 4px #ffffffa0}
+.ed{padding:10px 4px;border-radius:8px;overflow-wrap:anywhere}.done .ed{text-decoration:line-through;color:var(--soft)}
+.act{display:flex}.act button,.x{color:var(--soft);padding:0 8px;font-size:14px;font-weight:700}
+.cat{display:inline-block;padding:3px 14px;border-radius:14px 10px 15px 9px;background:var(--c);font-weight:800;margin:18px 0 2px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;margin:14px 0}
+@media(min-width:760px){.facts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.facts div{border-top:5px solid var(--c);border-radius:5px;padding-top:8px}
+.facts b{display:block;font-size:22px;line-height:1.2;overflow-wrap:anywhere}
+.note{background:color-mix(in srgb,var(--c) 30%,#fff);border-radius:20px 14px 22px 12px;padding:13px 16px;margin:12px 0}
+.form{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;margin:12px 0}
+.form label,.fld{font-size:14px;font-weight:700;display:grid;gap:4px}.form .btn{min-height:46px}
+.add{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.add input{flex:1 1 180px}.add .btn{flex:1 0 100px}.add select{flex:0 0 112px}
+.week{display:grid;gap:0}
+.day{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1.5px dashed var(--line);padding:5px 0}
+.pills{display:flex;gap:6px}.pill{border:2px solid var(--c);border-radius:15px 11px 16px 10px;padding:4px 11px;font-weight:700;font-size:15px;background:#fff}
+.pill[aria-pressed=true]{background:var(--c)}
+.juz{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:14px 0}@media(min-width:760px){.juz{grid-template-columns:repeat(10,minmax(0,1fr))}}
+.juz button{height:52px;border-radius:52% 48% 46% 54%/50% 44% 56% 50%;border:2px solid #9cb06c;background:#fff;font-weight:800;padding:0}
+.juz button[aria-pressed=true]{background:radial-gradient(circle at 35% 30%,#dbe5b9,#aebf7c)}
+.row{display:grid;grid-template-columns:42px minmax(0,1fr) 118px;gap:10px;align-items:center;padding:5px 0;border-bottom:1.5px dashed var(--line)}
+.row input{text-align:right;padding:6px 9px}
+.log{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;border-bottom:1.5px dashed var(--line)}
+.step{display:flex;align-items:center;gap:8px}.step button{width:46px;border:2px solid #9cb06c;border-radius:14px;font-weight:800;font-size:20px;background:#fff}
+.kp{font-size:14px;color:var(--accent);text-align:right}.ag{padding:7px 0}.lewat{opacity:.6}.agf{padding:12px;border-radius:16px;background:color-mix(in srgb,var(--kerja) 28%,#fff)}
+#chart{width:100%;height:240px;display:block}#chart text{font:700 13px Nunito,sans-serif;fill:var(--soft)}
+nav{position:fixed;z-index:5;inset:auto 0 0;background:#fffdfb;border-top:1.5px solid var(--line);padding:5px 4px max(6px,env(safe-area-inset-bottom,0px))}
+nav div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));max-width:720px;margin:auto}
+nav button{font-size:13px;font-weight:700;padding:3px 0;display:grid;justify-items:center;gap:3px;min-height:50px}
+nav i{width:30px;height:16px;border-radius:55% 45% 50% 50%;background:color-mix(in srgb,var(--c) 40%,#fff)}
+nav [aria-current] i{background:var(--c);width:42px}nav [aria-current]{font-weight:800;color:var(--accent)}
+#toast{position:fixed;z-index:6;left:50%;bottom:84px;transform:translateX(-50%);background:#3b3a22;color:#fff;border-radius:16px;padding:4px 8px 4px 18px;display:flex;align-items:center;gap:8px;width:max-content;max-width:92vw}
+#toast[hidden]{display:none}#toast button{color:#f7cdb8;font-weight:800;padding:0 12px}
+</style>
+<main class="wrap" id="main"></main>
+<nav aria-label="Menu utama"><div id="nav"></div></nav>
+<div id="toast" role="status" hidden><span></span><button>Urungkan</button></div>
+<script>window.PDV_V=1;window.PDV_NAMA="Resolusi 2027";</script>
+<script src="/coba/js/store.js?v=16"></script></body></html>

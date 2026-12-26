@@ -1,0 +1,23 @@
+{
+ "name": "Resolusi 2027",
+ "short_name": "Resolusi 2027",
+ "id": "/resolusi/",
+ "start_url": "/resolusi/",
+ "scope": "/resolusi/",
+ "display": "standalone",
+ "background_color": "#fff8ec",
+ "theme_color": "#fff8ec",
+ "lang": "id",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
