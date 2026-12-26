@@ -64,18 +64,18 @@ const PLAN=[
 ['kerja','Delegasikan sebagian tugas panitia']]},
 {t:'Persetujuan sidang',s:'Perkiraan persiapan asesmen akhir semester ganjil.',l:'Tidak ada libur nasional',k:[
 ['tesis','Revisi final dan persetujuan pembimbing'],['tesis','Daftar sidang tesis'],
-['umroh','Tabungan genap sesuai target, siap pelunasan'],
+['umroh','Cek tabungan dan tanyakan batas pelunasan ke travel'],
 ['ibadah','Lancarkan doa dan tata cara umroh'],['sehat','Latihan jalan kaki lebih jauh untuk persiapan thawaf dan sa’i'],
 ['kerja','Siapkan asesmen akhir semester lebih awal']]},
 {t:'Sidang dan syukur',s:'Perkiraan asesmen akhir semester dan rapor ganjil. Usahakan sidang di awal bulan.',l:'24 cuti bersama · 25 Natal · 26 Isra Mikraj 1449 H',k:[
 ['tesis','Sidang tesis'],['tesis','Revisi pascasidang dan daftar wisuda periode terdekat'],
-['umroh','Pelunasan umroh, cek syarat vaksin dan visa dari travel'],
+['umroh','Siapkan pelunasan umroh, cek syarat vaksin dan visa dari travel'],
 ['ibadah','Pemanasan tilawah: Ramadhan 2028 diperkirakan mulai 28 Januari'],
 ['sehat','Timbang akhir tahun dan rayakan hasilnya'],
 ['kerja','Rapor semester ganjil'],]}];
 const DEF={
- setelan:()=>({target:0,awal:0,akhir:10,turun:0,berat:null,jeda:6}),
- nabung:()=>({t:Array(12).fill(0)}),
+ setelan:()=>({target:0,awal:0,sampai:12,turun:0,berat:null,jeda:6}),
+ nabung:()=>({t:Array(13).fill(0)}),
  tabungan:()=>({items:[]}),timbang:()=>({items:[]}),latihan:()=>({d:{}}),quran:()=>({j:[]}),
  pola:()=>({g:[0,2],s:[3,6],t:[1,4,6]})};
 PLAN.forEach((p,i)=>DEF['bulan'+(i+1)]=()=>({k:p.k.map(([c,t],n)=>({id:'d'+i+'-'+n,c,t,x:false})),c:''}));
@@ -144,7 +144,11 @@ const dec=n=>n.toLocaleString('id-ID',{maximumFractionDigits:1}),tgl=s=>{const d
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const bulan=i=>get('bulan'+(i+1)),pct=(a,b)=>b?Math.max(0,Math.min(100,a/b*100)):0;
 const saved=()=>get('setelan').awal+get('tabungan').items.reduce((a,x)=>a+x.n,0);
-const savedIn=i=>get('tabungan').items.reduce((a,x)=>{const d=pd(x.d);return a+(d.getFullYear()===2027&&d.getMonth()===i||i===0&&d.getFullYear()<2027?x.n:0)},0);
+/* tabungan memakai 13 bulan: Januari 2027 sampai Januari 2028 */
+const BU=[...BL,'Januari 2028'],bu3=m=>m>11?'Jan 28':BL[m].slice(0,3),blnU=d=>Math.max(0,Math.min(12,(d.getFullYear()-2027)*12+d.getMonth())),curU=()=>blnU(now());
+const jum=(i,q)=>get('tabungan').items.reduce((a,x)=>a+((i<0||blnU(pd(x.d))===i)&&q(x)?x.n:0),0);
+const savedIn=i=>jum(i,x=>!x.x),lebihIn=i=>jum(i,x=>x.x),lebih=()=>jum(-1,x=>x.x);
+const NT=()=>Array.from({length:13},(_,m)=>get('nabung').t[m]||0),sampai=s=>s.sampai??12;
 const sorted=()=>[...get('timbang').items].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
 const lost=()=>{const s=get('setelan'),l=sorted().at(-1);return s.berat&&l?s.berat-l.kg:0};
 const allT=c=>PLAN.flatMap((_,i)=>bulan(i).k.filter(t=>t.c===c));
@@ -177,21 +181,21 @@ beranda(){const s=get('setelan'),T=allT('tesis'),td=T.filter(t=>t.x).length,q=ge
 bulanan(){const i=bln,p=PLAN[i],b=bulan(i),s=get('setelan'),cum=TURUN.slice(0,i+1).reduce((a,x)=>a+x,0)*s.turun/10,d=b.k.filter(t=>t.x).length;
  return `<section><div class="head"><div><h2>${BL[i]}: ${p.t}</h2><p class="small">${d} dari ${b.k.length} selesai</p></div><div class="pills">${i?`<button class="ghost" data-a="buka" data-i="${i-1}">${BL[i-1].slice(0,3)}</button>`:''}${i<11?`<button class="ghost" data-a="buka" data-i="${i+1}">${BL[i+1].slice(0,3)}</button>`:''}</div></div>
  <div class="note" style="--c:${WARNA[i]}">${p.s}</div>
- <div class="facts"><div style="--c:var(--umroh)">Target nabung<b>${jt(get('nabung').t[i])}</b><span class="small">masuk ${jt(savedIn(i))}</span></div><div style="--c:var(--sehat)">Berat akhir bulan<b>${s.berat?dec(s.berat-cum)+' kg':'−'+dec(cum)+' kg'}</b><span class="small">${s.berat?'turun '+dec(cum)+' kg dari awal':'dari berat awal'}</span></div><div style="--c:var(--sehat)">Olahraga<b>4 sesi</b><span class="small">per minggu</span></div><div style="--c:var(--kerja)">Tanggal libur<span class="small" style="display:block">${p.l}</span></div></div>
+ <div class="facts"><div style="--c:var(--umroh)">Target nabung<b>${jt(NT()[i])}</b><span class="small">masuk ${jt(savedIn(i))}${lebihIn(i)?' + lebih '+jt(lebihIn(i)):''}</span></div><div style="--c:var(--sehat)">Berat akhir bulan<b>${s.berat?dec(s.berat-cum)+' kg':'−'+dec(cum)+' kg'}</b><span class="small">${s.berat?'turun '+dec(cum)+' kg dari awal':'dari berat awal'}</span></div><div style="--c:var(--sehat)">Olahraga<b>4 sesi</b><span class="small">per minggu</span></div><div style="--c:var(--kerja)">Tanggal libur<span class="small" style="display:block">${p.l}</span></div></div>
  ${(t=>t.length?`<div class="head" style="margin:20px 0 4px"><h3>Tanggal penting sekolah</h3><button class="ghost" data-a="ke" data-v="sekolah">Ubah tanggal</button></div>${t.map(x=>agRow(x)).join('')}`:'')(ags().filter(x=>{const m=n=>'2027-'+String(n).padStart(2,'0');return x.a.slice(0,7)<=m(i+1)&&akhir(x).slice(0,7)>=m(i+1)}))}
  ${Object.keys(CAT).map(c=>{const t=b.k.filter(x=>x.c===c);return t.length?`<div class="cat" style="--c:var(--${c})">${CAT[c]}</div>${t.map(x=>task(x,i)).join('')}`:''}).join('')}
  <form class="add" data-f="tugas"><select id="ncat" aria-label="Kategori" data-draft>${Object.entries(CAT).map(([k,v])=>`<option value="${k}" ${draft.ncat===k?'selected':''}>${v}</option>`).join('')}</select><input ${f('ntask','placeholder="Tambah rencana" aria-label="Rencana baru"')}><button class="btn">Tambah</button></form>
  <p class="small">Sentuh tulisan rencana untuk mengubahnya. Kalau tanggal agenda berubah, sesuaikan juga tulisan persiapannya.</p>
  <button class="ghost" style="margin-top:12px" data-a="reset">Kembalikan rencana awal ${BL[i]}</button></section>`},
-umroh(){const s=get('setelan'),n=get('nabung').t,sv=saved(),sisa=Math.max(0,s.target-sv),tot=n.reduce((a,x)=>a+x,0),i=curM(),L=[...get('tabungan').items].sort((a,b)=>a.d<b.d?1:-1),st=pct(sv,s.target),plan=s.awal+tot;
+umroh(){const s=get('setelan'),n=NT(),lb=lebih(),sv=saved(),sisa=Math.max(0,s.target-sv),tot=n.reduce((a,x)=>a+x,0),i=curU(),L=[...get('tabungan').items].sort((a,b)=>a.d<b.d?1:-1),st=pct(sv,s.target),plan=s.awal+tot+lb;
  return `<section>${kepala('umroh',st,!s.target?'Isi target tabungan dulu':sisa?jt(sisa)+' lagi menuju Tanah Suci':'Tabungan umroh sudah genap',`<p style="margin-top:6px">Terkumpul <b>${rp(sv)}</b> dari ${rp(s.target)}</p>`)}${bar(st,'var(--umroh)')}
- <div class="note" style="--c:var(--umroh)">Ramadhan 2028 diperkirakan mulai <b>28 Januari 2028</b>. Karena pelunasan umroh umumnya diminta sebelum berangkat, rencana ini genap di akhir November. Desember jadi cadangan.</div>
- <form class="form" data-f="nabung"><label>Jumlah setoran<input ${f('nrp','inputmode="numeric" placeholder="Rp" data-money')}></label><label>Tanggal (kosong = hari ini)<input type="date" ${f('ntgl')}></label><label>Catatan<input ${f('ncat2','placeholder="gaji, THR, tambahan"')}></label><button class="btn">Catat setoran</button></form></section>
- <div class="cols"><section><div class="head"><h3>Target per bulan</h3></div>${n.map((x,m)=>`<div class="row"><b>${BL[m].slice(0,3)}</b><div>${bar(pct(savedIn(m),x),'var(--umroh)')}<span class="small">masuk ${jt(savedIn(m))}</span></div><input id="t${m}" inputmode="numeric" data-money data-s="t" data-m="${m}" aria-label="Target ${BL[m]}" value="${x.toLocaleString('id-ID')}"></div>`).join('')}
- <p class="small" style="margin:10px 0">Total rencana ${jt(plan)}${plan<s.target?', masih kurang '+jt(s.target-plan):plan>s.target?', lebih '+jt(plan-s.target):', pas dengan target'}.</p>
- <label class="fld">Harus genap di akhir bulan<select id="akhir" data-s="akhir">${BL.map((b,m)=>m>=i?`<option value="${m}" ${s.akhir===m?'selected':''}>${b}</option>`:'').join('')}</select></label>
+ <div class="note" style="--c:var(--umroh)">Ramadhan 2028 diperkirakan mulai <b>28 Januari 2028</b>. Pembagian tabungan bisa sampai Januari 2028. Kalau berangkat di awal tahun, tanyakan batas pelunasan ke travel, karena biasanya jatuh sebelum keberangkatan.</div>
+ <form class="form" data-f="nabung"><label>Jumlah setoran<input ${f('nrp','inputmode="numeric" placeholder="Rp" data-money')}></label><label>Tanggal (kosong = hari ini)<input type="date" ${f('ntgl')}></label><label>Catatan<input ${f('ncat2','placeholder="gaji, THR, bonus"')}></label><label>Masuk sebagai<select id="njenis" data-draft><option value="">Setoran bulanan</option><option value="1" ${draft.njenis?'selected':''}>Dana lebih</option></select></label><button class="btn">Catat setoran</button></form><p class="small" style="margin-top:8px">Dana lebih bisa ditambahkan kapan saja. Jumlahnya masuk ke total tabungan, tanpa mengurangi setoran bulan itu.</p></section>
+ <div class="cols"><section><div class="head"><h3>Target per bulan</h3></div>${n.map((x,m)=>`<div class="row"><b>${bu3(m)}</b><div>${bar(pct(savedIn(m),x),'var(--umroh)')}<span class="small">masuk ${jt(savedIn(m))}${lebihIn(m)?' · dana lebih '+jt(lebihIn(m)):''}</span></div><input id="t${m}" inputmode="numeric" data-money data-s="t" data-m="${m}" aria-label="Target ${BU[m]}" value="${x.toLocaleString('id-ID')}"></div>`).join('')}
+ <p class="small" style="margin:10px 0">Total rencana ${jt(plan)}${plan<s.target?', masih kurang '+jt(s.target-plan):plan>s.target?', lebih '+jt(plan-s.target):', pas dengan target'}.${lb?' Sudah termasuk dana lebih '+jt(lb)+'. Tekan Bagi ulang kalau target bulan berikutnya mau diringankan.':''}</p>
+ <label class="fld">Menabung sampai akhir<select id="akhir" data-s="akhir">${BU.map((b,m)=>m>=i?`<option value="${m}" ${sampai(s)===m?'selected':''}>${b}</option>`:'').join('')}</select></label>
  <button class="ghost" style="margin-top:10px" data-a="bagi">Bagi ulang sisa ke bulan tersisa</button></section>
- <section><h3>Riwayat setoran</h3>${L.map(x=>`<div class="log"><div><b>${tgl(x.d)}</b><br><span class="small">${esc(x.c)}</span></div><b>${rp(x.n)}</b><button class="x" data-a="hapusN" data-id="${esc(x.id)}">Hapus</button></div>`).join('')||'<p class="small" style="margin-top:8px">Belum ada setoran. Catat setoran pertama di atas.</p>'}
+ <section><h3>Riwayat setoran</h3>${L.map(x=>`<div class="log"><div><b>${tgl(x.d)}</b><br><span class="small">${[x.x?'Dana lebih':'',esc(x.c)].filter(Boolean).join(' · ')}</span></div><b>${rp(x.n)}</b><button class="x" data-a="hapusN" data-id="${esc(x.id)}">Hapus</button></div>`).join('')||'<p class="small" style="margin-top:8px">Belum ada setoran. Catat setoran pertama di atas.</p>'}
  <div class="form" style="margin-top:22px"><label>Target total<input id="starget" inputmode="numeric" data-money data-s="target" value="${s.target?s.target.toLocaleString('id-ID'):''}"></label><label>Saldo yang sudah ada<input id="sawal" inputmode="numeric" data-money data-s="awal" value="${s.awal.toLocaleString('id-ID')}"></label></div></section></div>`},
 tesis(){const T=allT('tesis'),d=T.filter(t=>t.x).length,h=days(day0(),new Date(2027,11,31));
  return `<section>${kepala('tesis',pct(d,T.length),d===T.length?'Tesis tuntas':'Sidang paling lambat Desember',`<p style="margin-top:6px"><b>${Math.max(0,h)} hari</b> lagi sampai 31 Desember 2027 · ${d} dari ${T.length} langkah selesai</p>`)}${bar(pct(d,T.length),'var(--tesis)')}
@@ -229,8 +233,8 @@ function render(){
 function go(v,top=true){view=v;try{history.replaceState(null,'','#'+v)}catch{}render();if(top)$('#main').scrollIntoView()}
 const mapT=(i,fn)=>{const b=structuredClone(get('bulan'+(i+1)));b.k=fn(b.k);return{['bulan'+(i+1)]:b}};
 const set=o=>change({setelan:{...get('setelan'),...o}});
-function bagiT(s){const i=curM(),z=Math.max(i,s.akhir),n=z-i+1,t=[...get('nabung').t];let r=Math.max(0,s.target-saved());const each=Math.ceil(r/n/1e5)*1e5;
- for(let m=0;m<12;m++){if(m<i)t[m]=savedIn(m);else if(m>z)t[m]=0;else{const x=Math.min(r,each);t[m]=savedIn(m)+x;r-=x}}return t}
+function bagiT(s){const i=curU(),z=Math.max(i,sampai(s)),n=z-i+1,t=NT();let r=Math.max(0,s.target-saved());const each=Math.ceil(r/n/1e5)*1e5;
+ for(let m=0;m<13;m++){if(m<i)t[m]=savedIn(m);else if(m>z)t[m]=0;else{const x=Math.min(r,each);t[m]=savedIn(m)+x;r-=x}}return t}
 const A={
  salinC,pasangC(){pasang($('#tempel').value)},
  ubahA(d){ea=d.id;render()},
@@ -252,15 +256,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.money!==undefined){const n=num(t.value);t.value=n?n.toLocaleString('id-ID'):''}if(t.dataset.draft!==undefined)draft[t.id]=t.value});
 document.addEventListener('change',e=>{const t=e.target,k=t.dataset.s;if(!k)return;
  if(k==='ag'){const it=get('agenda').items,x={...it.find(y=>y.id===t.dataset.id)};x[t.dataset.k]=t.value.trim();if(!x.n||!x.a||x.b&&x.b<x.a){toast(x.b&&x.b<x.a?'Tanggal selesai lebih awal dari mulai':'Nama dan tanggal mulai harus diisi');return render()}x.s=3;change({agenda:{items:it.map(y=>y.id===x.id?x:y)}})}
- else if(k==='t'){const a=[...get('nabung').t];a[+t.dataset.m]=num(t.value);change({nabung:{t:a}})}
- else if(k==='akhir')set({akhir:+t.value});
+ else if(k==='t'){const a=NT();a[+t.dataset.m]=num(t.value);change({nabung:{t:a}})}
+ else if(k==='akhir')set({sampai:+t.value});
  else if(k==='berat'){const v=kg(t.value);if(v||!t.value.trim())set({berat:v});else{toast('Isi berat antara 20 dan 300 kg');render()}}
  else if(k==='turun'){const v=parseFloat(t.value.replace(',','.'));if(v>0&&v<=10)set({turun:v});else{toast('Isi 0,1 sampai 10 kg. Lebih dari itu, putuskan bersama dokter');render()}}
  else{const v=num(t.value);if(k==='target'&&!v){toast('Target belum diisi');render()}else if(k==='target'&&!get('nabung').t.some(x=>x)){const S={...get('setelan'),target:v};change({setelan:S,nabung:{t:bagiT(S)}},'Target dibagi rata per bulan')}else set({[k]:v})}});
 document.addEventListener('submit',e=>{e.preventDefault();const k=e.target.dataset.f,D0=draft;
  if(k==='tugas'){const t=$('#ntask').value.trim(),c=$('#ncat').value;if(t&&change(mapT(bln,x=>[...x,{id:uid(),c,t,x:false}]),'Rencana ditambahkan')){draft.ntask='';render()}}
  if(k==='agenda'){const n=$('#nan').value.trim(),a=$('#naa').value,b=$('#nab').value;if(!n||!a)return toast('Isi nama dan tanggal mulai');if(b&&b<a)return toast('Tanggal selesai lebih awal dari mulai');if(change({agenda:{items:[...get('agenda').items,{id:uid(),n,a,b,s:3}]}},'Agenda ditambahkan')){draft={};render()}}
- if(k==='nabung'){const n=num($('#nrp').value);if(!n)return toast('Isi jumlah setoran dulu');if(change({tabungan:{items:[...get('tabungan').items,{id:uid(),d:$('#ntgl').value||iso(now()),n,c:$('#ncat2').value.trim()}]}},'Setoran dicatat')){draft={};render()}}
+ if(k==='nabung'){const n=num($('#nrp').value);if(!n)return toast('Isi jumlah setoran dulu');if(change({tabungan:{items:[...get('tabungan').items,{id:uid(),d:$('#ntgl').value||iso(now()),n,c:$('#ncat2').value.trim(),...($('#njenis').value?{x:1}:{})}]}},$('#njenis').value?'Dana lebih ditambahkan':'Setoran dicatat')){draft={};render()}}
  if(k==='timbang'){const v=kg($('#nkg').value);if(!v)return toast('Isi berat antara 20 dan 300 kg');if(change({timbang:{items:[...get('timbang').items,{id:uid(),d:$('#nkt').value||iso(now()),kg:v}]}},'Berat dicatat')){draft={};render()}}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.isContentEditable){e.preventDefault();e.target.blur()}});
 let late=false;
