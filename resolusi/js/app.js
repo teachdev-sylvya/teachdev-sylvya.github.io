@@ -8,38 +8,38 @@ const VIEW=[['beranda','Beranda','#f0a48e'],['bulanan','Bulanan','var(--kerja)']
 const WARNA=['#f4b8a6','#f0c79a','#f1d694','#d5d692','#bdcd93','#a9c7a2','#b3cbd2','#b9bfe3','#c6b7e4','#dab6d8','#efb0b0','#dcc3a0'];
 /* tema, kesibukan, libur, tugas [kategori, isi] */
 const PLAN=[
-{t:'Pondasi dulu',s:'Semester genap mulai 6 Januari, pendaftaran TKA dibuka di hari yang sama, EAS 8–9 Januari, dan pergantian pengurus Kosmeta.',l:'1 Tahun Baru · 5 Isra Mikraj',k:[
+{t:'Pondasi dulu',s:'EAS 8–9 Januari dan pergantian pengurus Kosmeta.',l:'1 Tahun Baru · 5 Isra Mikraj',k:[
 ['umroh','Buka rekening atau pos khusus umroh, terpisah dari uang harian'],['umroh','Pasang transfer otomatis di hari gajian'],
 ['tesis','Tuntaskan EAS 8–9 Januari'],['tesis','Setelah EAS: tulis 3 calon judul tesis dari masalah nyata di sekolah'],
 ['ibadah','Pemanasan tilawah: naik bertahap sampai setengah juz per hari'],['ibadah','Lunasi utang puasa Ramadhan lalu kalau masih ada'],
 ['sehat','Timbang berat awal dan catat di menu Sehat'],['sehat','Konsultasi dokter: target berat dan persiapan puasa'],['sehat','Sepakati jadwal PT 2x dan senam 2x per minggu'],
 ['kerja','Rampungkan jadwal dan pembagian tugas semester genap']]},
-{t:'Bulan Al-Qur’an',s:'Ramadhan mulai 8 Februari dan kuliah masih libur. Di sekolah ada simulasi dan gladi bersih TKA, Kokurikuler 2, lalu Pesantren Ramadhan.',l:'5 cuti bersama · 6 Imlek',k:[
+{t:'Bulan Al-Qur’an',s:'Ramadhan mulai 8 Februari dan kuliah masih libur.',l:'5 cuti bersama · 6 Imlek',k:[
 ['ibadah','Mulai khatam 8 Februari, ikuti hitungan di menu Qur’an'],['ibadah','Siapkan sedekah dan zakat fitrah'],
 ['tesis','Pilih 1 judul, konsultasi ringan ke calon pembimbing atau prodi'],['tesis','Baca 2 jurnal per minggu, langsung masukkan ke bank referensi'],
 ['umroh','Kunci anggaran buka bersama dan belanja Lebaran sejak awal'],
 ['sehat','Pindah latihan ke sore jelang buka atau setelah tarawih, intensitas ringan'],
 ['kerja','Atur jadwal kegiatan sekolah selama Ramadhan']]},
-{t:'Khatam, lalu mulai lagi',s:'Lebaran 9–10 Maret, kuliah semester III mulai, dan TKA kelas IX di akhir bulan. Libur panjang 25–28 Maret tepat sebelum TKA, jadi semua harus siap tanggal 24.',l:'8 Nyepi · 9 cuti bersama · 10–11 Idul Fitri · 12 & 15 cuti bersama · 25 cuti bersama · 26 Wafat Yesus Kristus · 28 Paskah',k:[
+{t:'Khatam, lalu mulai lagi',s:'Idul Fitri 10–11 Maret dan kuliah semester III mulai. Ada libur panjang 25–28 Maret, jadi rampungkan persiapan sebelum itu.',l:'8 Nyepi · 9 cuti bersama · 10–11 Idul Fitri · 12 & 15 cuti bersama · 25 cuti bersama · 26 Wafat Yesus Kristus · 28 Paskah',k:[
 ['ibadah','Khatam 30 juz sebelum Lebaran'],['ibadah','Puasa Syawal 6 hari, sesuaikan kondisi badan'],
 ['tesis','Daftar semester III dan ajukan judul serta pembimbing'],['tesis','Tulis latar belakang dan rumusan masalah'],
 ['umroh','Sisihkan THR sebelum dipakai belanja'],['umroh','Siapkan UKT dari pos terpisah, jangan dari tabungan umroh'],
 ['sehat','Kembali ke ritme 2x gym dan 2x senam setelah Lebaran']]},
-{t:'Kebut Bab 1',s:'Awal bulan padat: TKA selesai tanggal 1, ASTS genap 5–9 April. Setelah tanggal 16 lebih lega untuk menulis.',l:'Tidak ada libur nasional',k:[
+{t:'Kebut Bab 1',s:'Tulis Bab 1 di sela asesmen sekolah, terutama setelah ASTS genap selesai.',l:'Tidak ada libur nasional',k:[
 ['tesis','Bab 1 selesai dan disetujui pembimbing'],['tesis','Kerangka Bab 2 dan minimal 25 referensi terkumpul'],
 ['umroh','Bandingkan 3 travel berizin PPIU: harga Ramadhan, hotel, jadwal'],
 ['ibadah','Jaga tilawah harian 1 juz atau semampunya, plus tahsin Ahad'],
 ['sehat','Evaluasi 3 bulan bareng PT: berat, lingkar perut, tenaga']]},
-{t:'Siap seminar proposal',s:'Ujian Sekolah kelas IX 10–15 Mei, disusul libur Idul Adha sampai 20 Mei. Kejar Bab 2–3 sebelum US atau saat libur.',l:'1 Hari Buruh · 6 Kenaikan Yesus Kristus · 17 Idul Adha · 18–19 cuti bersama · 20 Waisak',k:[
+{t:'Siap seminar proposal',s:'Kejar Bab 2–3 sebelum Ujian Sekolah atau saat libur Idul Adha.',l:'1 Hari Buruh · 6 Kenaikan Yesus Kristus · 17 Idul Adha · 18–19 cuti bersama · 20 Waisak',k:[
 ['tesis','Bab 2 dan Bab 3 selesai'],['tesis','Daftar seminar proposal'],
 ['ibadah','Puasa Arafah dan qurban'],['umroh','Pisahkan dana qurban dari tabungan umroh'],
 ['sehat','Tetap latihan di minggu ujian, boleh versi singkat di rumah']]},
-{t:'Seminar proposal',s:'ASAT 2–9 Juni, kelulusan 7 Juni, rapor 18 Juni. Usahakan seminar proposal setelah 18 Juni, saat sekolah mulai libur.',l:'1 Hari Lahir Pancasila · 6 Tahun Baru Islam',k:[
+{t:'Seminar proposal',s:'Usahakan seminar proposal setelah pembagian rapor, saat sekolah mulai libur.',l:'1 Hari Lahir Pancasila · 6 Tahun Baru Islam',k:[
 ['tesis','Seminar proposal'],['tesis','Revisi proposal dan urus izin penelitian'],
 ['umroh','Kalau gaji ke-13 cair, masukkan sebagian ke tabungan'],['umroh','Cek tengah tahun: bandingkan tabungan dengan rencana'],
 ['sehat','Cek tengah tahun: bandingkan berat dengan rencana'],
 ['ibadah','Muharram: evaluasi hafalan dan tilawah']]},
-{t:'Instrumen dan data',s:'Libur sekolah sampai 10 Juli, waktu terbaik untuk instrumen tesis. Setelah itu tahun ajaran baru: MPLS, jadwal, pembagian tugas.',l:'Tidak ada libur nasional',k:[
+{t:'Instrumen dan data',s:'Libur sekolah adalah waktu terbaik untuk instrumen tesis. Setelah itu tahun ajaran baru: MPLS, jadwal, pembagian tugas.',l:'Tidak ada libur nasional',k:[
 ['tesis','Instrumen divalidasi ahli dan pembimbing'],['tesis','Mulai ambil data setelah sekolah masuk'],
 ['umroh','Booking dan bayar DP umroh Ramadhan 2028'],['umroh','Cek paspor: masih berlaku minimal 6 bulan dari tanggal berangkat'],
 ['sehat','Susun ulang hari gym dan senam mengikuti jadwal baru'],
@@ -51,7 +51,7 @@ const PLAN=[
 ['ibadah','Tilawah dan murajaah tetap jalan di sela olah data'],
 ['sehat','Kontrol dokter dan evaluasi program berat badan'],
 ['kerja','Supervisi dan administrasi kurikulum awal semester']]},
-{t:'Olah data, Bab 4',s:'Semester IV mulai, perkiraan ASTS ganjil dan pembayaran UKT.',l:'Tidak ada libur nasional',k:[
+{t:'Olah data, Bab 4',s:'Semester IV mulai dan pembayaran UKT.',l:'Tidak ada libur nasional',k:[
 ['tesis','Daftar semester IV'],['tesis','Analisis data selesai dan draf Bab 4 masuk ke pembimbing'],
 ['umroh','UKT dari pos terpisah, setoran umroh bulan ini memang lebih ringan'],
 ['ibadah','Jaga tilawah harian'],['sehat','Tidur cukup selama masa menulis, latihan tetap 4x'],
@@ -62,12 +62,12 @@ const PLAN=[
 ['umroh','Lengkapi dokumen umroh'],
 ['ibadah','Mulai pelajari manasik umroh'],['sehat','Berat mendekati target akhir tahun'],
 ['kerja','Delegasikan sebagian tugas panitia']]},
-{t:'Persetujuan sidang',s:'Perkiraan persiapan asesmen akhir semester ganjil.',l:'Tidak ada libur nasional',k:[
+{t:'Persetujuan sidang',s:'Mulai persiapan asesmen akhir semester ganjil.',l:'Tidak ada libur nasional',k:[
 ['tesis','Revisi final dan persetujuan pembimbing'],['tesis','Daftar sidang tesis'],
 ['umroh','Cek tabungan dan tanyakan batas pelunasan ke travel'],
 ['ibadah','Lancarkan doa dan tata cara umroh'],['sehat','Latihan jalan kaki lebih jauh untuk persiapan thawaf dan sa’i'],
 ['kerja','Siapkan asesmen akhir semester lebih awal']]},
-{t:'Sidang dan syukur',s:'Perkiraan asesmen akhir semester dan rapor ganjil. Usahakan sidang di awal bulan.',l:'24 cuti bersama · 25 Natal · 26 Isra Mikraj 1449 H',k:[
+{t:'Sidang dan syukur',s:'Usahakan sidang di awal bulan.',l:'24 cuti bersama · 25 Natal · 26 Isra Mikraj 1449 H',k:[
 ['tesis','Sidang tesis'],['tesis','Revisi pascasidang dan daftar wisuda periode terdekat'],
 ['umroh','Siapkan pelunasan umroh, cek syarat vaksin dan visa dari travel'],
 ['ibadah','Pemanasan tilawah: Ramadhan 2028 diperkirakan mulai 28 Januari'],
@@ -171,7 +171,7 @@ const minggu=()=>{const m=monday(wk),e=new Date(m);e.setDate(e.getDate()+6);
  return `<div class="day"><div><b>${h}</b> <span class="small">${d.getDate()}/${d.getMonth()+1}${r?' · rencana '+r:''}</span></div><div class="pills"><button class="pill" style="--c:var(--sehat)" aria-pressed="${!!v.g}" data-a="lat" data-d="${k}" data-k="g" aria-label="Gym ${h}">Gym</button><button class="pill" style="--c:var(--umroh)" aria-pressed="${!!v.s}" data-a="lat" data-d="${k}" data-k="s" aria-label="Senam ${h}">Senam</button></div></div>`}).join('')}</div>`};
 const V={
 sekolah(){const A=ags();return `<section><div class="head"><h2>Agenda sekolah 2027</h2><button class="ghost" data-a="ke" data-v="beranda">Kembali</button></div>
- <div class="note" style="--c:var(--kerja)">Tanggal US di pedoman Dinas Pendidikan 3–10 Mei, sedangkan kalender SMPN 5 10–15 Mei. Di sini dipakai kalender SMPN 5. Ubah kalau ada edaran baru.</div>
+ ${(u=>u?`<div class="note" style="--c:var(--kerja)">Tanggal US di pedoman Dinas Pendidikan 3–10 Mei. Di sini tercatat ${rent(u)}. Ubah kalau ada edaran baru.</div>`:'')(A.find(x=>x.id==='a10'))}
  <div class="cols" style="gap:4px 44px">${BL.map((b,i)=>{const t=A.filter(x=>pd(x.a).getMonth()===i&&pd(x.a).getFullYear()===2027);return t.length?`<div><div class="cat" style="--c:${WARNA[i]}">${b}</div>${t.map(x=>agRow(x,1)).join('')}</div>`:''}).join('')}${(t=>t.length?`<div><div class="cat" style="--c:var(--kerja)">Di luar 2027</div>${t.map(x=>agRow(x,1)).join('')}</div>`:'')(A.filter(x=>pd(x.a).getFullYear()!==2027))}</div>
  <h3 style="margin-top:26px">Tambah agenda</h3><form class="form" data-f="agenda"><label style="grid-column:1/-1">Nama agenda<input ${f('nan','placeholder="misalnya rapat dinas"')}></label><label>Mulai<input type="date" ${f('naa')}></label><label>Selesai (boleh kosong)<input type="date" ${f('nab')}></label><button class="btn">Tambah agenda</button></form></section>`},
 beranda(){const s=get('setelan'),T=allT('tesis'),td=T.filter(t=>t.x).length,q=get('quran').j.length,w=Math.min(2,weekN(0,'g'))+Math.min(2,weekN(0,'s')),L=lost(),i=curM(),b=bulan(i),o=b.k.filter(t=>!t.x);
@@ -180,7 +180,7 @@ beranda(){const s=get('setelan'),T=allT('tesis'),td=T.filter(t=>t.x).length,q=ge
  <section><div class="head"><h2>Berikutnya di ${BL[i]}</h2><button class="ghost" data-a="buka" data-i="${i}">Lihat semua</button></div>${o.slice(0,5).map(t=>task(t,i)).join('')||'<p class="note" style="--c:var(--ibadah)">Semua rencana bulan ini sudah selesai. Alhamdulillah!</p>'}</section><section><div class="head"><h2>Agenda sekolah terdekat</h2><button class="ghost" data-a="ke" data-v="sekolah">Semua agenda</button></div>${ags().filter(x=>days(day0(),pd(akhir(x)))>=0).slice(0,4).map(x=>agRow(x)).join('')||'<p class="small">Tidak ada agenda mendatang.</p>'}</section></div><section>${minggu()}</section>${Object.keys(D).length?`<details><summary class="ghost" style="display:inline-block">Cadangan isian</summary><p class="small" style="margin:10px 0">Isian sudah tersimpan terenkripsi. Kalau perlu, salin cadangannya ke tempat aman, atau pasang cadangan lama.</p><button class="ghost" data-a="salinC">Salin cadangan</button><textarea id="salinan" hidden readonly rows="4" style="width:100%;margin-top:10px"></textarea><textarea id="tempel" data-draft rows="3" style="width:100%;margin-top:10px;border-radius:12px;border:1.5px solid #cfc59b;padding:10px;font:inherit" placeholder="Tempel cadangan di sini">${esc(draft.tempel||'')}</textarea><button class="ghost" data-a="pasangC">Pasang cadangan</button></details>`:''}`},
 bulanan(){const i=bln,p=PLAN[i],b=bulan(i),s=get('setelan'),cum=TURUN.slice(0,i+1).reduce((a,x)=>a+x,0)*s.turun/10,d=b.k.filter(t=>t.x).length;
  return `<section><div class="head"><div><h2>${BL[i]}: ${p.t}</h2><p class="small">${d} dari ${b.k.length} selesai</p></div><div class="pills">${i?`<button class="ghost" data-a="buka" data-i="${i-1}">${BL[i-1].slice(0,3)}</button>`:''}${i<11?`<button class="ghost" data-a="buka" data-i="${i+1}">${BL[i+1].slice(0,3)}</button>`:''}</div></div>
- <div class="note" style="--c:${WARNA[i]}">${p.s}</div>
+ <div class="note" style="--c:${WARNA[i]}">${p.s}${(t=>t.length?`<br><b>Di sekolah:</b> ${t.map(x=>esc(x.n)+' '+rent(x)).join(', ')}.`:'')(ags().filter(x=>x.a.slice(0,7)==='2027-'+String(i+1).padStart(2,'0')))}</div>
  <div class="facts"><div style="--c:var(--umroh)">Target nabung<b>${jt(NT()[i])}</b><span class="small">masuk ${jt(savedIn(i))}${lebihIn(i)?' + lebih '+jt(lebihIn(i)):''}</span></div><div style="--c:var(--sehat)">Berat akhir bulan<b>${s.berat?dec(s.berat-cum)+' kg':'−'+dec(cum)+' kg'}</b><span class="small">${s.berat?'turun '+dec(cum)+' kg dari awal':'dari berat awal'}</span></div><div style="--c:var(--sehat)">Olahraga<b>4 sesi</b><span class="small">per minggu</span></div><div style="--c:var(--kerja)">Tanggal libur<span class="small" style="display:block">${p.l}</span></div></div>
  ${(t=>t.length?`<div class="head" style="margin:20px 0 4px"><h3>Tanggal penting sekolah</h3><button class="ghost" data-a="ke" data-v="sekolah">Ubah tanggal</button></div>${t.map(x=>agRow(x)).join('')}`:'')(ags().filter(x=>{const m=n=>'2027-'+String(n).padStart(2,'0');return x.a.slice(0,7)<=m(i+1)&&akhir(x).slice(0,7)>=m(i+1)}))}
  ${Object.keys(CAT).map(c=>{const t=b.k.filter(x=>x.c===c);return t.length?`<div class="cat" style="--c:var(--${c})">${CAT[c]}</div>${t.map(x=>task(x,i)).join('')}`:''}).join('')}
