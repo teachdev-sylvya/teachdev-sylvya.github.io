@@ -1,6 +1,6 @@
 /* Service worker Devy's Planner (/coba). Hanya mengurus file di folder /coba.
    Selalu ambil versi terbaru dari internet; pakai simpanan hanya kalau offline. */
-const C = "devys-planner-v1";
+const C = "devys-planner-v2";
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("devys-planner-") && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim()));
