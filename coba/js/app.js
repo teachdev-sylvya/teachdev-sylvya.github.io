@@ -216,14 +216,14 @@ function schoolOn(ds){const out=[];
 
 /* ---------------- HARI INI ---------------- */
 function renderHari(){
-  const ds=today();
+  const td=today(),ds=S.sel||td,isTd=ds===td;   // Agenda ikut tanggal yang dipilih di kalender, sama seperti Prioritas
   const ag=items.filter(i=>i.kind==="agenda"&&occursOn(i,ds)).sort(byTime);
   const tg=items.filter(i=>i.kind==="tugas"&&!i.done&&!!i.date&&(i.date<=ds||(!!i.mulai&&i.mulai<=ds))).sort((a,b)=>(a.done-b.done)||a.date.localeCompare(b.date)||byTime(a,b));
   const sch=schoolOn(ds);const inf={nama:dayInfo(ds).lb};
   const hb=habits.slice().sort((a,b)=>(a.order||0)-(b.order||0));
-  $("#sHari").innerHTML=`<h2><img class="hi" src="img/i_sun.png" alt=""><span class="ht">Agenda Hari Ini</span><span class="sp"></span><button class="mini" data-obat title="Daftar obat">💊</button><button class="mini" data-add="agenda" data-date="${ds}">＋</button></h2>
+  $("#sHari").innerHTML=`<h2><img class="hi" src="img/i_sun.png" alt=""><span class="ht">${isTd?"Agenda Hari Ini":"Agenda · "+fmtShort(ds)+(ds<td?" (lalu)":"")}</span><span class="sp"></span>${isTd?"":`<button class="mini" data-prio-today>Hari ini</button>`}<button class="mini" data-obat title="Daftar obat">💊</button><button class="mini" data-add="agenda" data-date="${ds}">＋</button></h2>
    <div class="scr">${inf&&inf.nama.length?`<div class="dayinfo">${inf.nama.map(esc).join("<br>")}</div>`:""}
-   <div class="tl">${ag.length?ag.map(i=>itRow(i)).join(""):`<div class="empty">Tidak ada agenda hari ini.</div>`}</div>
+   <div class="tl">${ag.length?ag.map(i=>itRow(i)).join(""):`<div class="empty">${isTd?"Tidak ada agenda hari ini.":"Tidak ada agenda pada tanggal ini."}</div>`}</div>
    ${sch.length?`<div class="sec-h">Kalender sekolah</div>`+sch.map(schRow).join(""):""}
    ${obatHari(ds)}${sehatHari(ds)}</div>`;
   renderPomo();
@@ -573,9 +573,9 @@ document.addEventListener("click",async e=>{
   {const rk=t.closest("[data-rekap]");if(rk){openRekap(rk.dataset.rekap);return}}
   if(t.matches("[data-done]")){e.stopPropagation();await toggleDone(t.dataset.done,t.checked);return}
   const ad=t.closest("[data-add]");if(ad){openForm(null,{cat:ad.dataset.cat||undefined,kind:ad.dataset.add,date:ad.dataset.date||(ad.dataset.add==="tugas"?today():S.sel),q:+ad.dataset.q||2});return}
-  const day=t.closest("[data-day]");if(day){S.sel=day.dataset.day;const d=parseD(S.sel);S.view={y:d.getFullYear(),m:d.getMonth()};renderKal();renderPrio();return}
-  if(t.closest("[data-prio-today]")){const d=new Date();S.sel=today();S.view={y:d.getFullYear(),m:d.getMonth()};renderKal();renderPrio();return}
-  const cn=t.closest("[data-cnav]");if(cn){const n=+cn.dataset.cnav;if(!n){const d=new Date();S.view={y:d.getFullYear(),m:d.getMonth()};S.sel=today()}else{let {y,m}=S.view;m+=n;if(m<0){m=11;y--}if(m>11){m=0;y++}S.view={y,m}}renderKal();renderPrio();return}
+  const day=t.closest("[data-day]");if(day){S.sel=day.dataset.day;const d=parseD(S.sel);S.view={y:d.getFullYear(),m:d.getMonth()};renderKal();renderHari();return}
+  if(t.closest("[data-prio-today]")){const d=new Date();S.sel=today();S.view={y:d.getFullYear(),m:d.getMonth()};renderKal();renderHari();return}
+  const cn=t.closest("[data-cnav]");if(cn){const n=+cn.dataset.cnav;if(!n){const d=new Date();S.view={y:d.getFullYear(),m:d.getMonth()};S.sel=today()}else{let {y,m}=S.view;m+=n;if(m<0){m=11;y--}if(m>11){m=0;y++}S.view={y,m}}renderKal();renderHari();return}
   const tn=t.closest("[data-tnav]");if(tn){const [y,m]=S.tMonth.split("-").map(Number);const d=new Date(y,m-1+(+tn.dataset.tnav),1);S.tMonth=d.getFullYear()+"-"+pad(d.getMonth()+1);renderTarget();return}
   if(t.matches("[data-tdone]")){const x=targets.find(z=>z.id===t.dataset.tdone);if(x)await tx((t.checked?"tercapai: ":"belum: ")+x.title,()=>w("dp_target/"+x.id,{...strip(x),done:t.checked}));return}
   const tdl=t.closest("[data-tdel]");if(tdl){const x=targets.find(z=>z.id===tdl.dataset.tdel);if(x)await tx("hapus target "+x.title,()=>w("dp_target/"+x.id,null));return}
