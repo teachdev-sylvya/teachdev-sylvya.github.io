@@ -227,13 +227,23 @@ function renderHari(){
    ${sch.length?`<div class="sec-h">Kalender sekolah</div>`+sch.map(schRow).join(""):""}
    ${obatHari(ds)}${sehatHari(ds)}</div>`;
   renderPomo();
-  /* Prioritas hari ini */
-  const q1=items.filter(i=>i.kind==="tugas"&&!i.done&&qOf(i)===1&&!tg.includes(i)).sort((a,b)=>(a.date||"9").localeCompare(b.date||"9")).slice(0,3);
-  const doneT=items.filter(i=>i.kind==="tugas"&&i.done&&i.doneAt===ds);
-  $("#sPrio").innerHTML=`<h2><img class="hi" src="img/i_target.png" alt=""><span class="ht">Prioritas Hari Ini</span><span class="sp"></span><button class="mini" data-gotab="akad">4 kuadran ›</button></h2>
-   <div class="scr prio">${[...tg,...q1].map(i=>itRow(i,{date:true,noTime:true})).join("")}${doneT.map(i=>itRow(i,{noTime:true})).join("")}${!tg.length&&!q1.length&&!doneT.length?`<div class="empty">Tidak ada tugas mendesak hari ini 🌸</div>`:""}</div>
-   <button class="addline" data-add="tugas" data-q="1">＋ Tambah tugas</button>`;
+  renderPrio();
   renderIbadah();renderTW();
+}
+/* Prioritas mengikuti tanggal yang dipilih di kalender (bawaan: hari ini) */
+function renderPrio(){const el=$("#sPrio");if(!el)return;
+  const td=today(),ds=S.sel||td,isTd=ds===td;
+  const T=items.filter(i=>i.kind==="tugas");
+  const byQ=(a,b)=>qOf(a)-qOf(b)||(a.date||"9").localeCompare(b.date||"9")||byTime(a,b);
+  // tugas belum selesai: tenggat di tanggal itu, atau sedang berjalan (mulai ≤ tanggal ≤ tenggat); hari ini juga yang sudah lewat
+  const tg=T.filter(i=>!i.done&&i.date&&(i.date===ds||(i.mulai&&i.mulai<=ds&&i.date>=ds)||(isTd&&i.date<ds))).sort(byQ);
+  const q1=isTd?T.filter(i=>!i.done&&qOf(i)===1&&!tg.includes(i)).sort((a,b)=>(a.date||"9").localeCompare(b.date||"9")).slice(0,3):[];
+  const doneT=T.filter(i=>i.done&&(i.doneAt===ds||(!i.doneAt&&i.date===ds)));
+  const judul=isTd?"Prioritas Hari Ini":"Prioritas · "+fmtShort(ds)+(ds<td?" (lalu)":"");
+  el.innerHTML=`<h2><img class="hi" src="img/i_target.png" alt=""><span class="ht">${judul}</span><span class="sp"></span>${isTd?"":`<button class="mini" data-prio-today>Hari ini</button>`}<button class="mini" data-gotab="akad">4 kuadran ›</button></h2>
+   ${isTd?"":`<div class="prio-tgl">📅 ${fmtLong(ds)}</div>`}
+   <div class="scr prio">${[...tg,...q1].map(i=>itRow(i,{date:true,noTime:true})).join("")}${doneT.map(i=>itRow(i,{noTime:true})).join("")}${!tg.length&&!q1.length&&!doneT.length?`<div class="empty">${isTd?"Tidak ada tugas mendesak hari ini 🌸":"Tidak ada tugas pada tanggal ini 🌸"}</div>`:""}</div>
+   <button class="addline" data-add="tugas" data-q="1" data-date="${ds}">＋ Tambah tugas${isTd?"":" untuk "+fmtShort(ds)}</button>`;
 }
 
 /* ---------------- KALENDER ---------------- */
@@ -563,8 +573,9 @@ document.addEventListener("click",async e=>{
   {const rk=t.closest("[data-rekap]");if(rk){openRekap(rk.dataset.rekap);return}}
   if(t.matches("[data-done]")){e.stopPropagation();await toggleDone(t.dataset.done,t.checked);return}
   const ad=t.closest("[data-add]");if(ad){openForm(null,{cat:ad.dataset.cat||undefined,kind:ad.dataset.add,date:ad.dataset.date||(ad.dataset.add==="tugas"?today():S.sel),q:+ad.dataset.q||2});return}
-  const day=t.closest("[data-day]");if(day){S.sel=day.dataset.day;const d=parseD(S.sel);S.view={y:d.getFullYear(),m:d.getMonth()};renderKal();return}
-  const cn=t.closest("[data-cnav]");if(cn){const n=+cn.dataset.cnav;if(!n){const d=new Date();S.view={y:d.getFullYear(),m:d.getMonth()};S.sel=today()}else{let {y,m}=S.view;m+=n;if(m<0){m=11;y--}if(m>11){m=0;y++}S.view={y,m}}renderKal();return}
+  const day=t.closest("[data-day]");if(day){S.sel=day.dataset.day;const d=parseD(S.sel);S.view={y:d.getFullYear(),m:d.getMonth()};renderKal();renderPrio();return}
+  if(t.closest("[data-prio-today]")){const d=new Date();S.sel=today();S.view={y:d.getFullYear(),m:d.getMonth()};renderKal();renderPrio();return}
+  const cn=t.closest("[data-cnav]");if(cn){const n=+cn.dataset.cnav;if(!n){const d=new Date();S.view={y:d.getFullYear(),m:d.getMonth()};S.sel=today()}else{let {y,m}=S.view;m+=n;if(m<0){m=11;y--}if(m>11){m=0;y++}S.view={y,m}}renderKal();renderPrio();return}
   const tn=t.closest("[data-tnav]");if(tn){const [y,m]=S.tMonth.split("-").map(Number);const d=new Date(y,m-1+(+tn.dataset.tnav),1);S.tMonth=d.getFullYear()+"-"+pad(d.getMonth()+1);renderTarget();return}
   if(t.matches("[data-tdone]")){const x=targets.find(z=>z.id===t.dataset.tdone);if(x)await tx((t.checked?"tercapai: ":"belum: ")+x.title,()=>w("dp_target/"+x.id,{...strip(x),done:t.checked}));return}
   const tdl=t.closest("[data-tdel]");if(tdl){const x=targets.find(z=>z.id===tdl.dataset.tdel);if(x)await tx("hapus target "+x.title,()=>w("dp_target/"+x.id,null));return}
