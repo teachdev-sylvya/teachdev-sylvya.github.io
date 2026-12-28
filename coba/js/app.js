@@ -192,7 +192,8 @@ function toast(msg,canUndo){let t=$(".toast");if(t)t.remove();t=document.createE
 function itRow(it,o={}){
   const c=catOf(it);const late=it.kind==="tugas"&&!it.done&&!!it.date&&it.date<today();
   const tm=it.kind==="agenda"?(it.start?it.start+(it.end?"<br>"+it.end:""):"Seharian"):(it.start||"");
-  const ck=it.kind==="tugas"?`<input type="checkbox" class="ck" data-done="${esc(it.id)}" ${it.done?"checked":""}>`:`<span class="dot" style="background:${c.c}"></span>`;
+  const ck=o.cek?`<input type="checkbox" class="ck" data-cek="${esc(o.cek.k)}" data-cekd="${o.cek.ds}" ${o.cek.on?"checked":""} aria-label="Tandai selesai: ${esc(it.title)}">`
+    :it.kind==="tugas"?`<input type="checkbox" class="ck" data-done="${esc(it.id)}" ${it.done?"checked":""}>`:`<span class="dot" style="background:${c.c}"></span>`;
   const chips=[`<span class="chip" style="background:color-mix(in srgb,${c.hex} 14%,#fff);color:${c.hex}">${c.n}</span>`];
   const td0=today(),run=it.kind==="tugas"&&it.mulai&&it.mulai<=td0&&it.date>td0;
   const when=it.kind==="tugas"&&it.mulai?fmtShort(it.mulai)+" – "+fmtShort(it.date):fmtShort(it.date);
@@ -205,7 +206,7 @@ function itRow(it,o={}){
   if(it.pindahDari&&!it.batal)chips.unshift(`<span class="chip today">🔁 pindahan dari ${fmtShort(it.pindahDari)}</span>`);
   if(it.pengganti&&!it.pindahDari)chips.unshift(`<span class="chip today">➕ pertemuan pengganti</span>`);
   if(it.toTd)chips.push(`<span class="chip sch">🔬 Teacher Dev</span>`);if(it.toWk)chips.push(`<span class="chip sch">🏫 Kurikulum</span>`);
-  return `<div class="it ${it.done||it.batal?"done":""}" data-id="${esc(it.id)}" ${o.drag?'draggable="true"':""}>${ck}${o.noTime||(it.kind==="tugas"&&!it.start)?"":`<span class="tm">${tm}</span>`}
+  return `<div class="it ${it.done||it.batal||(o.cek&&o.cek.on)?"done":""}" data-id="${esc(it.id)}" ${o.drag?'draggable="true"':""}>${ck}${o.noTime||(it.kind==="tugas"&&!it.start)?"":`<span class="tm">${tm}</span>`}
     <div class="bd"><div class="tt">${esc(it.title)}</div><div class="mt">${chips.join("")}${it.notes&&!o.drag?" "+esc(it.notes).slice(0,130):""}</div></div></div>`;
 }
 const schRow=e=>`<div class="it sch"><span class="dot" style="background:#5aa4e0"></span><div class="bd"><div class="tt">${esc(e.t)}</div><div class="mt"><span class="chip sch">${e.src}</span>${e.end&&e.end!==e.start?"s.d. "+fmtShort(e.end):""}</div></div></div>`;
@@ -216,7 +217,7 @@ function schoolOn(ds){const out=[];
 
 /* ---------------- HARI INI ---------------- */
 function renderHari(){
-  const td=today(),ds=S.sel||td,isTd=ds===td;   // Agenda ikut tanggal yang dipilih di kalender, sama seperti Prioritas
+  const ds=today(),isTd=true;   // Agenda kiri selalu hari ini
   const ag=items.filter(i=>i.kind==="agenda"&&occursOn(i,ds)).sort(byTime);
   const tg=items.filter(i=>i.kind==="tugas"&&!i.done&&!!i.date&&(i.date<=ds||(!!i.mulai&&i.mulai<=ds))).sort((a,b)=>(a.done-b.done)||a.date.localeCompare(b.date)||byTime(a,b));
   const sch=schoolOn(ds);const inf={nama:dayInfo(ds).lb};
@@ -230,19 +231,33 @@ function renderHari(){
   renderPrio();
   renderIbadah();renderTW();
 }
-/* Prioritas mengikuti tanggal yang dipilih di kalender (bawaan: hari ini) */
+/* Prioritas = checklist semua kegiatan pada tanggal yang dipilih di kalender (bawaan: hari ini):
+   agenda/jadwal, tugas, dan kalender sekolah — semuanya bisa dicentang */
+let cek={};   // {tanggal: {kunci: true}}
+const cekOn=(ds,k)=>!!(cek[ds]&&cek[ds][k]);
+async function toggleCek(ds,k,v){const cur={...(cek[ds]||{})};if(v)cur[k]=true;else delete cur[k];
+  await tx(v?"centang kegiatan":"batal centang",()=>w("dp_cek/"+ds,{done:cur,updatedAt:new Date().toISOString()}))}
 function renderPrio(){const el=$("#sPrio");if(!el)return;
   const td=today(),ds=S.sel||td,isTd=ds===td;
   const T=items.filter(i=>i.kind==="tugas");
   const byQ=(a,b)=>qOf(a)-qOf(b)||(a.date||"9").localeCompare(b.date||"9")||byTime(a,b);
-  // tugas belum selesai: tenggat di tanggal itu, atau sedang berjalan (mulai ≤ tanggal ≤ tenggat); hari ini juga yang sudah lewat
+  const ag=items.filter(i=>i.kind==="agenda"&&occursOn(i,ds)).sort(byTime);
   const tg=T.filter(i=>!i.done&&i.date&&(i.date===ds||(i.mulai&&i.mulai<=ds&&i.date>=ds)||(isTd&&i.date<ds))).sort(byQ);
   const q1=isTd?T.filter(i=>!i.done&&qOf(i)===1&&!tg.includes(i)).sort((a,b)=>(a.date||"9").localeCompare(b.date||"9")).slice(0,3):[];
   const doneT=T.filter(i=>i.done&&(i.doneAt===ds||(!i.doneAt&&i.date===ds)));
+  const sch=schoolOn(ds).map(e=>({...e,k:"s:"+e.t.toLowerCase().slice(0,60)}));
+  const agDone=ag.filter(i=>cekOn(ds,"a:"+i.id)).length, schDone=sch.filter(e=>cekOn(ds,e.k)).length;
+  const total=ag.length+tg.length+q1.length+doneT.length+sch.length, sudah=agDone+doneT.length+schDone;
+  const inf=dayInfo(ds).lb;
   const judul=isTd?"Prioritas Hari Ini":"Prioritas · "+fmtShort(ds)+(ds<td?" (lalu)":"");
-  el.innerHTML=`<h2><img class="hi" src="img/i_target.png" alt=""><span class="ht">${judul}</span><span class="sp"></span>${isTd?"":`<button class="mini" data-prio-today>Hari ini</button>`}<button class="mini" data-gotab="akad">4 kuadran ›</button></h2>
+  const schCek=e=>{const on=cekOn(ds,e.k);return `<div class="it sch ${on?"done":""}"><input type="checkbox" class="ck" data-cek="${esc(e.k)}" data-cekd="${ds}" ${on?"checked":""} aria-label="Tandai selesai: ${esc(e.t)}"><div class="bd"><div class="tt">${esc(e.t)}</div><div class="mt"><span class="chip sch">${e.src}</span>${e.end&&e.end!==e.start?"s.d. "+fmtShort(e.end):""}</div></div></div>`};
+  el.innerHTML=`<h2><img class="hi" src="img/i_target.png" alt=""><span class="ht">${judul}</span><span class="sp"></span>${total?`<span class="prio-n">${sudah}/${total}</span>`:""}${isTd?`<button class="mini" data-gotab="akad">4 kuadran ›</button>`:`<button class="mini" data-prio-today>Hari ini</button>`}</h2>
    ${isTd?"":`<div class="prio-tgl">📅 ${fmtLong(ds)}</div>`}
-   <div class="scr prio">${[...tg,...q1].map(i=>itRow(i,{date:true,noTime:true})).join("")}${doneT.map(i=>itRow(i,{noTime:true})).join("")}${!tg.length&&!q1.length&&!doneT.length?`<div class="empty">${isTd?"Tidak ada tugas mendesak hari ini 🌸":"Tidak ada tugas pada tanggal ini 🌸"}</div>`:""}</div>
+   <div class="scr prio">${inf.length?`<div class="dayinfo">${inf.map(esc).join("<br>")}</div>`:""}
+     ${ag.length?`<div class="sec-h">Jadwal & agenda</div>`+ag.map(i=>itRow(i,{cek:{k:"a:"+i.id,ds,on:cekOn(ds,"a:"+i.id)}})).join(""):""}
+     ${tg.length||q1.length||doneT.length?`<div class="sec-h">Tugas</div>`+[...tg,...q1].map(i=>itRow(i,{date:true,noTime:true})).join("")+doneT.map(i=>itRow(i,{noTime:true})).join(""):""}
+     ${sch.length?`<div class="sec-h">Kalender sekolah</div>`+sch.map(schCek).join(""):""}
+     ${!total?`<div class="empty">${isTd?"Tidak ada kegiatan hari ini 🌸":"Tidak ada kegiatan pada tanggal ini 🌸"}</div>`:""}</div>
    <button class="addline" data-add="tugas" data-q="1" data-date="${ds}">＋ Tambah tugas${isTd?"":" untuk "+fmtShort(ds)}</button>`;
 }
 
@@ -571,11 +586,12 @@ document.addEventListener("click",async e=>{
   {const ot=t.closest("[data-otog]");if(ot){await obatTog(ot.dataset.otog,ot.dataset.slot,ot.dataset.d);return}
    const op=t.closest("[data-operlu]");if(op){await obatPerlu(op.dataset.operlu,op.dataset.d);return}}
   {const rk=t.closest("[data-rekap]");if(rk){openRekap(rk.dataset.rekap);return}}
+  if(t.matches("[data-cek]")){e.stopPropagation();await toggleCek(t.dataset.cekd,t.dataset.cek,t.checked);return}
   if(t.matches("[data-done]")){e.stopPropagation();await toggleDone(t.dataset.done,t.checked);return}
   const ad=t.closest("[data-add]");if(ad){openForm(null,{cat:ad.dataset.cat||undefined,kind:ad.dataset.add,date:ad.dataset.date||(ad.dataset.add==="tugas"?today():S.sel),q:+ad.dataset.q||2});return}
-  const day=t.closest("[data-day]");if(day){S.sel=day.dataset.day;const d=parseD(S.sel);S.view={y:d.getFullYear(),m:d.getMonth()};renderKal();renderHari();return}
-  if(t.closest("[data-prio-today]")){const d=new Date();S.sel=today();S.view={y:d.getFullYear(),m:d.getMonth()};renderKal();renderHari();return}
-  const cn=t.closest("[data-cnav]");if(cn){const n=+cn.dataset.cnav;if(!n){const d=new Date();S.view={y:d.getFullYear(),m:d.getMonth()};S.sel=today()}else{let {y,m}=S.view;m+=n;if(m<0){m=11;y--}if(m>11){m=0;y++}S.view={y,m}}renderKal();renderHari();return}
+  const day=t.closest("[data-day]");if(day){S.sel=day.dataset.day;const d=parseD(S.sel);S.view={y:d.getFullYear(),m:d.getMonth()};renderKal();renderPrio();return}
+  if(t.closest("[data-prio-today]")){const d=new Date();S.sel=today();S.view={y:d.getFullYear(),m:d.getMonth()};renderKal();renderPrio();return}
+  const cn=t.closest("[data-cnav]");if(cn){const n=+cn.dataset.cnav;if(!n){const d=new Date();S.view={y:d.getFullYear(),m:d.getMonth()};S.sel=today()}else{let {y,m}=S.view;m+=n;if(m<0){m=11;y--}if(m>11){m=0;y++}S.view={y,m}}renderKal();renderPrio();return}
   const tn=t.closest("[data-tnav]");if(tn){const [y,m]=S.tMonth.split("-").map(Number);const d=new Date(y,m-1+(+tn.dataset.tnav),1);S.tMonth=d.getFullYear()+"-"+pad(d.getMonth()+1);renderTarget();return}
   if(t.matches("[data-tdone]")){const x=targets.find(z=>z.id===t.dataset.tdone);if(x)await tx((t.checked?"tercapai: ":"belum: ")+x.title,()=>w("dp_target/"+x.id,{...strip(x),done:t.checked}));return}
   const tdl=t.closest("[data-tdel]");if(tdl){const x=targets.find(z=>z.id===tdl.dataset.tdel);if(x)await tx("hapus target "+x.title,()=>w("dp_target/"+x.id,null));return}
@@ -1032,6 +1048,7 @@ function openS2(it){const old=it?clone(it):null;
 db.collection("planner").onSnapshot(s=>{items=rows(s).filter(i=>i&&i.title&&(i.kind==="tugas"||i.kind==="agenda"));const first=!ready.p;ready.p=1;
   if(first){setTimeout(()=>seedKuliah2().catch(e=>console.warn("kuliah",e)),8000);setTimeout(()=>seedLiburKuliah().catch(e=>console.warn("libur kuliah",e)),9000);renderApps();migrateOld();checkRem()}soon()});
 db.collection("dp_kuliah").onSnapshot(s=>{sems=rows(s);soon()});
+db.collection("dp_cek").onSnapshot(s=>{cek={};s.docs.forEach(d=>cek[d.id]=(d.data()||{}).done||{});soon()});
 db.collection("dp_target").onSnapshot(s=>{targets=rows(s);ready.t=1;soon()});
 db.collection("dp_habit").onSnapshot(s=>{habits=rows(s);ready.h=1;soon()});
 db.doc("dp_kal/aturan").onSnapshot(async s=>{if(s.exists){kal=s.data();soon()}else if(!kal){kal=clone(KAL_DEF);await db.doc("dp_kal/aturan").set(kal);}});

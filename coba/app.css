@@ -528,3 +528,6 @@ body.appv-on #pdvCloud{display:none!important}
 .pt-card{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:10px 14px;margin-bottom:10px;display:flex;flex-direction:column;gap:4px}
 .pt-card b{font:800 15px Nunito;color:var(--ink)} .pt-card span{font:600 12.5px Nunito;color:var(--muted)} .pt-card .chip{align-self:flex-start}
 .prio-tgl{font:700 12.5px Nunito;color:var(--pinkD);background:var(--pinkL);border-radius:10px;padding:5px 10px;margin:-2px 0 8px;display:inline-block}
+.prio-n{font:800 12px Nunito;color:#3b6b3f;background:#e3efdc;border-radius:99px;padding:2px 9px;margin-right:6px}
+#sPrio .sec-h{margin-top:8px}
+#sPrio h2 .mini{white-space:nowrap}
