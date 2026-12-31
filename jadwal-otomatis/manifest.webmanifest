@@ -1,0 +1,23 @@
+{
+ "name": "Penyusun Jadwal Otomatis",
+ "short_name": "Jadwal",
+ "id": "/jadwal-otomatis/",
+ "start_url": "/jadwal-otomatis/",
+ "scope": "/jadwal-otomatis/",
+ "display": "standalone",
+ "background_color": "#c4f7df",
+ "theme_color": "#c4f7df",
+ "lang": "id",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

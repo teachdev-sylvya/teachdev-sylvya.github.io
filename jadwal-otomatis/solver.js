@@ -1,0 +1,142 @@
+/* Mesin penyusun jadwal (simulated annealing). Dipakai sebagai Web Worker; bisa juga di-require dari Node untuk uji.
+   Input P: days[], cls[] (tiap kelas: daftar sesi {m,g,len,at}) dengan at = posisi terkunci atau -1,
+   nG, nM, gOff[g][t], mOff[m][t] (1 = tidak boleh), maxDay, spread, secs */
+function solve(P, onProgress) {
+  const days = P.days, nD = days.length, start = [], dayOf = [];
+  let N = 0;
+  days.forEach((n, d) => { start.push(N); for (let i = 0; i < n; i++) dayOf.push(d); N += n; });
+  const now = () => Date.now(), rnd = n => (Math.random() * n) | 0;
+  const S = []; // semua sesi
+  const grid = []; // grid[c][t] = indeks sesi
+  const fail = [];
+
+  // 1. Isi awal: tiap kelas dipaskan penuh, sesi terkunci tetap di tempatnya
+  P.cls.forEach((list, c) => {
+    const ids = list.map(x => S.push({ c, m: x.m, g: x.g, len: x.len, at: x.at, lock: x.at >= 0 }) - 1);
+    const g = new Int32Array(N).fill(-1);
+    let total = 0;
+    for (const i of ids) { total += S[i].len; if (S[i].lock) for (let k = 0; k < S[i].len; k++) g[S[i].at + k] = i; }
+    for (; total < N; total++) ids.push(S.push({ c, m: -1, g: -1, len: 1, at: -1, lock: false }) - 1);
+    const gaps = [];
+    for (let d = 0; d < nD; d++) for (let t = start[d], e = t + days[d]; t < e; t++)
+      if (g[t] < 0) { let u = t; while (u < e && g[u] < 0) u++; gaps.push([t, u - t]); t = u - 1; }
+    const pool = {};
+    for (const i of ids) if (!S[i].lock) (pool[S[i].len] = pool[S[i].len] || []).push(i);
+    for (const k in pool) pool[k].sort(() => Math.random() - .5);
+    const lens = Object.keys(pool).map(Number).sort((a, b) => b - a), plan = [], dead = new Set();
+    const cnt = {}; lens.forEach(l => cnt[l] = pool[l].length);
+    gaps.sort((a, b) => a[1] - b[1]);
+    const fit = (i, left) => {
+      if (left === 0) { i++; if (i >= gaps.length) return true; left = gaps[i][1]; }
+      const key = i + ':' + left + ':' + lens.map(l => cnt[l]);
+      if (dead.has(key)) return false;
+      for (const l of lens) if (l <= left && cnt[l]) {
+        cnt[l]--; plan.push(l);
+        if (fit(i, left - l)) return true;
+        cnt[l]++; plan.pop();
+      }
+      dead.add(key); return false;
+    };
+    if (total > N || (gaps.length && !fit(0, gaps[0][1]))) { fail.push(c); grid.push(null); return; }
+    let p = 0;
+    for (const [t0, n] of gaps) for (let t = t0; t < t0 + n;) {
+      const s = pool[plan[p++]].pop();
+      S[s].at = t; for (let k = 0; k < S[s].len; k++) g[t++] = s;
+    }
+    grid.push(g);
+  });
+  if (fail.length) return { fail };
+
+  // 2. Biaya (l*l membuat beban harian guru rata): H = pelanggaran wajib, W = preferensi
+  const nG = P.nG, nM = P.nM, nC = grid.length;
+  const occ = new Int16Array(nG * N), load = new Int16Array(nG * nD), md = new Int16Array(nC * nM * nD);
+  const wants = new Uint8Array(nG);
+  for (let g = 0; g < nG; g++) {
+    const n = S.filter(s => s.g === g).length;
+    let open = 0; for (let d = 0; d < nD; d++) { let f = 0; for (let t = start[d]; t < start[d] + days[d]; t++) f += !P.gOff[g][t]; if (f > 1) open++; }
+    wants[g] = P.spread && n >= open ? 1 : 0;
+  }
+  const over = P.maxDay;
+  let H = 0, W = 0;
+  const loadW = (g, d) => { const l = load[g * nD + d]; return (l > over ? (l - over) * .25 : 0) + l * l * .02 + (wants[g] && l === 0 && days[d] ? .25 : 0); };
+  for (let g = 0; g < nG; g++) for (let d = 0; d < nD; d++) W += loadW(g, d);
+  function put(i, t, sg) {
+    const s = S[i]; if (s.m < 0) return;
+    const d = dayOf[t], g = s.g, mo = P.mOff[s.m], q = s.c * nM * nD + s.m * nD + d;
+    if (sg > 0) { if (md[q]++ > 0) H += 2; } else { if (--md[q] > 0) H -= 2; }
+    for (let k = t; k < t + s.len; k++) {
+      if (mo[k]) H += sg;
+      if (g >= 0) {
+        if (P.gOff[g][k]) H += sg;
+        const o = g * N + k;
+        if (sg > 0) { if (occ[o]++ > 0) H++; } else { if (--occ[o] > 0) H--; }
+      }
+    }
+    if (g >= 0) { W -= loadW(g, d); load[g * nD + d] += sg * s.len; W += loadW(g, d); }
+  }
+  S.forEach((s, i) => put(i, s.at, 1));
+
+  // 3. Langkah: tukar dua ruas sama panjang (antarhari), atau tukar urutan dua ruas bersebelahan (sehari)
+  const A = [], B = [];
+  const lay = (g, list, t) => { for (const i of list) { S[i].at = t; put(i, t, 1); for (let k = 0; k < S[i].len; k++) g[t++] = i; } };
+  function seg(g, t, n, out) { // kumpulkan sesi pas sepanjang n mulai t
+    out.length = 0;
+    const e = start[dayOf[t]] + days[dayOf[t]];
+    while (n > 0) { if (t >= e) return false; const i = g[t]; if (S[i].at !== t || S[i].lock || S[i].len > n) return false; out.push(i); n -= S[i].len; t += S[i].len; }
+    return true;
+  }
+  const bad = i => { const s = S[i]; if (s.m < 0) return false; for (let k = s.at; k < s.at + s.len; k++) if (P.mOff[s.m][k] || (s.g >= 0 && (occ[s.g * N + k] > 1 || P.gOff[s.g][k]))) return true; return md[s.c * nM * nD + s.m * nD + dayOf[s.at]] > 1; };
+  let T = 1;
+  function step() {
+    let i = rnd(S.length);
+    if (H && Math.random() < .5) for (let k = 0; k < 12 && !bad(i); k++) i = rnd(S.length);
+    const s = S[i]; if (s.lock) return;
+    const g = grid[s.c], d = dayOf[s.at], end = start[d] + days[d];
+    const h0 = H, w0 = W;
+    let t1, t2, n1, n2;
+    if (Math.random() < .35) { // sebelahan
+      t1 = s.at; n1 = s.len; t2 = t1 + n1; if (t2 >= end) return;
+      n2 = S[g[t2]].len; if (t2 + n2 < end && Math.random() < .3) n2 += S[g[t2 + n2]].len;
+      if (!seg(g, t1, n1, A) || !seg(g, t2, n2, B)) return;
+      for (const x of A) put(x, S[x].at, -1); for (const x of B) put(x, S[x].at, -1);
+      lay(g, B, t1); lay(g, A, t1 + n2);
+      if (accept(h0, w0)) return;
+      for (const x of A) put(x, S[x].at, -1); for (const x of B) put(x, S[x].at, -1);
+      lay(g, A, t1); lay(g, B, t2);
+    } else {
+      t1 = s.at; n1 = s.len; const z = t1 + n1;
+      if (z < end && Math.random() < .35) { n1 += S[g[z]].len; const y = t1 + n1; if (y < end && Math.random() < .4) n1 += S[g[y]].len; }
+      t2 = S[g[rnd(N)]].at;
+      if (t2 < t1 + n1 && t1 < t2 + n1) return;
+      if (!seg(g, t1, n1, A) || !seg(g, t2, n1, B)) return;
+      for (const x of A) put(x, S[x].at, -1); for (const x of B) put(x, S[x].at, -1);
+      lay(g, B, t1); lay(g, A, t2);
+      if (accept(h0, w0)) return;
+      for (const x of A) put(x, S[x].at, -1); for (const x of B) put(x, S[x].at, -1);
+      lay(g, A, t1); lay(g, B, t2);
+    }
+  }
+  const accept = (h0, w0) => { const dl = H - h0 + W - w0; return dl <= 0 || Math.random() < Math.exp(-dl / T); };
+
+  let bestH = 1e9, bestW = 1e9, best = null;
+  const keep = () => { if (H < bestH || (H === bestH && W < bestW - 1e-6)) { bestH = H; bestW = W; best = S.map(s => s.at); return true; } };
+  const t0 = now(), limit = P.secs * 1000;
+  let cyc = 10000, c0 = t0, hot = 1, zeroAt = 0, last = 0, rounds = 0;
+  keep();
+  for (;;) {
+    for (let k = 0; k < 4000; k++) { step(); if (H < bestH) keep(); }
+    keep();
+    const n = now(), f = (n - c0) / cyc;
+    T = hot * Math.pow(.035 / hot, Math.min(1, f));
+    if (n - last > 250) { last = n; onProgress && onProgress({ ms: n - t0, sisa: bestH, round: rounds + 1 }); }
+    if (bestH === 0 && !zeroAt) zeroAt = n;
+    if (n - t0 > limit) break;
+    if (f >= 1) {
+      if (bestH === 0) break;
+      rounds++; c0 = n; hot = rounds % 3 ? .45 : 1; cyc = Math.min(25000, cyc * 1.3);
+    }
+  }
+  return { sisa: bestH, pref: bestW, ms: now() - t0, at: best, sesi: S.map(s => ({ c: s.c, m: s.m, len: s.len })) };
+}
+if (typeof module !== 'undefined') module.exports = solve;
+else self.onmessage = e => { try { self.postMessage({ hasil: solve(e.data, p => self.postMessage({ p })) }); } catch (x) { self.postMessage({ galat: String(x && x.message || x) }); } };
