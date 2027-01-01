@@ -1,5 +1,6 @@
 /* Mesin penyusun jadwal (simulated annealing). Dipakai sebagai Web Worker; bisa juga di-require dari Node untuk uji.
-   Input P: days[], cls[] (tiap kelas: daftar sesi {m,g,len,at}) dengan at = posisi terkunci atau -1,
+   Input P: days[], cls[] (tiap kelas: daftar sesi {m,g,len,at,home}) dengan g = daftar guru yang jamnya harus kosong
+   (guru inval dan guru aslinya), at = posisi terkunci atau -1, home = posisi di jadwal lama atau -1. keep = pindahkan sesedikit mungkin,
    nG, nM, gOff[g][t], mOff[m][t] (1 = tidak boleh), maxDay, spread, secs */
 function solve(P, onProgress) {
   const days = P.days, nD = days.length, start = [], dayOf = [];
@@ -12,11 +13,16 @@ function solve(P, onProgress) {
 
   // 1. Isi awal: tiap kelas dipaskan penuh, sesi terkunci tetap di tempatnya
   P.cls.forEach((list, c) => {
-    const ids = list.map(x => S.push({ c, m: x.m, g: x.g, len: x.len, at: x.at, lock: x.at >= 0 }) - 1);
+    const ids = list.map(x => S.push({ c, m: x.m, g: x.g, len: x.len, at: x.at, home: x.home ?? -1, lock: x.at >= 0 }) - 1);
     const g = new Int32Array(N).fill(-1);
     let total = 0;
     for (const i of ids) { total += S[i].len; if (S[i].lock) for (let k = 0; k < S[i].len; k++) g[S[i].at + k] = i; }
-    for (; total < N; total++) ids.push(S.push({ c, m: -1, g: -1, len: 1, at: -1, lock: false }) - 1);
+    for (; total < N; total++) ids.push(S.push({ c, m: -1, g: [], len: 1, at: -1, home: -1, lock: false }) - 1);
+    if (P.keep) { // mulai dari jadwal lama bila masih pas
+      const h = new Int32Array(N).fill(-1); let ok = true;
+      for (const i of ids) if (S[i].m >= 0) { if (S[i].home < 0) { ok = false; break; } for (let k = 0; k < S[i].len; k++) { if (h[S[i].home + k] >= 0) ok = false; h[S[i].home + k] = i; } }
+      if (ok) { const f = ids.filter(i => S[i].m < 0); for (let t = 0; t < N; t++) if (h[t] < 0) { S[f[0]].home = t; h[t] = f.shift(); } for (const i of ids) S[i].at = S[i].home; grid.push(h); return; }
+    }
     const gaps = [];
     for (let d = 0; d < nD; d++) for (let t = start[d], e = t + days[d]; t < e; t++)
       if (g[t] < 0) { let u = t; while (u < e && g[u] < 0) u++; gaps.push([t, u - t]); t = u - 1; }
@@ -52,27 +58,29 @@ function solve(P, onProgress) {
   const occ = new Int16Array(nG * N), load = new Int16Array(nG * nD), md = new Int16Array(nC * nM * nD);
   const wants = new Uint8Array(nG);
   for (let g = 0; g < nG; g++) {
-    const n = S.filter(s => s.g === g).length;
+    const n = S.filter(s => s.g.includes(g)).length;
     let open = 0; for (let d = 0; d < nD; d++) { let f = 0; for (let t = start[d]; t < start[d] + days[d]; t++) f += !P.gOff[g][t]; if (f > 1) open++; }
     wants[g] = P.spread && n >= open ? 1 : 0;
   }
   const over = P.maxDay;
   let H = 0, W = 0;
-  const loadW = (g, d) => { const l = load[g * nD + d]; return (l > over ? (l - over) * .25 : 0) + l * l * .008 + (wants[g] && l === 0 && days[d] ? .25 : 0); };
+  const soft = P.keep ? .25 : 1;
+  const loadW = (g, d) => { const l = load[g * nD + d]; return soft * ((l > over ? (l - over) * .25 : 0) + l * l * .008 + (wants[g] && l === 0 && days[d] ? .25 : 0)); };
   for (let g = 0; g < nG; g++) for (let d = 0; d < nD; d++) W += loadW(g, d);
   function put(i, t, sg) {
     const s = S[i]; if (s.m < 0) return;
-    const d = dayOf[t], g = s.g, mo = P.mOff[s.m], q = s.c * nM * nD + s.m * nD + d;
+    const d = dayOf[t], gs = s.g, mo = P.mOff[s.m], q = s.c * nM * nD + s.m * nD + d;
     if (sg > 0) { if (md[q]++ > 0) H += 2; } else { if (--md[q] > 0) H -= 2; }
+    if (P.keep && s.home >= 0 && t !== s.home) W += sg * .9;
     for (let k = t; k < t + s.len; k++) {
       if (mo[k]) H += sg;
-      if (g >= 0) {
+      for (const g of gs) {
         if (P.gOff[g][k]) H += sg;
         const o = g * N + k;
         if (sg > 0) { if (occ[o]++ > 0) H++; } else { if (--occ[o] > 0) H--; }
       }
     }
-    if (g >= 0) { W -= loadW(g, d); load[g * nD + d] += sg * s.len; W += loadW(g, d); }
+    for (const g of gs) { W -= loadW(g, d); load[g * nD + d] += sg * s.len; W += loadW(g, d); }
   }
   S.forEach((s, i) => put(i, s.at, 1));
 
@@ -85,7 +93,7 @@ function solve(P, onProgress) {
     while (n > 0) { if (t >= e) return false; const i = g[t]; if (S[i].at !== t || S[i].lock || S[i].len > n) return false; out.push(i); n -= S[i].len; t += S[i].len; }
     return true;
   }
-  const bad = i => { const s = S[i]; if (s.m < 0) return false; for (let k = s.at; k < s.at + s.len; k++) if (P.mOff[s.m][k] || (s.g >= 0 && (occ[s.g * N + k] > 1 || P.gOff[s.g][k]))) return true; return md[s.c * nM * nD + s.m * nD + dayOf[s.at]] > 1; };
+  const bad = i => { const s = S[i]; if (s.m < 0) return false; for (let k = s.at; k < s.at + s.len; k++) if (P.mOff[s.m][k] || s.g.some(g => occ[g * N + k] > 1 || P.gOff[g][k])) return true; return md[s.c * nM * nD + s.m * nD + dayOf[s.at]] > 1; };
   let T = 1;
   function step() {
     let i = rnd(S.length);
@@ -121,7 +129,7 @@ function solve(P, onProgress) {
   let bestH = 1e9, bestW = 1e9, best = null;
   const keep = () => { if (H < bestH || (H === bestH && W < bestW - 1e-6)) { bestH = H; bestW = W; best = S.map(s => s.at); return true; } };
   const t0 = now(), limit = P.secs * 1000;
-  let cyc = 10000, c0 = t0, hot = 1, zeroAt = 0, last = 0, rounds = 0;
+  let cyc = P.keep ? 4000 : 10000, c0 = t0, hot = P.keep ? .3 : 1, zeroAt = 0, last = 0, rounds = 0;
   keep();
   for (;;) {
     for (let k = 0; k < 4000; k++) { step(); if (H < bestH) keep(); }
@@ -132,11 +140,11 @@ function solve(P, onProgress) {
     if (bestH === 0 && !zeroAt) zeroAt = n;
     if (n - t0 > limit) break;
     if (f >= 1) {
-      if (bestH === 0) break;
-      rounds++; c0 = n; hot = rounds % 5 ? .4 : 1; cyc = rounds % 5 ? 5000 : 10000;
+      if (bestH === 0 && (!P.keep || rounds > 2)) break;
+      rounds++; c0 = n; hot = P.keep ? .3 : rounds % 5 ? .4 : 1; cyc = rounds % 5 ? 5000 : 10000;
     }
   }
-  return { sisa: bestH, pref: bestW, ms: now() - t0, at: best, sesi: S.map(s => ({ c: s.c, m: s.m, len: s.len })) };
+  return { sisa: bestH, pref: bestW, ms: now() - t0, at: best, pindah: S.filter((s, i) => s.m >= 0 && s.home >= 0 && best[i] !== s.home).length, sesi: S.map(s => ({ c: s.c, m: s.m, len: s.len })) };
 }
 if (typeof module !== 'undefined') module.exports = solve;
 else self.onmessage = e => { try { self.postMessage({ hasil: solve(e.data, p => self.postMessage({ p })) }); } catch (x) { self.postMessage({ galat: String(x && x.message || x) }); } };
