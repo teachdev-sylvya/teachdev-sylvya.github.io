@@ -32,9 +32,9 @@ main{padding:18px 0 120px;min-height:70vh}
 <header><div class="w"><img class="sampul" src="sampul.webp" width="1672" height="941" alt="Penyusun Jadwal Otomatis, SMP Negeri 5 Kota Tangerang"><div class="top"><div><div class="tj"><img src="icon-192.png" alt=""><h1>Penyusun Jadwal</h1></div><div class="mut" id="sub">Memuat…</div></div>
 <div class="row"><button data-a="undo" id="bu" aria-label="Urungkan" title="Urungkan">↶</button><button data-a="redo" id="br" aria-label="Ulangi" title="Ulangi">↷</button></div></div>
 <nav id="nav"></nav></div></header>
-<main><div class="w" id="app"><p>Memuat jadwal…</p></div></main>
+<main><div id="mj" class="w" hidden><h2 id="mt"></h2><button class="tx" data-a="mx" aria-label="Tutup menu" title="Tutup menu">✕</button></div><div class="w" id="app"><p>Memuat jadwal…</p></div></main>
 <script src="format.js"></script><script src="lihat.js"></script>
-<div id="bar" hidden></div><div id="toast" role="status" hidden></div><dialog id="dlg"></dialog><dialog id="lht" aria-label="Pratinjau"></dialog>
+<div id="bar" hidden></div><div id="toast" role="status" hidden></div><dialog id="dlg"><div id="dj"><h2 id="dt"></h2><button class="tx" data-a="tx" aria-label="Simpan dan tutup" title="Simpan dan tutup">✕</button></div><div id="dis"></div></dialog><dialog id="lht" aria-label="Pratinjau"></dialog>
 <style>
 .tb{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}.tb select{flex:1 1 150px;max-width:360px}
 .seg{display:flex;gap:4px}.seg button{padding:6px 12px}
@@ -70,12 +70,13 @@ label.f{display:block;font-weight:800;font-size:14px;margin-top:10px}label.f sel
 @media(max-width:700px){.mp{grid-template-columns:74px repeat(3,1fr) 44px;border-top:1.5px solid var(--line);padding:10px 0}.mp .nm{grid-column:2/6;grid-row:1}.mp .kd{grid-row:1}.mp .j{grid-row:2}.mp .r{grid-row:2;grid-column:1}.mp .j1{grid-column:2}.mp .j2{grid-column:3}.mp .j3{grid-column:4}.mp .x{grid-column:5;grid-row:2}.mph{display:none}}
 .gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:8px}
 .gb{display:grid;grid-template-columns:40px 1fr auto;gap:10px;text-align:left;align-items:center;width:100%;line-height:1.25}.gb b:first-child{background:var(--sky);border-radius:10px;padding:8px 0;text-align:center}.gb .mut{font-weight:500}
+#mj{position:sticky;top:0;z-index:4;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;padding-top:6px;padding-bottom:6px;margin-bottom:8px}#mj[hidden]{display:none}#mj h2{margin:0}.tx{width:46px;height:46px;min-height:46px;padding:0;font-size:20px;line-height:1;border-radius:50%;flex:none;background:var(--pink);border-color:#eaa9ba}#dj{position:sticky;top:-18px;margin:-18px -18px 6px;padding:10px 12px 10px 18px;background:#fff;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:12px}#dj h2{margin:0}
 #bar:not([hidden])~#pdvCloud,#toast:not([hidden])~#pdvCloud{display:none!important}
 dialog{border:0;border-radius:20px;color:var(--ink);width:min(640px,calc(100vw - 16px));max-height:92vh;padding:18px;overflow:auto}dialog::backdrop{background:#12284f99}
 .gr{table-layout:fixed}.gr button{width:100%;min-height:36px;padding:0;font-size:13px;border-radius:7px;background:var(--mint);border:0}.gr button.o{background:var(--pink);color:var(--bad)}.gr th button{background:var(--lil2)}
 .kc{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:5px;margin-top:8px}.kc button{padding:2px;line-height:1.1;font-size:15px}.kc small{display:block;font-size:13px;font-weight:500}
 .kc .tk{background:var(--lil2);color:var(--mut)}
 </style>
-<script>window.PDV_V=17;window.PDV_NAMA="Penyusun Jadwal";window.JDW_KOL=["jdwo","jdwo_versi"];navigator.serviceWorker?.register("sw.js").catch(()=>{});</script>
+<script>window.PDV_V=19;window.PDV_NAMA="Penyusun Jadwal";window.JDW_KOL=["jdwo","jdwo_versi"];navigator.serviceWorker?.register("sw.js").catch(()=>{});</script>
 <script src="/coba/js/apps.js?v=7"></script>
 <script src="/coba/js/store.js?v=16"></script></body></html>
