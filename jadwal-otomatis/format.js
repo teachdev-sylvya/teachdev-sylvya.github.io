@@ -56,6 +56,20 @@
     const mx = await baca('Jadwal Manual'); p = {};
     if (/<c r="C10"[^>]*><f>SUSUN!B6<\/f>/.test(mx)) for (let j = 0; j < 3; j++) for (let i = 0; i < 10; i++) p[kol(3 + i) + (10 + j)] = { f: `SUSUN!${kol(2 + i)}${5 + j}` };
     for (let r = 9; r <= 64; r++) { const n = +nilai(mx, 'AM' + r) || (r === 64 ? 56 : 0), g = D.tugas.find(g => +g.kode === n); if (!g) continue; if (r === 64 && !nilai(mx, 'AM64')) { p.AM64 = 56; p.AN64 = g.nama.replace(/^[^,]*/, x => x.toUpperCase()); } p['AO' + r] = g.teks; }
+    // daftar hadir yang masih berhenti di guru ke-55: teruskan sampai guru ke-56
+    if (D.tugas.some(g => +g.kode === 56)) {
+      const hx = F('DH-HARIAN') ? await baca('DH-HARIAN') : '';
+      if (+nilai(hx, 'B62') === 55 && !nilai(hx, 'B63')) {
+        const q = { B63: 56, Q63: 56, W63: 56, N63: ' ', C63: { f: 'IFERROR(VLOOKUP($B63,REKAP,2,FALSE),"")' } };
+        const cr = t => `INDEX(DESIGN!$${t}$6:$${t}$141,MATCH($B63,DESIGN!$B$6:$B$141,0))`;
+        q.D63 = { f: `IFERROR(IF(${cr('D')}<>"",${cr('D')},IF(${cr('E')}<>"",${cr('E')},${cr('F')})),"")` };
+        for (const k of 'EFGHIJKLM') q[k + 63] = { f: `IFERROR(VLOOKUP($B63,REKAP,$AB$11+${k}$7,FALSE),"")` };
+        await pasang('DH-HARIAN', q);
+      }
+      const ix = F('Harian') ? await baca('Harian') : '', q = {};
+      for (let r = 8; r <= 63; r++) for (const k of 'QS') if (+nilai(ix, 'B' + r) === r - 7 && !nilai(ix, k + r)) q[k + r] = r - 7;
+      if (ix) await pasang('Harian', q);
+    }
     // semua JP di Jadwal Manual 40 menit: betulkan jam 7-9 yang masih tertulis 35 menit
     const jam40 = { '12.50-13.25': '12.50 - 13.30', '13.25-14.00': '13.30 - 14.10', '14.00-14.35': '14.10 - 14.50' };
     for (let r = 9; r <= 66; r++) { const t = jam40[nilai(mx, 'B' + r).replace(/[\s\u00a0]/g, '').replace(/[–:]/g, x => x === ':' ? '.' : '-')]; if (t) p['B' + r] = t; }
