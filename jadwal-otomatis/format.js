@@ -56,6 +56,9 @@
     const mx = await baca('Jadwal Manual'); p = {};
     if (/<c r="C10"[^>]*><f>SUSUN!B6<\/f>/.test(mx)) for (let j = 0; j < 3; j++) for (let i = 0; i < 10; i++) p[kol(3 + i) + (10 + j)] = { f: `SUSUN!${kol(2 + i)}${5 + j}` };
     for (let r = 9; r <= 64; r++) { const n = +nilai(mx, 'AM' + r) || (r === 64 ? 56 : 0), g = D.tugas.find(g => +g.kode === n); if (!g) continue; if (r === 64 && !nilai(mx, 'AM64')) { p.AM64 = 56; p.AN64 = g.nama.replace(/^[^,]*/, x => x.toUpperCase()); } p['AO' + r] = g.teks; }
+    // semua JP di Jadwal Manual 40 menit: betulkan jam 7-9 yang masih tertulis 35 menit
+    const jam40 = { '12.50-13.25': '12.50 - 13.30', '13.25-14.00': '13.30 - 14.10', '14.00-14.35': '14.10 - 14.50' };
+    for (let r = 9; r <= 66; r++) { const t = jam40[nilai(mx, 'B' + r).replace(/[\s\u00a0]/g, '').replace(/[–:]/g, x => x === ':' ? '.' : '-')]; if (t) p['B' + r] = t; }
     await pasang('Jadwal Manual', p);
 
     if (D.semester || D.tahun) await pasang('Data', { ...(D.semester ? { D8: D.semester } : {}), ...(D.tahun ? { D9: D.tahun } : {}) });
