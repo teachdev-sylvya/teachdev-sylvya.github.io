@@ -65,6 +65,17 @@
     }
     // nama dan NIP kepala sekolah untuk semua tanda tangan (lembar lain mengambil dari Data)
     if (F('Data') && D.kepsek && (D.kepsek.nama || D.kepsek.nip)) { const q = {}; if (D.kepsek.nama) q.D6 = D.kepsek.nama; if (D.kepsek.nip) q.D7 = D.kepsek.nip; await pasang('Data', q); }
+    // NIP guru: daftar kecil di Data kolom Y:Z, dipakai tanda tangan jurnal guru, jurnal kelas, dan kartu absen
+    const pn = D.tugas.filter(g => g.nip && +g.kode > 0);
+    if (F('Data') && pn.length) {
+      const q = { Y2: 'NAMA GURU', Z2: 'NIP' }; pn.forEach((g, i) => { q['Y' + (i + 3)] = { f: 'DESIGN!$C$' + (+g.kode + 5) }; q['Z' + (i + 3)] = g.nip; }); await pasang('Data', q);
+      for (const [l, c, n] of [['JNAL2', 'F92', 'F91'], ['HDR2', 'AE93', 'AE92']]) if (F(l)) await pasang(l, { [c]: { f: `"NIP. "&IFERROR(VLOOKUP(${n},Data!$Y$3:$Z$${pn.length + 2},2,FALSE),"...........................")` } });
+    }
+    // wali kelas di jurnal kelas (Data kolom V:X)
+    if (F('Data') && F('JNAL1') && D.wali && D.wali.length) {
+      const q = { V2: 'KELAS', W2: 'WALI KELAS', X2: 'NIP' }, T = `Data!$V$3:$X$${D.wali.length + 2}`; D.wali.forEach((w, i) => { q['V' + (i + 3)] = w.kelas; q['W' + (i + 3)] = w.nama; q['X' + (i + 3)] = w.nip || '...........................'; });
+      await pasang('Data', q); await pasang('JNAL1', { H88: { f: `IFERROR(VLOOKUP($J$7,${T},2,FALSE),"....................................")` }, H89: { f: `"NIP. "&IFERROR(VLOOKUP($J$7,${T},3,FALSE),"...........................")` } });
+    }
     // tahun di sampul daftar hadir mengikuti semester
     const thn = (D.tahun || '').split('-')[D.semester === 2 ? 1 : 0];
     if (thn && F('Cover DH')) { const cx = await baca('Cover DH'), q = {}; for (const r of ['F35', 'F55']) { const t = nilai(cx, r); if (/20\d\d/.test(t) && !t.includes(thn)) q[r] = t.trim().length === 4 ? +thn : t.replace(/20\d\d/, thn); } await pasang('Cover DH', q); }
