@@ -124,7 +124,7 @@ function tGuru(){
  if(!G(ui.g))ui.g=S.guru[0]?.id;const g=G(ui.g);if(!g)return'<p>Belum ada guru.</p>';const o=okupasi(),p=[],W={};
  for(const k of kelas()){const w=W[k]=baca(k);for(const x of posisi(w))if(gt(k,x.m)===g.id)p.push({...x,k})}
  return kotak((d,j)=>{const a=p.filter(x=>x.d===d&&x.j<=j&&x.j+x.len>j);if(!a.length)return`<td class="${g.off[d*9+j]==='1'?'off':'e'}"></td>`;
-  return`<td>${a.map(x=>sesi(x.k,x,o,W[x.k],`${x.k}<small>${h(M(x.m).kode)}</small>`,'','buka')).join('')}</td>`})+`<p class="mut">${HR.map((x,d)=>x+' '+p.filter(y=>y.d===d).reduce((a,y)=>a+y.len,0)).join(' · ')} · total ${p.reduce((a,x)=>a+x.len,0)} JP. Kotak bergaris = guru tidak bisa mengajar.</p>`}
+  return`<td>${a.map(x=>sesi(x.k,x,o,W[x.k],`${x.k}<small>${h(M(x.m).kode)}</small>`,'','buka')).join('')}</td>`})+`<p class="mut">${HR.map((x,d)=>x+' '+p.filter(y=>y.d===d).reduce((a,y)=>a+y.len,0)).join(' · ')} · total ${p.reduce((a,x)=>a+x.len,0)} JP. Kotak bergaris = guru tidak bisa mengajar.</p>${piketG(g.id)>=0?`<div class="stat" style="background:var(--peach)">Guru piket hari ${HR[piketG(g.id)]}</div>`:''}`}
 /* coba tukar: hari sama = tukar urutan; beda hari = ruas sama panjang */
 function coba(k,s,x){
  const w=baca(k),a=w[s.d]?.[s.i],b=w[x.d]?.[x.i];if(!a||!b||a.lock||b.lock)return null;const n=J(w);
@@ -259,7 +259,7 @@ async function unduh(v,lihat){
   let s=lbr('Induk',{views:[{state:'frozen',xSplit:2,ySplit:2}],ps:{fitToHeight:1,printTitlesRow:'1:2'}});s.getCell(1,1).value='JADWAL PELAJARAN '+jdl.toUpperCase();s.getCell(1,1).font={bold:true,size:14};['Hari','Jam',...K].forEach((t,c)=>sel(s,2,c+1,t,'#c4f7df',{b:1}));s.getRow(2).height=22;let r=3;const br=[];S.hari.forEach((n,d)=>{br[d]=r;for(let j=0;j<n;j++){sel(s,r+j,1,HR[d],'#ebfaf3',{b:1});sel(s,r+j,2,j+1);s.getRow(r+j).height=20}if(n>1)s.mergeCells(r,1,r+n-1,1);r+=n});
   K.forEach((k,c)=>posisi(baca(k)).forEach(x=>{const m=M(x.m),t=br[x.d]+x.j;for(let i=0;i<x.len;i++)sel(s,t+i,c+3,m?m.kode+'\n'+(G(gt(k,x.m))?.kode||'?'):'',m?.warna,{sz:10});if(x.len>1)s.mergeCells(t,c+3,t+x.len-1,c+3)}));s.columns.forEach((q,i)=>q.width=i<2?9:7.5);
   const blok=(s,r,t,L)=>{s.getCell(r,1).value=t;s.getCell(r,1).font={bold:true,size:12};['Jam',...HR].forEach((x,c)=>sel(s,r+1,c+1,x,'#c4f7df',{b:1}));for(let j=0;j<mx;j++){s.getRow(r+2+j).height=24;for(let c=0;c<6;c++)sel(s,r+2+j,c+1,c?'':j+1)}L.forEach(x=>{for(let i=0;i<x.len;i++)sel(s,r+2+x.j+i,x.d+2,x.t,x.w,{sz:10});if(x.len>1)try{s.mergeCells(r+2+x.j,x.d+2,r+1+x.j+x.len,x.d+2)}catch{}});return r+mx+3};
-  for(const[n,L]of[['Per Kelas',K.map(k=>['KELAS '+k,posisi(baca(k)).filter(x=>M(x.m)).map(x=>({...x,w:M(x.m).warna,t:M(x.m).nama+'\n'+(G(gt(k,x.m))?.nama||'')}))])],['Per Guru',S.guru.filter(g=>jdwG(g.id).length).map(g=>[g.kode+'. '+g.nama,jdwG(g.id).map(x=>({...x,w:M(x.m).warna,t:x.k+'\n'+M(x.m).kode}))])]]){const s=lbr(n,{ps:{orientation:'portrait'}});let r=1;L.forEach(([t,l],i)=>{r=blok(s,r,t,l);if(i%2)s.getRow(r-1).addPageBreak()});s.columns.forEach((q,i)=>q.width=i?25:6)}
+  for(const[n,L]of[['Per Kelas',K.map(k=>['KELAS '+k,posisi(baca(k)).filter(x=>M(x.m)).map(x=>({...x,w:M(x.m).warna,t:M(x.m).nama+'\n'+(G(gt(k,x.m))?.nama||'')}))])],['Per Guru',S.guru.filter(g=>jdwG(g.id).length).map(g=>[g.kode+'. '+g.nama+(piketG(g.id)>=0?' · Guru piket hari '+HR[piketG(g.id)]:''),jdwG(g.id).map(x=>({...x,w:M(x.m).warna,t:x.k+'\n'+M(x.m).kode}))])]]){const s=lbr(n,{ps:{orientation:'portrait'}});let r=1;L.forEach(([t,l],i)=>{r=blok(s,r,t,l);if(i%2)s.getRow(r-1).addPageBreak()});s.columns.forEach((q,i)=>q.width=i?25:6)}
   s=lbr('Daftar Guru',{ps:{orientation:'portrait',printTitlesRow:'1:1'}});['Kode','Nama guru','Mapel dan kelas','JP'].forEach((t,c)=>sel(s,1,c+1,t,'#c4f7df',{b:1}));const bb=bebanG();GD.forEach((g,i)=>[+g.kode||g.kode,g.nama,tugasG(g.id),bb[g.id]||0].forEach((t,c)=>sel(s,i+2,c+1,t,'',{kiri:c===1||c===2})));[8,38,50,8].forEach((w,i)=>s.getColumn(i+1).width=w);s.eachRow(q=>q.height=21);
   data=new Blob([await b.xlsx.writeBuffer()]);nama='Jadwal Lengkap.xlsx'}
  else{await muat(CD+'jspdf/2.5.1/jspdf.umd.min.js');await muat(CD+'jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
@@ -278,7 +278,8 @@ const LB=2076,TG2=1352,u=6,gbr={};
 const ambil=n=>gbr[n]||(gbr[n]=new Promise((y,t)=>{const i=new Image;i.onload=()=>y(i);i.onerror=()=>{delete gbr[n];t(Error('gambar tema tidak termuat'))};i.src='tema/'+n+'.webp'}));
 const daftarG=()=>S.guru.filter(g=>jdwG(g.id).length);
 const mapelG=g=>{const n={};jdwG(g.id).forEach(x=>n[x.m]=(n[x.m]||0)+x.len);return Object.keys(n).sort((a,b)=>n[b]-n[a])};
-async function kartu({warna,utama,bawah,judul,pita,sub,kaki,isi}){
+const piketG=id=>PK().hari.findIndex(l=>l.includes(id));
+async function kartu({warna,utama,bawah,judul,pita,sub,kaki,isi,piket=-1}){
  const [c1,c2]=warna,im=await Promise.all([ambil('logo'),ambil(utama),ambil(bawah),ambil('daun'),ambil('bintang'),ambil('pensil'),ambil('ranting')]);await Promise.all([document.fonts.load('800 40px Baloo2'),document.fonts.load('700 40px Baloo2')]);
  const cv=document.createElement('canvas');cv.width=LB;cv.height=TG2;const c=cv.getContext('2d'),T='#2f1c45',bt=(x,y,w,t,o)=>{c.beginPath();c.roundRect(x*u,y*u,w*u,t*u,(o||0)*u)};
  const tl=(t,x,y,z,mx,o={})=>{c.textAlign='center';c.textBaseline='middle';c.letterSpacing=(o.ls||0)+'px';do c.font=(o.b||800)+' '+z+'px Baloo2, Nunito, sans-serif';while(c.measureText(t).width>mx*u&&(z-=1)>16);if(o.g){c.lineWidth=14;c.lineJoin='round';c.strokeStyle='#fff';c.strokeText(t,x*u,y*u)}c.fillStyle=o.w||T;c.fillText(t,x*u,y*u+z*.06);c.letterSpacing='0px'};
@@ -291,16 +292,17 @@ async function kartu({warna,utama,bawah,judul,pita,sub,kaki,isi}){
  const sl=(x,y,w,t,f)=>{c.fillStyle=f||'#fffdf9';c.fillRect(x*u,y*u,w*u,t*u);c.strokeStyle='#5b466f';c.lineWidth=4;c.strokeRect(x*u,y*u,w*u,t*u)};
  c.strokeStyle='#5b466f';c.lineWidth=4;c.strokeRect(X*u,Y*u,H*u,(h1+h2)*u);c.strokeRect((X+H)*u,Y*u,(R-X-H)*u,h1*u);tl('HARI',X+H/2,Y+(h1+h2)/2,50,40,{ls:2});tl('JAM PELAJARAN',X+H+(R-X-H)/2,Y+h1/2,50,200,{ls:8});
  for(let j=0;j<9;j++){c.strokeRect((X+H+j*k)*u,(Y+h1)*u,k*u,h2*u);tl(String(j+1),X+H+(j+.5)*k,Y+h1+h2/2,48,20)}
- S.hari.forEach((nj,d)=>{const y=y0+d*br;c.strokeRect(X*u,y*u,H*u,br*u);tl(HR[d].toUpperCase(),X+H/2,y+br/2,46,40,{ls:2});for(let j=0;j<9;j++)sl(X+H+j*k,y,k,br,j<nj?'':'#bfe8f0')});
+ S.hari.forEach((nj,d)=>{const y=y0+d*br;c.strokeRect(X*u,y*u,H*u,br*u);if(d===piket){tl(HR[d].toUpperCase(),X+H/2,y+br*.3,42,40,{ls:2});c.fillStyle=T;bt(X+8,y+br*.54,H-16,br*.36,br*.18);c.fill();tl('PIKET',X+H/2,y+br*.72,31,26,{w:'#fff',ls:3})}else tl(HR[d].toUpperCase(),X+H/2,y+br/2,46,40,{ls:2});for(let j=0;j<9;j++)sl(X+H+j*k,y,k,br,j<nj?'':'#bfe8f0')});
  for(const s of isi){const x=X+H+s.j*k,y=y0+s.d*br,w=s.len*k,xc=x+w/2;sl(x,y,w,br,s.w);if(!s.b){tl(s.a,xc,y+br/2,70,w-3);continue}
   const kt=s.b.split(' ');let L=[s.b];c.font='700 32px Baloo2';if(c.measureText(s.b).width>(w-3)*u&&kt.length>1){let b=1,m=1e9;for(let i=1;i<kt.length;i++){const q=Math.max(c.measureText(kt.slice(0,i).join(' ')).width,c.measureText(kt.slice(i).join(' ')).width);if(q<m){m=q;b=i}}L=[kt.slice(0,b).join(' '),kt.slice(b).join(' ')]}
   const dua=L.length>1;tl(s.a,xc,y+(dua?4.3:6.2),dua?42:50,w-3);L.forEach((t,i)=>tl(t,xc,y+(dua?10+i*5:13.2),32,w-2.5,{b:700}))}
  c.restore();c.strokeStyle=T;c.lineWidth=7;bt(X,Y,R-X,189.5-Y,5);c.stroke();
  gm(im[1],275,.5,69);gm(im[3],.5,74,27);gm(im[4],1,129,25);gm(im[3],318,65,25);gm(im[4],317.5,108,27);gm(im[2],1,183,45);gm(im[4],50,197,24);for(const[i,x,y,w]of[[im[5],270,194,33],[im[6],304,186,36]])c.drawImage(i,x*u,y*u,w*u,w*u*i.height/i.width);
- tl('✦   '+kaki+'   ✦',172,206,36,195,{ls:2});return cv}
+ if(piket>=0){c.fillStyle=c1;bt(122,193,100,13,6.5);c.fill();tl('Guru piket hari '+HR[piket],172,199.5,42,92,{ls:1})}
+ tl('✦   '+kaki+'   ✦',172,piket>=0?213:206,36,195,{ls:2});return cv}
 const inisial=x=>x.split(',')[0].replace(/\b(Dra?|H|Hj|Ir)\.\s*/g,'').trim();
 function kartuGuru(g){const ms=mapelG(g),m=ms[0]||'',t=TM[m]||TM.lain,nm=ms.map(x=>ms.length>1?M(x).kode:/^(IPA|IPS|KKA|PJOK|TIK|PAI)$/.test(x)&&x!=='TIK'?M(x).kode:M(x).nama);
- return kartu({warna:t.w,utama:t.a,bawah:t.b,judul:'JADWAL MENGAJAR '+nm.join(' & ').toUpperCase(),pita:g.nama,sub:(S.sekolah+' · '+S.periode).toUpperCase(),kaki:ms.map(x=>M(x).nama).join(' & ')+' · '+(bebanG()[g.id]||0)+' JP per minggu',
+ return kartu({piket:piketG(g.id),warna:t.w,utama:t.a,bawah:t.b,judul:'JADWAL MENGAJAR '+nm.join(' & ').toUpperCase(),pita:g.nama,sub:(S.sekolah+' · '+S.periode).toUpperCase(),kaki:ms.map(x=>M(x).nama).join(' & ')+' · '+(bebanG()[g.id]||0)+' JP per minggu',
   isi:jdwG(g.id).map(x=>({...x,w:M(x.m).id===m?t.w[0]:t.w[1],a:x.k,b:[ms.length>1?M(x.m).kode:'',ui.mode!=='asli'&&inv(x.k,x.m)===g.id?'inval':''].filter(Boolean).join(' ')}))})}
 function kartuKelas(k){return kartu({warna:TK[k[0]]||TK[7],utama:'a_BIN',bawah:'b_IPS',judul:'JADWAL PELAJARAN KELAS '+k,pita:S.periode,sub:S.sekolah.toUpperCase(),kaki:'Kelas '+k+' · '+total()+' JP per minggu',isi:posisi(baca(k)).filter(x=>M(x.m)).map(x=>({...x,w:M(x.m).warna,a:M(x.m).kode,b:inisial(G(gt(k,x.m))?.nama||'')}))})}
 const jpg=(cv,q=.92)=>new Promise(y=>cv.toBlob(y,'image/jpeg',q));
