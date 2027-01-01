@@ -34,7 +34,7 @@ main{padding:18px 0 120px;min-height:70vh}
 <div class="row"><button data-a="undo" id="bu" aria-label="Urungkan" title="Urungkan">↶</button><button data-a="redo" id="br" aria-label="Ulangi" title="Ulangi">↷</button></div></div>
 <nav id="nav"></nav></div></header>
 <main><div id="mj" class="w" hidden><h2 id="mt"></h2><button class="tx" data-a="mx" aria-label="Tutup menu" title="Tutup menu">✕</button></div><div class="w" id="app"><p>Memuat jadwal…</p></div></main>
-<script src="format.js"></script><script src="lihat.js"></script>
+<script src="format.js"></script><script src="lihat.js"></script><script src="agenda.js"></script>
 <div id="bar" hidden></div><div id="toast" role="status" hidden></div><dialog id="dlg"><div id="dj"><h2 id="dt"></h2><button class="tx" data-a="tx" aria-label="Simpan dan tutup" title="Simpan dan tutup">✕</button></div><div id="dis"></div></dialog><dialog id="lht" aria-label="Pratinjau"></dialog>
 <style>
 .tb{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}.tb select{flex:1 1 150px;max-width:360px}
@@ -79,6 +79,6 @@ dialog{border:0;border-radius:20px;color:var(--ink);width:min(640px,calc(100vw -
 .kc{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:5px;margin-top:8px}.kc button{padding:2px;line-height:1.1;font-size:15px}.kc small{display:block;font-size:13px;font-weight:500}
 .kc .tk{background:var(--lil2);color:var(--mut)}
 </style>
-<script>window.PDV_V=26;window.PDV_NAMA="Penyusun Jadwal";window.JDW_KOL=["jdwo","jdwo_versi"];navigator.serviceWorker?.register("sw.js").catch(()=>{});</script>
+<script>window.PDV_V=28;window.PDV_NAMA="Penyusun Jadwal";window.JDW_KOL=["jdwo","jdwo_versi"];navigator.serviceWorker?.register("sw.js").catch(()=>{});</script>
 <script src="/coba/js/apps.js?v=7"></script>
 <script src="/coba/js/store.js?v=16"></script></body></html>
