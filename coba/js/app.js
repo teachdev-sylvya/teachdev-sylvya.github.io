@@ -180,7 +180,7 @@ $("#undoBtn").onclick=undo;
 
 function tick(){const n=new Date();$("#clock").textContent=pad(n.getHours())+"."+pad(n.getMinutes());$("#hdate").textContent=`${HARI[n.getDay()]}, ${n.getDate()} ${BULAN[n.getMonth()]} ${n.getFullYear()}`;
   const h=n.getHours();const sal=h<11?"Selamat pagi":h<15?"Selamat siang":h<18?"Selamat sore":"Selamat malam";
-  const hj=window.DPL&&DPL.hijri(n);$("#greet").textContent=`${sal}, Ibu Devy!`;$("#hijri").textContent=hj?`${hj.d} ${BLN_H[hj.m-1]} ${hj.y} H`:""}
+  const hj=window.DPL&&DPL.hijri(n);if(window.dpSky)dpSky.gambar();else $("#greet").textContent=`${sal}, Ibu Devy!`;$("#hijri").textContent=hj?`${hj.d} ${BLN_H[hj.m-1]} ${hj.y} H`:""}
 tick();setInterval(tick,15000);
 
 let toastT=null;

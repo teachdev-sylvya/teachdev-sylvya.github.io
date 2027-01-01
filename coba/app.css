@@ -531,3 +531,18 @@ body.appv-on #pdvCloud{display:none!important}
 .prio-n{font:800 12px Nunito;color:#3b6b3f;background:#e3efdc;border-radius:99px;padding:2px 9px;margin-right:6px}
 #sPrio .sec-h{margin-top:8px}
 #sPrio h2 .mini{white-space:nowrap}
+/* Langit kepala: matahari & bulan sesuai waktu */
+.hero{isolation:isolate}
+.sky{position:absolute;left:-40px;right:-40px;top:-14px;bottom:-6px;z-index:-1;pointer-events:none;border-radius:0 0 40px 40px;transition:background 2s;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.sky .sun{position:absolute;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;transition:left 2s,top 2s,opacity 2s;
+  background:radial-gradient(circle,#fff6c9 0 26%,#ffd873 38%,rgba(255,200,110,.55) 52%,rgba(255,200,120,0) 72%);filter:blur(.6px)}
+.sky .moon{position:absolute;width:74px;height:74px;margin:-37px 0 0 -37px;transition:left 2s,top 2s,opacity 2s;filter:drop-shadow(0 0 14px rgba(255,248,214,.85))}
+.sky .moon svg{width:100%;height:100%}
+.sky .stars{position:absolute;inset:0;transition:opacity 2s}
+.sky .stars i{position:absolute;border-radius:50%;background:#fff;box-shadow:0 0 4px #fff;animation:kelip 3.5s ease-in-out infinite}
+@keyframes kelip{0%,100%{opacity:.35}50%{opacity:1}}
+.hero.langit-malam .hijri{color:#4f4b72}
+@media (prefers-reduced-motion:reduce){.sky .stars i{animation:none}}
+/* judul ikut berbaur dengan warna langit (tanpa kotak kertas) */
+.hero .hl{z-index:auto}
