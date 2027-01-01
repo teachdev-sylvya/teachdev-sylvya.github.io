@@ -58,7 +58,7 @@ function solve(P, onProgress) {
   }
   const over = P.maxDay;
   let H = 0, W = 0;
-  const loadW = (g, d) => { const l = load[g * nD + d]; return (l > over ? (l - over) * .25 : 0) + l * l * .02 + (wants[g] && l === 0 && days[d] ? .25 : 0); };
+  const loadW = (g, d) => { const l = load[g * nD + d]; return (l > over ? (l - over) * .25 : 0) + l * l * .008 + (wants[g] && l === 0 && days[d] ? .25 : 0); };
   for (let g = 0; g < nG; g++) for (let d = 0; d < nD; d++) W += loadW(g, d);
   function put(i, t, sg) {
     const s = S[i]; if (s.m < 0) return;
@@ -133,7 +133,7 @@ function solve(P, onProgress) {
     if (n - t0 > limit) break;
     if (f >= 1) {
       if (bestH === 0) break;
-      rounds++; c0 = n; hot = rounds % 3 ? .45 : 1; cyc = Math.min(25000, cyc * 1.3);
+      rounds++; c0 = n; hot = rounds % 5 ? .4 : 1; cyc = rounds % 5 ? 5000 : 10000;
     }
   }
   return { sisa: bestH, pref: bestW, ms: now() - t0, at: best, sesi: S.map(s => ({ c: s.c, m: s.m, len: s.len })) };

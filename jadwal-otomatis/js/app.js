@@ -139,18 +139,18 @@ async function susun(){
  const K=kelas(),mi=Object.fromEntries(S.mapel.map((m,i)=>[m.id,i])),gi=Object.fromEntries(S.guru.map((g,i)=>[g.id,i])),st=[];let n=0;S.hari.forEach(x=>{st.push(n);n+=x});
  const off=s=>S.hari.flatMap((x,d)=>Array.from({length:x},(_,j)=>+s[d*9+j]));
  const cls=K.map(k=>{const L=posisi(baca(k)).filter(x=>x.lock&&x.j+x.len<=S.hari[x.d]);return butuh(k).map(x=>{const i=L.findIndex(y=>y.m===x.m&&y.len===x.len),y=i>=0?L.splice(i,1)[0]:null,g=gt(k,x.m);return{m:mi[x.m],g:g?gi[g]:-1,len:x.len,at:y?st[y.d]+y.j:-1}})});
- const id=S.mapel.map(m=>m.id),dtk=+ui.dtk;let w;
- try{const src=await(await fetch('solver.js')).text();w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})))}catch{try{w=new Worker('solver.js')}catch(e){return toast('Mesin penyusun tidak bisa dimuat. Muat ulang halaman.')}}
- run=w;hasil=null;gambar();const beres=()=>{w.terminate();run=null};
- w.onerror=()=>{beres();hasil={t:'Penyusunan gagal. Muat ulang halaman lalu coba lagi.'};gambar()};
+ const id=S.mapel.map(m=>m.id),dtk=+ui.dtk,n2=Math.max(1,Math.min(3,(navigator.hardwareConcurrency||2)-1)),W=[],sisa=[];let hsl=[];
+ try{const r=await fetch('solver.js');if(!r.ok)throw 0;const u=URL.createObjectURL(new Blob([await r.text()],{type:'text/javascript'}));for(let i=0;i<n2;i++)W.push(new Worker(u))}catch{W.forEach(w=>w.terminate());return toast('Mesin penyusun tidak bisa dimuat. Periksa internet lalu muat ulang halaman.')}
+ run={terminate:()=>W.forEach(w=>w.terminate())};hasil=null;gambar();const beres=()=>{run?.terminate();run=null};
+ W.forEach((w,wi)=>{w.onerror=()=>{beres();hasil={t:'Penyusunan gagal. Muat ulang halaman lalu coba lagi.'};gambar()};
  w.onmessage=({data:x})=>{
-  if(x.p){if($('pi')){$('pi').style.width=Math.min(100,x.p.ms/dtk/10)+'%';$('pt').textContent=(x.p.sisa?`Masih ada ${x.p.sisa} bentrok`:'Bentrok sudah habis, sedang merapikan')+` (${x.p.ms/1000|0} detik)`}return}
-  beres();const r=x.hasil;if(!r){hasil={t:'Penyusunan gagal: '+x.galat};return gambar()}
+  if(x.p){sisa[wi]=x.p.sisa;x.p.sisa=Math.min(...sisa.filter(z=>z>=0));if($('pi')){$('pi').style.width=Math.min(100,x.p.ms/dtk/10)+'%';$('pt').textContent=(x.p.sisa?`Masih ada ${x.p.sisa} bentrok`:'Bentrok sudah habis, sedang merapikan')+` (${x.p.ms/1000|0} detik)`}return}
+  let r=x.hasil;if(r&&r.sisa){hsl.push(r);if(hsl.length<W.length)return;r=hsl.sort((a,b)=>a.sisa-b.sisa)[0]}beres();if(!r){hasil={t:'Penyusunan gagal: '+x.galat};return gambar()}
   if(r.fail){hasil={t:`Pertemuan kelas ${ringkas(r.fail.map(i=>K[i]))} tidak bisa pas dengan jumlah jam per hari. Ubah JP, pembagian pertemuan, atau buka sebagian kunci.`};return gambar()}
   const kunci={};K.forEach(k=>kunci[k]=posisi(baca(k)).filter(x=>x.lock));
   hasil={ok:!r.sisa,t:r.sisa?`Tersusun, tetapi masih ada ${r.sisa} jam yang melanggar. Longgarkan larangan jam atau tambah batas waktu, lalu susun ulang.`:`Selesai dalam ${Math.round(r.ms/1000)} detik tanpa bentrok. Lihat di menu Jadwal.`};
   ubah(()=>{const J2={};K.forEach((k,c)=>{const w=S.hari.map(()=>[]);r.sesi.map((s,i)=>({...s,at:r.at[i]})).filter(s=>s.c===c).sort((a,b)=>a.at-b.at).forEach(s=>{let d=4;while(st[d]>s.at||!S.hari[d])d--;const m=s.m<0?'-':id[s.m];w[d].push({m,len:s.len,lock:kunci[k].some(y=>y.m===m&&y.d===d&&st[d]+y.j===s.at)})});J2[k]=tulis(w)});S.jadwal=J2});gambar()};
- w.postMessage({days:S.hari,cls,nG:S.guru.length,nM:S.mapel.length,gOff:S.guru.map(g=>off(g.off)),mOff:S.mapel.map(m=>off(m.off)),maxDay:S.maks,spread:S.sebar,secs:dtk})}
+ w.postMessage({days:S.hari,cls,nG:S.guru.length,nM:S.mapel.length,gOff:S.guru.map(g=>off(g.off)),mOff:S.mapel.map(m=>off(m.off)),maxDay:S.maks,spread:S.sebar,secs:dtk})})}
 
 /* ---- unduh ---- */
 const muat=u=>new Promise((y,n)=>{if(document.querySelector(`script[src="${u}"]`))return y();const s=document.createElement('script');s.src=u;s.onload=y;s.onerror=()=>{s.remove();n(Error('pustaka tidak termuat'))};document.head.append(s)});
