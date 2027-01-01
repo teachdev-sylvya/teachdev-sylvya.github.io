@@ -1,7 +1,8 @@
 /* Mesin penyusun jadwal (simulated annealing). Dipakai sebagai Web Worker; bisa juga di-require dari Node untuk uji.
    Input P: days[], cls[] (tiap kelas: daftar sesi {m,g,len,at,home}) dengan g = daftar guru yang jamnya harus kosong
    (guru inval dan guru aslinya), at = posisi terkunci atau -1, home = posisi di jadwal lama atau -1. keep = pindahkan sesedikit mungkin,
-   nG, nM, gOff[g][t], mOff[m][t] (1 = tidak boleh), maxDay, spread, secs */
+   nG, nM, gOff[g][t], mOff[m][t] (1 = tidak boleh), maxDay, spread, secs,
+   piket[] {g,d,cap,isi} = guru g piket hari d: mengajar paling banyak cap JP hari itu, isi = harus ada jam mengajar; tiap jam minimal satu petugas kosong */
 function solve(P, onProgress) {
   const days = P.days, nD = days.length, start = [], dayOf = [];
   let N = 0;
@@ -64,6 +65,11 @@ function solve(P, onProgress) {
   }
   const over = P.maxDay;
   let H = 0, W = 0;
+  const pD = new Int8Array(nG).fill(-1), pC = new Int8Array(nG), pI = new Uint8Array(nG), pN = new Int8Array(nD), sib = new Int8Array(N);
+  for (const x of P.piket || []) if (x.d >= 0 && days[x.d]) { pD[x.g] = x.d; pC[x.g] = x.cap; pI[x.g] = x.isi ? 1 : 0; pN[x.d]++; }
+  const pen = (g, d) => { if (pD[g] !== d) return 0; const l = load[g * nD + d]; return l > pC[g] ? l - pC[g] : l === 0 && pI[g] ? 1 : 0; };
+  const sepi = (t, x) => { const d = dayOf[t], f = pN[d] - sib[t]; if (f <= 0) H += x; else if (f === 1 && pN[d] > 2) W += x * .12; };
+  for (let g = 0; g < nG; g++) if (pD[g] >= 0) H += pen(g, pD[g]);
   const soft = P.keep ? .25 : 1;
   const loadW = (g, d) => { const l = load[g * nD + d]; return soft * ((l > over ? (l - over) * .25 : 0) + l * l * .008 + (wants[g] && l === 0 && days[d] ? .25 : 0)); };
   for (let g = 0; g < nG; g++) for (let d = 0; d < nD; d++) W += loadW(g, d);
@@ -77,10 +83,10 @@ function solve(P, onProgress) {
       for (const g of gs) {
         if (P.gOff[g][k]) H += sg;
         const o = g * N + k;
-        if (sg > 0) { if (occ[o]++ > 0) H++; } else { if (--occ[o] > 0) H--; }
+        if (sg > 0) { if (occ[o]++ > 0) H++; else if (pD[g] === d) { sepi(k, -1); sib[k]++; sepi(k, 1); } } else { if (--occ[o] > 0) H--; else if (pD[g] === d) { sepi(k, -1); sib[k]--; sepi(k, 1); } }
       }
     }
-    for (const g of gs) { W -= loadW(g, d); load[g * nD + d] += sg * s.len; W += loadW(g, d); }
+    for (const g of gs) { W -= loadW(g, d); H -= pen(g, d); load[g * nD + d] += sg * s.len; W += loadW(g, d); H += pen(g, d); }
   }
   S.forEach((s, i) => put(i, s.at, 1));
 
@@ -93,7 +99,7 @@ function solve(P, onProgress) {
     while (n > 0) { if (t >= e) return false; const i = g[t]; if (S[i].at !== t || S[i].lock || S[i].len > n) return false; out.push(i); n -= S[i].len; t += S[i].len; }
     return true;
   }
-  const bad = i => { const s = S[i]; if (s.m < 0) return false; for (let k = s.at; k < s.at + s.len; k++) if (P.mOff[s.m][k] || s.g.some(g => occ[g * N + k] > 1 || P.gOff[g][k])) return true; return md[s.c * nM * nD + s.m * nD + dayOf[s.at]] > 1; };
+  const bad = i => { const s = S[i]; if (s.m < 0) return false; for (let k = s.at; k < s.at + s.len; k++) if (P.mOff[s.m][k] || s.g.some(g => occ[g * N + k] > 1 || P.gOff[g][k])) return true; const e = dayOf[s.at]; if (s.g.some(g => pD[g] === e && load[g * nD + e] > pC[g])) return true; return md[s.c * nM * nD + s.m * nD + dayOf[s.at]] > 1; };
   let T = 1;
   function step() {
     let i = rnd(S.length);
@@ -141,7 +147,7 @@ function solve(P, onProgress) {
     if (n - t0 > limit) break;
     if (f >= 1) {
       if (bestH === 0 && (!P.keep || rounds > 2)) break;
-      rounds++; c0 = n; hot = P.keep ? .3 : rounds % 5 ? .4 : 1; cyc = rounds % 5 ? 5000 : 10000;
+      rounds++; c0 = n; hot = P.keep ? (bestH && rounds > 1 ? [.45, .7, 1][rounds % 3] : .3) : rounds % 5 ? .4 : 1; cyc = rounds % 5 ? 5000 : 10000;
     }
   }
   return { sisa: bestH, pref: bestW, ms: now() - t0, at: best, pindah: S.filter((s, i) => s.m >= 0 && s.home >= 0 && best[i] !== s.home).length, sesi: S.map(s => ({ c: s.c, m: s.m, len: s.len })) };
