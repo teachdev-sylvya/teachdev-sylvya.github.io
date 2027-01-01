@@ -63,6 +63,8 @@
       [9, 21, 33, 45, 57].forEach((r, d) => { for (let i = 0; i < 6; i++) { const k = (D.piket[d] || [])[i], n = k ? nm(k) : null; q[kol(33 + i) + r] = n; u[kol(28 + d) + (3 + i)] = n; } });
       await pasang('Jadwal Manual', q); if (F('DH-HARIAN')) await pasang('DH-HARIAN', u);
     }
+    // nama dan NIP kepala sekolah untuk semua tanda tangan (lembar lain mengambil dari Data)
+    if (F('Data') && D.kepsek && (D.kepsek.nama || D.kepsek.nip)) { const q = {}; if (D.kepsek.nama) q.D6 = D.kepsek.nama; if (D.kepsek.nip) q.D7 = D.kepsek.nip; await pasang('Data', q); }
     // tahun di sampul daftar hadir mengikuti semester
     const thn = (D.tahun || '').split('-')[D.semester === 2 ? 1 : 0];
     if (thn && F('Cover DH')) { const cx = await baca('Cover DH'), q = {}; for (const r of ['F35', 'F55']) { const t = nilai(cx, r); if (/20\d\d/.test(t) && !t.includes(thn)) q[r] = t.trim().length === 4 ? +thn : t.replace(/20\d\d/, thn); } await pasang('Cover DH', q); }
