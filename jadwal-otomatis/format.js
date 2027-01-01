@@ -1,0 +1,83 @@
+/* Mengisi berkas "Format Jadwal Gabungan" sekolah (xlsx) dengan data aplikasi.
+   Lembar SUSUN, DESIGN, dan Jadwal Manual diisi; lembar lain terisi sendiri lewat rumus di dalam berkas.
+   D: {jadwal:{kelas:[[hari 0-4, jam 0-8, kode]]}, tugas:[{kode,nama,jp:{kelas:n},mapel:{7,8,9},teks}], semester, tahun} */
+(function (G) {
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const kol = n => { let s = ''; while (n) { s = String.fromCharCode(65 + (n - 1) % 26) + s; n = (n - 1) / 26 | 0; } return s; };
+  const ki = s => [...s].reduce((a, c) => a * 26 + c.charCodeAt(0) - 64, 0);
+  /* ganti isi sel tanpa menyentuh gayanya; nilai null = kosongkan, {f} = rumus */
+  function isi(xml, peta) {
+    const sisa = new Set(Object.keys(peta));
+    xml = xml.replace(/<c r="([A-Z]+\d+)"([^>\/]*)(?:\/>|>([\s\S]*?)<\/c>)/g, (u, r, a) => {
+      if (!(r in peta)) return u;
+      sisa.delete(r); const v = peta[r]; a = a.replace(/\s+t="[^"]*"/, '');
+      if (v === null || v === undefined || v === '') return `<c r="${r}"${a}/>`;
+      if (typeof v === 'number') return `<c r="${r}"${a}><v>${v}</v></c>`;
+      if (v.f) return `<c r="${r}"${a}><f>${esc(v.f)}</f></c>`;
+      return `<c r="${r}"${a} t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
+    });
+    return { xml, sisa: [...sisa].filter(r => peta[r] !== null && peta[r] !== '') };
+  }
+  const BLOK = [['B', 5, 9], ['AV', 5, 9], ['B', 20, 9], ['AV', 20, 9], ['B', 35, 5]];
+  const geser = k => ({ 7: 0, 8: 15, 9: 30 }[k[0]] + k.charCodeAt(1) - 65); // letak kelas dalam blok
+  const sama = s => String(s || '').toLowerCase().replace(/[^a-z]/g, '');
+
+  async function daftar(zip) {
+    const w = await zip.file('xl/workbook.xml').async('string'), r = await zip.file('xl/_rels/workbook.xml.rels').async('string'), t = {};
+    for (const x of r.match(/<Relationship [^>]*>/g)) t[/ Id="([^"]+)"/.exec(x)[1]] = / Target="([^"]+)"/.exec(x)[1].replace(/^\//, '').replace(/^(?!xl\/)/, 'xl/');
+    return { w, L: w.match(/<sheet [^>]*>/g).map((x, i) => ({ i, tag: x, nama: / name="([^"]+)"/.exec(x)[1].replace(/&amp;/g, '&'), file: t[/ r:id="([^"]+)"/.exec(x)[1]] })) };
+  }
+  async function cocok(zip) { try { const n = (await daftar(zip)).L.map(x => x.nama); return ['DESIGN', 'SUSUN', 'RG', 'Jdw-Kelas', 'Jadwal Manual'].every(x => n.includes(x)); } catch { return false; } }
+
+  async function isiFormat(zip, D, pilih, param) {
+    const { w, L } = await daftar(zip), F = n => L.find(x => x.nama === n), baca = n => zip.file(F(n).file).async('string'), tulis = (n, x) => zip.file(F(n).file, x), kurang = [];
+    const ss = await zip.file('xl/sharedStrings.xml').async('string'), kata = ss.match(/<si>[\s\S]*?<\/si>|<si\/>/g).map(x => (x.replace(/<rPh[\s\S]*?<\/rPh>/g, '').match(/<t[^>]*>([\s\S]*?)<\/t>/g) || []).map(t => t.replace(/<[^>]*>/g, '')).join('').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+    const nilai = (xml, r) => { const m = new RegExp(`<c r="${r}"([^>/]*)>([\\s\\S]*?)</c>`).exec(xml); if (!m) return ''; const v = /<v>([\s\S]*?)<\/v>/.exec(m[2]); return v ? (/t="s"/.test(m[1]) ? kata[+v[1]] : v[1]) : (/<t[^>]*>([\s\S]*?)<\/t>/.exec(m[2]) || [])[1] || ''; };
+    const pasang = async (n, p) => { const r = isi(await baca(n), p); tulis(n, r.xml); r.sisa.forEach(x => kurang.push(n + '!' + x)); };
+
+    // SUSUN: kode guru tiap kelas, hari, jam
+    let p = {};
+    BLOK.forEach(([c, r, n]) => { for (const g of [0, 15, 30]) for (let i = 0; i < 10; i++) for (let j = 0; j < n; j++) p[kol(ki(c) + g + i) + (r + j)] = null; });
+    for (const k in D.jadwal) for (const [d, j, kode] of D.jadwal[k]) p[kol(ki(BLOK[d][0]) + geser(k)) + (BLOK[d][1] + j)] = +kode || String(kode);
+    await pasang('SUSUN', p);
+
+    // DESIGN: nama, mapel per tingkat, JP per kelas
+    const dx = await baca('DESIGN'); p = {};
+    for (let r = 6; r <= 62; r++) {
+      const g = D.tugas.find(g => +g.kode === r - 5);
+      for (const t of [7, 8, 9]) for (let i = 0; i < 10; i++) { const k = t + String.fromCharCode(65 + i); p[kol(7 + geser(k)) + r] = g && g.jp[k] || null; }
+      if (!g) continue;
+      if (sama(nilai(dx, 'C' + r)) !== sama(g.nama)) p['C' + r] = g.nama.replace(/^[^,]*/, x => x.split(' ').map(y => /\.$/.test(y) && y.length < 5 ? y : y.toUpperCase()).join(' '));
+      for (const t of [7, 8, 9]) if (g.mapel[t] && nilai(dx, 'DEF'[t - 7] + r).trim() !== g.mapel[t]) p['DEF'[t - 7] + r] = g.mapel[t];
+    }
+    await pasang('DESIGN', p);
+
+    // Jadwal Manual: betulkan rujukan Senin kelas VII jam 1-3, perbarui keterangan mapel
+    const mx = await baca('Jadwal Manual'); p = {};
+    if (/<c r="C10"[^>]*><f>SUSUN!B6<\/f>/.test(mx)) for (let j = 0; j < 3; j++) for (let i = 0; i < 10; i++) p[kol(3 + i) + (10 + j)] = { f: `SUSUN!${kol(2 + i)}${5 + j}` };
+    for (let r = 9; r <= 64; r++) { const n = +nilai(mx, 'AM' + r) || (r === 64 ? 56 : 0), g = D.tugas.find(g => +g.kode === n); if (!g) continue; if (r === 64 && !nilai(mx, 'AM64')) { p.AM64 = 56; p.AN64 = g.nama.replace(/^[^,]*/, x => x.toUpperCase()); } p['AO' + r] = g.teks; }
+    await pasang('Jadwal Manual', p);
+
+    if (D.semester || D.tahun) await pasang('Data', { ...(D.semester ? { D8: D.semester } : {}), ...(D.tahun ? { D9: D.tahun } : {}) });
+    for (const n in param || {}) if (F(n)) await pasang(n, param[n]);
+
+    // buku kerja: hitung ulang saat dibuka, tampilkan hanya lembar yang dipilih
+    let wb = w.replace(/<calcPr[^>]*\/>/, '').replace(/(<\/definedNames>|<\/sheets>(?![\s\S]*<\/definedNames>))/, '$1<calcPr calcId="191029" fullCalcOnLoad="1"/>');
+    if (pilih && pilih.length) {
+      const aktif = L.find(x => x.nama === pilih[0]).i;
+      for (const x of L) { const t = x.tag.replace(/ state="[^"]*"/, ''); wb = wb.replace(x.tag, pilih.includes(x.nama) ? t : t.replace(' r:id=', ' state="hidden" r:id=')); }
+      wb = wb.replace(/ activeTab="\d+"/, '').replace(/ firstSheet="\d+"/, '').replace('<workbookView ', `<workbookView firstSheet="${aktif}" activeTab="${aktif}" `);
+      for (const x of L) { let s = await zip.file(x.file).async('string'); const ya = x.i === aktif; if (/ tabSelected="1"/.test(s) !== ya) { s = s.replace(/ tabSelected="1"/g, ''); if (ya) s = s.replace(/<sheetView /, '<sheetView tabSelected="1" '); zip.file(x.file, s); } }
+    }
+    // buang hasil hitungan lama supaya tidak ada angka basi; Excel menghitung ulang saat dibuka
+    for (const x of L) { const s = await zip.file(x.file).async('string'); if (s.includes('<f')) zip.file(x.file, s.replace(/(<f(?: [^>]*)?\/>|<\/f>)<v>[^<]*<\/v>/g, '$1')); }
+    // daftar urutan hitung lama dibuang; Excel membuatnya lagi
+    if (zip.file('xl/calcChain.xml')) {
+      zip.remove('xl/calcChain.xml');
+      for (const [f, re] of [['[Content_Types].xml', /<Override [^>]*calcChain[^>]*\/>/], ['xl/_rels/workbook.xml.rels', /<Relationship [^>]*calcChain[^>]*\/>/]]) zip.file(f, (await zip.file(f).async('string')).replace(re, ''));
+    }
+    zip.file('xl/workbook.xml', wb);
+    return kurang;
+  }
+  G.FormatJadwal = { isiFormat, cocok };
+})(typeof window === 'undefined' ? module.exports : window);
