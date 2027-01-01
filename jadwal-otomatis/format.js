@@ -56,6 +56,16 @@
     const mx = await baca('Jadwal Manual'); p = {};
     if (/<c r="C10"[^>]*><f>SUSUN!B6<\/f>/.test(mx)) for (let j = 0; j < 3; j++) for (let i = 0; i < 10; i++) p[kol(3 + i) + (10 + j)] = { f: `SUSUN!${kol(2 + i)}${5 + j}` };
     for (let r = 9; r <= 64; r++) { const n = +nilai(mx, 'AM' + r) || (r === 64 ? 56 : 0), g = D.tugas.find(g => +g.kode === n); if (!g) continue; if (r === 64 && !nilai(mx, 'AM64')) { p.AM64 = 56; p.AN64 = g.nama.replace(/^[^,]*/, x => x.toUpperCase()); } p['AO' + r] = g.teks; }
+    // guru piket dari aplikasi: kolom PIKET di Jadwal Manual dan daftar hadir
+    if (D.piket && D.piket.some(x => x.length)) {
+      const nx = await baca('DESIGN'), q = {}, u = {};
+      const nm = k => nilai(nx, 'C' + (+k + 5)) || (D.tugas.find(g => g.kode === k) || { nama: '' }).nama.toUpperCase();
+      [9, 21, 33, 45, 57].forEach((r, d) => { for (let i = 0; i < 6; i++) { const k = (D.piket[d] || [])[i], n = k ? nm(k) : null; q[kol(33 + i) + r] = n; u[kol(28 + d) + (3 + i)] = n; } });
+      await pasang('Jadwal Manual', q); if (F('DH-HARIAN')) await pasang('DH-HARIAN', u);
+    }
+    // tahun di sampul daftar hadir mengikuti semester
+    const thn = (D.tahun || '').split('-')[D.semester === 2 ? 1 : 0];
+    if (thn && F('Cover DH')) { const cx = await baca('Cover DH'), q = {}; for (const r of ['F35', 'F55']) { const t = nilai(cx, r); if (/20\d\d/.test(t) && !t.includes(thn)) q[r] = t.trim().length === 4 ? +thn : t.replace(/20\d\d/, thn); } await pasang('Cover DH', q); }
     // daftar hadir yang masih berhenti di guru ke-55: teruskan sampai guru ke-56
     if (D.tugas.some(g => +g.kode === 56)) {
       const hx = F('DH-HARIAN') ? await baca('DH-HARIAN') : '';
