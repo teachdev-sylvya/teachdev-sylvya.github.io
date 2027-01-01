@@ -34,7 +34,8 @@ const AgendaKBM = (() => {
     guru: [['NO', 9, x => x.no], ['HARI, TANGGAL', 31], ['KELAS', 15, x => x.kelas], ['JAM KE', 14, x => x.jam], ['MATERI PELAJARAN', 62, x => x.isi], ['SISWA TIDAK HADIR', 34, () => ''], ['KETERANGAN', 24, x => x.ket]],
     kelas: [['HARI, TANGGAL', 30], ['JAM KE', 13, x => x.jam], ['MATA PELAJARAN', 29, x => x.mapel], ['NAMA GURU', 39, x => x.guru], ['MATERI PELAJARAN', 42, x => x.isi], ['TIDAK HADIR', 21, () => ''], ['PARAF GURU', 15, () => '']]
   };
-  const ttd = (I) => ({ ki: ['Mengetahui,', I.jab || 'Kepala Sekolah', I.kepsek || '', I.nip || ''], ka: [(I.kota || 'Tangerang') + ', ............................ ', I.jenis === 'guru' ? 'Guru Mata Pelajaran' : 'Wali Kelas ' + I.kelas, I.ttd || '', I.ttdNip || ''] });
+  const ttd = (I) => ({ ki: ['Mengetahui,', I.jab || 'Kepala Sekolah', I.kepsek || '', rapat(I.nip)], ka: [(I.kota || 'Tangerang') + ', ............................ ', I.jenis === 'guru' ? 'Guru Mata Pelajaran' : 'Wali Kelas ' + I.kelas, I.ttd || '', rapat(I.ttdNip)] });
+  const rapat = t => String(t || '').replace(/\s+/g, '');
   const baris = h => h.catatan ? 1 : h.sesi.length;
 
   function pdf(doc, I, B) {

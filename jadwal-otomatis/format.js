@@ -63,17 +63,28 @@
       [9, 21, 33, 45, 57].forEach((r, d) => { for (let i = 0; i < 6; i++) { const k = (D.piket[d] || [])[i], n = k ? nm(k) : null; q[kol(33 + i) + r] = n; u[kol(28 + d) + (3 + i)] = n; } });
       await pasang('Jadwal Manual', q); if (F('DH-HARIAN')) await pasang('DH-HARIAN', u);
     }
-    // nama dan NIP kepala sekolah untuk semua tanda tangan (lembar lain mengambil dari Data)
-    if (F('Data') && D.kepsek && (D.kepsek.nama || D.kepsek.nip)) { const q = {}; if (D.kepsek.nama) q.D6 = D.kepsek.nama; if (D.kepsek.nip) q.D7 = D.kepsek.nip; await pasang('Data', q); }
+    // nama dan NIP kepala sekolah untuk semua tanda tangan (lembar lain mengambil dari Data); NIP selalu angka berderet
+    const rapat = t => String(t || '').replace(/\s+/g, '');
+    if (F('Data')) { const x = await baca('Data'), q = {}; if (D.kepsek && D.kepsek.nama) q.D6 = D.kepsek.nama; const n7 = rapat((D.kepsek && D.kepsek.nip) || nilai(x, 'D7')), n12 = rapat(nilai(x, 'D12')); if (n7) q.D7 = n7; if (n12) q.D12 = n12; await pasang('Data', q); }
+    // nama penanda tangan tidak dicetak tebal
+    {
+      let st = await zip.file('xl/styles.xml').async('string'); const mF = /<fonts([^>]*)>([\s\S]*?)<\/fonts>/.exec(st), mX = /<cellXfs([^>]*)>([\s\S]*?)<\/cellXfs>/.exec(st);
+      const fo = mF[2].match(/<font>[\s\S]*?<\/font>|<font\/>/g), xf = mX[2].match(/<xf [^>]*?\/>|<xf [^>]*?[^\/]>[\s\S]*?<\/xf>/g), nF = fo.length, nX = xf.length, peta = {};
+      const tipis = i => { if (i in peta) return peta[i]; const x = xf[i], f = +(/ fontId="(\d+)"/.exec(x) || [0, 0])[1]; if (!/<b(\s[^>]*)?\/>/.test(fo[f])) return peta[i] = i; fo.push(fo[f].replace(/<b(\s[^>]*)?\/>/g, '')); xf.push(x.replace(/ fontId="\d+"/, ` fontId="${fo.length - 1}"`)); return peta[i] = xf.length - 1; };
+      for (const [l, C] of [['JNAL1', ['F88', 'F89', 'H88', 'H89']], ['JNAL2', ['C91', 'C92', 'F91', 'F92']], ['HDR1', ['S85', 'S86', 'AQ85', 'AQ86']], ['HDR2', ['AE92', 'AE93']], ['R-HD', ['Z58', 'Z59']], ['GRAFIK', ['I62', 'I63', 'S62', 'S63']], ['DH-HARIAN', ['L78', 'L79']]]) if (F(l)) {
+        let x = await baca(l); for (const c of C) x = x.replace(new RegExp(`(<c r="${c}"[^>]* s=")(\\d+)"`), (u, a, i) => a + tipis(+i) + '"'); tulis(l, x);
+      }
+      if (xf.length > nX) { st = st.replace(mF[0], () => `<fonts${mF[1].replace(/ count="\d+"/, ` count="${fo.length}"`)}>${fo.join('')}</fonts>`).replace(mX[0], () => `<cellXfs${mX[1].replace(/ count="\d+"/, ` count="${xf.length}"`)}>${xf.join('')}</cellXfs>`); zip.file('xl/styles.xml', st); }
+    }
     // NIP guru: daftar kecil di Data kolom Y:Z, dipakai tanda tangan jurnal guru, jurnal kelas, dan kartu absen
     const pn = D.tugas.filter(g => g.nip && +g.kode > 0);
     if (F('Data') && pn.length) {
-      const q = { Y2: 'NAMA GURU', Z2: 'NIP' }; pn.forEach((g, i) => { q['Y' + (i + 3)] = { f: 'DESIGN!$C$' + (+g.kode + 5) }; q['Z' + (i + 3)] = g.nip; }); await pasang('Data', q);
+      const q = { Y2: 'NAMA GURU', Z2: 'NIP' }; pn.forEach((g, i) => { q['Y' + (i + 3)] = { f: 'DESIGN!$C$' + (+g.kode + 5) }; q['Z' + (i + 3)] = rapat(g.nip); }); await pasang('Data', q);
       for (const [l, c, n] of [['JNAL2', 'F92', 'F91'], ['HDR2', 'AE93', 'AE92']]) if (F(l)) await pasang(l, { [c]: { f: `"NIP. "&IFERROR(VLOOKUP(${n},Data!$Y$3:$Z$${pn.length + 2},2,FALSE),"...........................")` } });
     }
     // wali kelas di jurnal kelas (Data kolom V:X)
     if (F('Data') && F('JNAL1') && D.wali && D.wali.length) {
-      const q = { V2: 'KELAS', W2: 'WALI KELAS', X2: 'NIP' }, T = `Data!$V$3:$X$${D.wali.length + 2}`; D.wali.forEach((w, i) => { q['V' + (i + 3)] = w.kelas; q['W' + (i + 3)] = w.nama; q['X' + (i + 3)] = w.nip || '...........................'; });
+      const q = { V2: 'KELAS', W2: 'WALI KELAS', X2: 'NIP' }, T = `Data!$V$3:$X$${D.wali.length + 2}`; D.wali.forEach((w, i) => { q['V' + (i + 3)] = w.kelas; q['W' + (i + 3)] = w.nama; q['X' + (i + 3)] = rapat(w.nip) || '...........................'; });
       await pasang('Data', q); await pasang('JNAL1', { H88: { f: `IFERROR(VLOOKUP($J$7,${T},2,FALSE),"....................................")` }, H89: { f: `"NIP. "&IFERROR(VLOOKUP($J$7,${T},3,FALSE),"...........................")` } });
     }
     // tahun di sampul daftar hadir mengikuti semester
