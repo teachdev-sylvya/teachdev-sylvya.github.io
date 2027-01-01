@@ -2,7 +2,8 @@
    Input P: days[], cls[] (tiap kelas: daftar sesi {m,g,len,at,home}) dengan g = daftar guru yang jamnya harus kosong
    (guru inval dan guru aslinya), at = posisi terkunci atau -1, home = posisi di jadwal lama atau -1. keep = pindahkan sesedikit mungkin,
    nG, nM, gOff[g][t], mOff[m][t] (1 = tidak boleh), maxDay, spread, secs,
-   piket[] {g,d,cap,isi} = guru g piket hari d: mengajar paling banyak cap JP hari itu, isi = harus ada jam mengajar; tiap jam minimal satu petugas kosong */
+   piket[] {g,d,cap,isi} = guru g piket hari d: mengajar paling banyak cap JP hari itu, isi = harus ada jam mengajar; tiap jam minimal satu petugas kosong;
+   hadir[] {g,perlu,buka[]} = guru g mengajar minimal 2 JP di sedikitnya `perlu` hari dari hari yang buka; sesi.w = guru yang jamnya dihitung untuk itu */
 function solve(P, onProgress) {
   const days = P.days, nD = days.length, start = [], dayOf = [];
   let N = 0;
@@ -14,11 +15,11 @@ function solve(P, onProgress) {
 
   // 1. Isi awal: tiap kelas dipaskan penuh, sesi terkunci tetap di tempatnya
   P.cls.forEach((list, c) => {
-    const ids = list.map(x => S.push({ c, m: x.m, g: x.g, len: x.len, at: x.at, home: x.home ?? -1, lock: x.at >= 0 }) - 1);
+    const ids = list.map(x => S.push({ c, m: x.m, g: x.g, w: x.w || [], len: x.len, at: x.at, home: x.home ?? -1, lock: x.at >= 0 }) - 1);
     const g = new Int32Array(N).fill(-1);
     let total = 0;
     for (const i of ids) { total += S[i].len; if (S[i].lock) for (let k = 0; k < S[i].len; k++) g[S[i].at + k] = i; }
-    for (; total < N; total++) ids.push(S.push({ c, m: -1, g: [], len: 1, at: -1, home: -1, lock: false }) - 1);
+    for (; total < N; total++) ids.push(S.push({ c, m: -1, g: [], w: [], len: 1, at: -1, home: -1, lock: false }) - 1);
     if (P.keep) { // mulai dari jadwal lama bila masih pas
       const h = new Int32Array(N).fill(-1); let ok = true;
       for (const i of ids) if (S[i].m >= 0) { if (S[i].home < 0) { ok = false; break; } for (let k = 0; k < S[i].len; k++) { if (h[S[i].home + k] >= 0) ok = false; h[S[i].home + k] = i; } }
@@ -70,6 +71,9 @@ function solve(P, onProgress) {
   const pen = (g, d) => { if (pD[g] !== d) return 0; const l = load[g * nD + d]; return l > pC[g] ? l - pC[g] : l === 0 && pI[g] ? 1 : 0; };
   const sepi = (t, x) => { const d = dayOf[t], f = pN[d] - sib[t]; if (f <= 0) H += x; else if (f === 1 && pN[d] > 2) W += x * .12; };
   for (let g = 0; g < nG; g++) if (pD[g] >= 0) H += pen(g, pD[g]);
+  const hN = new Int8Array(nG), hB = new Uint8Array(nG * nD), hL = new Int16Array(nG * nD), hA = new Int8Array(nG);
+  for (const x of P.hadir || []) { hN[x.g] = x.perlu; x.buka.forEach((b, d) => hB[x.g * nD + d] = b); H += x.perlu; }
+  const kurang = g => hN[g] > hA[g] ? hN[g] - hA[g] : 0;
   const soft = P.keep ? .25 : 1;
   const loadW = (g, d) => { const l = load[g * nD + d]; return soft * ((l > over ? (l - over) * .25 : 0) + l * l * .008 + (wants[g] && l === 0 && days[d] ? .25 : 0)); };
   for (let g = 0; g < nG; g++) for (let d = 0; d < nD; d++) W += loadW(g, d);
@@ -87,6 +91,7 @@ function solve(P, onProgress) {
       }
     }
     for (const g of gs) { W -= loadW(g, d); H -= pen(g, d); load[g * nD + d] += sg * s.len; W += loadW(g, d); H += pen(g, d); }
+    for (const g of s.w) { const q = g * nD + d; if (!hB[q]) continue; const a = hL[q] > 1; hL[q] += sg * s.len; const b = hL[q] > 1; if (a !== b) { H -= kurang(g); hA[g] += b ? 1 : -1; H += kurang(g); } }
   }
   S.forEach((s, i) => put(i, s.at, 1));
 
@@ -99,7 +104,7 @@ function solve(P, onProgress) {
     while (n > 0) { if (t >= e) return false; const i = g[t]; if (S[i].at !== t || S[i].lock || S[i].len > n) return false; out.push(i); n -= S[i].len; t += S[i].len; }
     return true;
   }
-  const bad = i => { const s = S[i]; if (s.m < 0) return false; for (let k = s.at; k < s.at + s.len; k++) if (P.mOff[s.m][k] || s.g.some(g => occ[g * N + k] > 1 || P.gOff[g][k])) return true; const e = dayOf[s.at]; if (s.g.some(g => pD[g] === e && load[g * nD + e] > pC[g])) return true; return md[s.c * nM * nD + s.m * nD + dayOf[s.at]] > 1; };
+  const bad = i => { const s = S[i]; if (s.m < 0) return false; for (let k = s.at; k < s.at + s.len; k++) if (P.mOff[s.m][k] || s.g.some(g => occ[g * N + k] > 1 || P.gOff[g][k])) return true; const e = dayOf[s.at]; if (s.g.some(g => pD[g] === e && load[g * nD + e] > pC[g]) || s.w.some(g => kurang(g))) return true; return md[s.c * nM * nD + s.m * nD + dayOf[s.at]] > 1; };
   let T = 1;
   function step() {
     let i = rnd(S.length);
